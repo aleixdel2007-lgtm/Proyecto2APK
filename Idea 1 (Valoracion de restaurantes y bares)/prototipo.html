@@ -1,0 +1,2585 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo · App de valoraciones de restaurantes y bares</title>
+<style>
+/* ============================================================
+   TOKENS DE DISEÑO
+   Principales: ROJO + NEGRO. El dorado se reserva únicamente
+   para las estrellas (legibilidad), el azul solo para "tu
+   ubicación" en el mapa. Nada más compite con el rojo.
+   ============================================================ */
+:root{
+  --bg:#08080A;
+  --surface:#131318;
+  --surface-2:#1C1C23;
+  --surface-3:#26262F;
+  --line:#2E2E38;
+  --line-soft:#232329;
+
+  --text:#F6F6F8;
+  --text-2:#B4B4C0;
+  --muted:#7E7E8C;
+
+  --red:#E11D2E;          /* primario */
+  --red-bright:#FF3B4E;   /* hover / acentos */
+  --red-deep:#8C0E1B;     /* profundidad, gradientes */
+  --red-tint:rgba(225,29,46,.12);
+  --red-tint-2:rgba(225,29,46,.22);
+
+  --gold:#FFC247;
+  --blue:#4C8DFF;
+
+  --r-sm:10px; --r-md:16px; --r-lg:22px; --r-xl:28px;
+  --sans:'Segoe UI Variable Text','Segoe UI',system-ui,-apple-system,Roboto,sans-serif;
+  --shadow:0 18px 50px -12px rgba(0,0,0,.85);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  font-family:var(--sans);
+  background:
+    radial-gradient(900px 600px at 12% -5%, rgba(225,29,46,.16), transparent 62%),
+    radial-gradient(700px 500px at 100% 100%, rgba(140,14,27,.14), transparent 60%),
+    var(--bg);
+  color:var(--text);
+  display:flex; justify-content:center; gap:40px;
+  padding:48px 32px; min-height:100%;
+}
+
+/* ====================== LAYOUT DE REVISIÓN ====================== */
+.panel{width:330px; flex:0 0 330px; padding-top:6px}
+.panel h1{font-size:22px; font-weight:700; letter-spacing:-.02em; line-height:1.25}
+.panel h1 span{color:var(--red-bright)}
+.panel .sub{color:var(--muted); font-size:13px; margin-top:8px; line-height:1.55}
+.panel .block{margin-top:30px}
+.panel .label{
+  font-size:10.5px; font-weight:700; letter-spacing:.14em; text-transform:uppercase;
+  color:var(--muted); margin-bottom:12px;
+}
+.nav-list{display:flex; flex-direction:column; gap:3px}
+.nav-list button{
+  display:flex; align-items:center; gap:11px; width:100%; text-align:left;
+  background:none; border:0; color:var(--text-2); font:inherit; font-size:13.5px;
+  padding:9px 12px; border-radius:var(--r-sm); cursor:pointer; transition:.14s;
+}
+.nav-list button:hover{background:var(--surface); color:var(--text)}
+.nav-list button[aria-current="true"]{
+  background:var(--red-tint); color:#fff; box-shadow:inset 2px 0 0 var(--red-bright);
+}
+.nav-list .n{
+  font-variant-numeric:tabular-nums; font-size:11px; color:var(--muted);
+  width:17px; flex:0 0 17px;
+}
+.nav-list button[aria-current="true"] .n{color:var(--red-bright)}
+.nav-list .sep-lbl{
+  font-size:9.5px; font-weight:700; letter-spacing:.14em; text-transform:uppercase;
+  color:#54545F; padding:13px 12px 6px;
+}
+
+.note{
+  background:var(--surface); border:1px solid var(--line-soft);
+  border-radius:var(--r-md); padding:15px 16px; font-size:12.5px;
+  color:var(--text-2); line-height:1.62;
+}
+.note + .note{margin-top:10px}
+.note b{color:var(--text); font-weight:600}
+.note code{
+  font-family:ui-monospace,Consolas,monospace; font-size:11.5px;
+  background:var(--surface-3); padding:1.5px 5px; border-radius:5px; color:#FFB9C0;
+}
+.note ul{margin:8px 0 0 16px; display:flex; flex-direction:column; gap:5px}
+.pill{
+  display:inline-block; font-size:10px; font-weight:700; letter-spacing:.08em;
+  text-transform:uppercase; padding:3.5px 8px; border-radius:99px;
+  background:var(--red-tint-2); color:#FF9CA6; margin-bottom:9px;
+}
+.pill.grey{background:var(--surface-3); color:var(--muted)}
+
+/* ====================== MARCO DEL MÓVIL ====================== */
+.device-wrap{display:flex; flex-direction:column; align-items:center; gap:16px}
+.device{
+  width:393px; height:852px; flex:0 0 auto; position:relative;
+  background:#000; border-radius:46px; padding:9px;
+  box-shadow:var(--shadow), 0 0 0 1.5px #34343E, 0 0 0 7px #0E0E12;
+}
+.screen{
+  position:relative; width:100%; height:100%; overflow:hidden;
+  border-radius:38px; background:var(--bg); display:flex; flex-direction:column;
+}
+.device-caption{font-size:12px; color:var(--muted)}
+.device-caption b{color:var(--text-2); font-weight:600}
+
+/* status bar */
+.statusbar{
+  height:30px; flex:0 0 30px; display:flex; align-items:center;
+  justify-content:space-between; padding:0 22px; font-size:12px; font-weight:600;
+  color:var(--text); z-index:30; position:relative;
+}
+.statusbar .icons{display:flex; align-items:center; gap:5px; opacity:.9}
+
+/* zona scroll */
+.view{flex:1; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none}
+.view::-webkit-scrollbar{display:none}
+.pad{padding:0 18px}
+.view > *:last-child{margin-bottom:22px}
+
+/* ====================== APP BAR ====================== */
+.appbar{
+  display:flex; align-items:center; gap:12px; padding:6px 16px 14px;
+  position:sticky; top:0; z-index:20;
+  background:linear-gradient(180deg, var(--bg) 72%, transparent);
+}
+.appbar h2{font-size:18px; font-weight:650; letter-spacing:-.01em; flex:1}
+.iconbtn{
+  width:38px; height:38px; flex:0 0 38px; border-radius:50%; border:0; cursor:pointer;
+  background:var(--surface-2); color:var(--text);
+  display:grid; place-items:center; transition:.15s;
+}
+.iconbtn:hover{background:var(--surface-3)}
+.iconbtn.ghost{background:rgba(10,10,12,.55); backdrop-filter:blur(8px)}
+
+/* ====================== COMPONENTES ====================== */
+.card{
+  background:var(--surface); border:1px solid var(--line-soft);
+  border-radius:var(--r-md); overflow:hidden;
+}
+.row{display:flex; align-items:center; gap:12px}
+.sectitle{
+  display:flex; align-items:baseline; justify-content:space-between;
+  margin:26px 0 13px; padding:0 18px;
+}
+.sectitle h3{font-size:15.5px; font-weight:650; letter-spacing:-.01em}
+.sectitle a{font-size:12.5px; color:var(--red-bright); text-decoration:none; font-weight:600}
+
+/* foto marcador de posición (honesta: no finge ser una foto real) */
+.photo{
+  position:relative; overflow:hidden; background:
+    radial-gradient(130% 100% at 18% 8%, hsl(var(--h,2) 72% 40%/.92), transparent 62%),
+    radial-gradient(110% 90% at 88% 92%, hsl(calc(var(--h,2) + 22) 60% 26%/.9), transparent 58%),
+    linear-gradient(158deg,#2A1317,#0C0A0D);
+}
+.photo::after{
+  content:''; position:absolute; inset:0; opacity:.5;
+  background-image:radial-gradient(rgba(255,255,255,.07) 1px, transparent 1px);
+  background-size:9px 9px;
+}
+.photo .ph-tag{
+  position:absolute; inset:auto 0 0 0; padding:7px 10px; font-size:9.5px;
+  letter-spacing:.1em; text-transform:uppercase; color:rgba(255,255,255,.52);
+  display:flex; align-items:center; gap:5px; z-index:2;
+  background:linear-gradient(0deg, rgba(0,0,0,.6), transparent);
+}
+
+/* estrellas */
+.stars{display:inline-flex; position:relative; line-height:0; flex:0 0 auto}
+.stars .base{display:flex; gap:1.5px; color:#3A3A45}
+.stars .fill{
+  display:flex; gap:1.5px; color:var(--gold); position:absolute; inset:0;
+  overflow:hidden; white-space:nowrap;
+}
+.score{
+  font-weight:700; font-variant-numeric:tabular-nums; letter-spacing:-.02em;
+}
+
+/* chips */
+.chips{display:flex; gap:8px; overflow-x:auto; padding:0 18px 2px; scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{
+  flex:0 0 auto; border:1px solid var(--line); background:var(--surface);
+  color:var(--text-2); font:inherit; font-size:12.5px; font-weight:550;
+  padding:7.5px 14px; border-radius:99px; cursor:pointer; transition:.15s; white-space:nowrap;
+}
+.chip:hover{border-color:var(--line); background:var(--surface-2); color:var(--text)}
+.chip[aria-pressed="true"]{
+  background:var(--red); border-color:var(--red); color:#fff;
+  box-shadow:0 4px 14px -4px rgba(225,29,46,.7);
+}
+
+/* botones */
+.btn{
+  display:flex; align-items:center; justify-content:center; gap:8px; width:100%;
+  border:0; border-radius:14px; padding:14px; font:inherit; font-size:14.5px;
+  font-weight:650; cursor:pointer; transition:.15s;
+  background:linear-gradient(145deg,var(--red-bright),var(--red) 55%,var(--red-deep));
+  color:#fff; box-shadow:0 10px 26px -10px rgba(225,29,46,.85);
+}
+.btn:hover{filter:brightness(1.08)}
+.btn:disabled{opacity:.38; box-shadow:none; cursor:not-allowed; filter:none}
+.btn.sec{background:var(--surface-2); color:var(--text); box-shadow:none}
+.btn.sec:hover{background:var(--surface-3)}
+.btn.out{background:none; border:1px solid var(--line); color:var(--text); box-shadow:none}
+
+/* buscador */
+.searchbar{
+  display:flex; align-items:center; gap:11px; background:var(--surface);
+  border:1px solid var(--line-soft); border-radius:99px; padding:12px 16px;
+  color:var(--muted); font-size:14px; cursor:pointer; transition:.15s;
+}
+.searchbar:hover{border-color:var(--line); background:var(--surface-2)}
+.searchbar input{
+  flex:1; background:none; border:0; outline:0; color:var(--text);
+  font:inherit; font-size:14px;
+}
+.searchbar input::placeholder{color:var(--muted)}
+
+/* bottom nav */
+.bottomnav{
+  flex:0 0 auto; display:flex; align-items:stretch; padding:7px 6px 13px;
+  background:rgba(14,14,18,.92); backdrop-filter:blur(18px);
+  border-top:1px solid var(--line-soft); position:relative; z-index:25;
+}
+.bottomnav button{
+  flex:1; background:none; border:0; cursor:pointer; color:var(--muted);
+  display:flex; flex-direction:column; align-items:center; gap:4px;
+  font:inherit; font-size:10.5px; font-weight:600; padding:5px 0; transition:.15s;
+}
+.bottomnav button .ind{
+  width:34px; height:30px; border-radius:99px; display:grid; place-items:center; transition:.18s;
+}
+.bottomnav button[aria-current="true"]{color:#fff}
+.bottomnav button[aria-current="true"] .ind{background:var(--red-tint-2); color:var(--red-bright)}
+.bottomnav button:hover{color:var(--text-2)}
+
+/* FAB */
+.fab{
+  position:absolute; right:18px; bottom:92px; z-index:28;
+  width:58px; height:58px; border-radius:20px; border:0; cursor:pointer;
+  background:linear-gradient(145deg,var(--red-bright),var(--red) 60%,var(--red-deep));
+  color:#fff; display:grid; place-items:center;
+  box-shadow:0 14px 34px -8px rgba(225,29,46,.8); transition:.16s;
+}
+.fab:hover{transform:translateY(-2px) scale(1.03)}
+
+/* toast */
+.toast{
+  position:absolute; left:18px; right:18px; bottom:88px; z-index:40;
+  background:var(--surface-3); border:1px solid var(--line);
+  border-radius:14px; padding:13px 15px; font-size:13px; font-weight:550;
+  display:flex; align-items:center; gap:10px;
+  box-shadow:0 16px 40px -10px #000;
+  transform:translateY(130%); opacity:0; transition:.3s cubic-bezier(.2,.9,.3,1); pointer-events:none;
+}
+.toast.on{transform:translateY(0); opacity:1}
+.toast svg{color:#4ADE80; flex:0 0 auto}
+
+/* ====================== PANTALLAS ====================== */
+.page{display:none; flex:1; min-height:0; flex-direction:column}
+.page.on{display:flex}
+
+/* --- hero del detalle --- */
+.hero{position:relative; height:252px; flex:0 0 252px}
+.hero .photo{position:absolute; inset:0}
+.hero .scrim{
+  position:absolute; inset:0;
+  background:linear-gradient(180deg, rgba(8,8,10,.55) 0 15%, transparent 42%, rgba(8,8,10,.35) 70%, var(--bg) 100%);
+}
+.hero .top{position:absolute; top:10px; left:14px; right:14px; display:flex; gap:9px}
+.hero .top .sp{flex:1}
+.hero .meta{position:absolute; left:18px; right:18px; bottom:16px}
+
+.badge{
+  display:inline-flex; align-items:center; gap:5px; font-size:11px; font-weight:650;
+  padding:4.5px 9px; border-radius:8px; background:rgba(8,8,10,.6);
+  backdrop-filter:blur(6px); border:1px solid rgba(255,255,255,.1); color:var(--text);
+}
+.badge.red{background:var(--red); border-color:transparent; color:#fff}
+
+/* desglose de estrellas */
+.bars{display:flex; flex-direction:column; gap:6px; flex:1}
+.bars .b{display:flex; align-items:center; gap:8px; font-size:11px; color:var(--muted)}
+.bars .track{flex:1; height:5px; border-radius:99px; background:var(--surface-3); overflow:hidden}
+.bars .fillb{height:100%; border-radius:99px; background:linear-gradient(90deg,var(--red-deep),var(--red-bright))}
+
+/* review */
+.review{padding:15px 0; border-top:1px solid var(--line-soft)}
+.avatar{
+  width:38px; height:38px; flex:0 0 38px; border-radius:50%; display:grid; place-items:center;
+  font-size:13.5px; font-weight:700; color:#fff;
+  background:linear-gradient(145deg, hsl(var(--ah,2) 62% 44%), hsl(calc(var(--ah,2) + 26) 55% 26%));
+}
+.review .name{font-size:13.5px; font-weight:620}
+.review .when{font-size:11.5px; color:var(--muted); margin-top:2px}
+.review .text{font-size:13.5px; line-height:1.6; color:var(--text-2); margin-top:10px}
+.review .tags{display:flex; flex-wrap:wrap; gap:6px; margin-top:10px}
+.tag{
+  font-size:11px; font-weight:600; padding:4px 9px; border-radius:7px;
+  background:var(--red-tint); color:#FF9CA6;
+}
+.review .acts{display:flex; gap:16px; margin-top:11px; color:var(--muted); font-size:12px}
+.review .acts button{
+  background:none; border:0; color:inherit; font:inherit; cursor:pointer;
+  display:flex; align-items:center; gap:6px; padding:0; transition:.15s;
+}
+.review .acts button:hover{color:var(--red-bright)}
+.review .shots{display:flex; gap:7px; margin-top:11px}
+.review .shots .photo{width:76px; height:76px; border-radius:10px; flex:0 0 auto}
+
+/* tarjeta horizontal "cerca de ti" */
+.hscroll{display:flex; gap:12px; overflow-x:auto; padding:0 18px 4px; scrollbar-width:none}
+.hscroll::-webkit-scrollbar{display:none}
+.pcard{
+  flex:0 0 172px; cursor:pointer; background:var(--surface);
+  border:1px solid var(--line-soft); border-radius:var(--r-md); overflow:hidden; transition:.15s;
+}
+.pcard:hover{border-color:var(--line); transform:translateY(-2px)}
+.pcard .photo{height:110px}
+.pcard .body{padding:11px 12px 13px}
+.pcard .nm{font-size:13.5px; font-weight:620; line-height:1.3}
+.pcard .dt{font-size:11.5px; color:var(--muted); margin-top:4px}
+
+/* fila de lista */
+.lrow{
+  display:flex; gap:13px; padding:11px; cursor:pointer; border-radius:14px; transition:.15s;
+  align-items:center;
+}
+.lrow:hover{background:var(--surface)}
+.lrow .photo{width:66px; height:66px; border-radius:12px; flex:0 0 66px}
+.lrow .nm{font-size:14px; font-weight:620; display:flex; align-items:center; gap:6px}
+.lrow .ln2{display:flex; align-items:center; gap:7px; margin-top:5px; font-size:12px; color:var(--muted)}
+.lrow .ln3{font-size:11.5px; color:var(--muted); margin-top:4px}
+.rank{
+  width:26px; flex:0 0 26px; text-align:center; font-size:15px; font-weight:800;
+  color:var(--muted); font-variant-numeric:tabular-nums;
+}
+.rank.top{color:var(--red-bright)}
+
+/* podio */
+.podium{display:flex; align-items:flex-end; gap:10px; padding:4px 18px 0}
+.pod{flex:1; text-align:center; cursor:pointer}
+.pod .photo{border-radius:14px; border:1.5px solid var(--line)}
+.pod.p1 .photo{height:112px; border-color:var(--red)}
+.pod .photo{height:88px}
+.pod .medal{
+  width:24px; height:24px; border-radius:50%; display:grid; place-items:center;
+  font-size:11px; font-weight:800; margin:-12px auto 6px; position:relative; z-index:2;
+  border:2.5px solid var(--bg); background:var(--surface-3); color:var(--text);
+}
+.pod.p1 .medal{background:var(--red); color:#fff}
+.pod .nm{font-size:12px; font-weight:620; line-height:1.3; margin-bottom:3px}
+
+/* mapa */
+.mapwrap{position:relative; flex:1; min-height:0; background:#0C0C10}
+.mapwrap svg{position:absolute; inset:0; width:100%; height:100%}
+.pin{cursor:pointer}
+.pin:hover .pbody{fill:var(--red-bright)}
+.mapsheet{
+  position:absolute; left:0; right:0; bottom:0; z-index:12;
+  background:var(--surface); border-top:1px solid var(--line);
+  border-radius:var(--r-lg) var(--r-lg) 0 0; padding:9px 0 12px;
+  box-shadow:0 -18px 44px -14px #000;
+}
+.grabber{width:38px; height:4px; border-radius:99px; background:var(--surface-3); margin:0 auto 10px}
+.maptools{position:absolute; top:12px; right:14px; z-index:12; display:flex; flex-direction:column; gap:8px}
+
+/* selector de estrellas */
+.starpick{display:flex; justify-content:center; gap:9px; padding:6px 0 4px}
+.starpick button{
+  background:none; border:0; cursor:pointer; color:#33333D; padding:2px; transition:.14s;
+}
+.starpick button:hover{transform:scale(1.14)}
+.starpick button.lit{color:var(--gold)}
+.starlabel{text-align:center; font-size:13px; font-weight:620; color:var(--text-2); min-height:19px}
+
+.field{margin-top:20px}
+.field label{
+  display:block; font-size:12px; font-weight:650; color:var(--text-2); margin-bottom:9px;
+  letter-spacing:.01em;
+}
+textarea{
+  width:100%; background:var(--surface); border:1px solid var(--line-soft);
+  border-radius:14px; padding:13px; color:var(--text); font:inherit; font-size:13.5px;
+  resize:none; outline:0; line-height:1.6; transition:.15s;
+}
+textarea:focus{border-color:var(--red); box-shadow:0 0 0 3px var(--red-tint)}
+textarea::placeholder{color:var(--muted)}
+.counter{text-align:right; font-size:11px; color:var(--muted); margin-top:6px}
+.addshot{
+  width:74px; height:74px; border-radius:12px; border:1.5px dashed var(--line);
+  background:var(--surface); color:var(--muted); cursor:pointer;
+  display:grid; place-items:center; gap:3px; transition:.15s; flex:0 0 auto;
+  font-size:10px; font-weight:600;
+}
+.addshot:hover{border-color:var(--red); color:var(--red-bright)}
+
+/* perfil */
+.statrow{display:flex; gap:9px; padding:0 18px}
+.stat{
+  flex:1; background:var(--surface); border:1px solid var(--line-soft);
+  border-radius:14px; padding:13px 11px; text-align:center;
+}
+.stat .v{font-size:19px; font-weight:750; letter-spacing:-.02em}
+.stat .k{font-size:10.5px; color:var(--muted); margin-top:3px; font-weight:550}
+.levelcard{
+  margin:0 18px; padding:16px; border-radius:var(--r-md);
+  background:linear-gradient(135deg, var(--red-deep), #3A0810 60%, var(--surface));
+  border:1px solid rgba(255,59,78,.3);
+}
+
+/* ====================== AUTENTICACIÓN ====================== */
+.authpad{padding:0 26px}
+.wordmark{font-size:34px; font-weight:760; letter-spacing:-.03em; text-align:center}
+.wordmark span{color:var(--red-bright)}
+.authlead{text-align:center; font-size:13px; color:var(--text-2); line-height:1.6; margin-top:9px}
+.inp{
+  width:100%; background:var(--surface); border:1px solid var(--line-soft);
+  border-radius:14px; padding:13px 14px; color:var(--text); font:inherit; font-size:14px;
+  outline:0; transition:.15s;
+}
+.inp::placeholder{color:var(--muted)}
+.inp:focus{border-color:var(--red); box-shadow:0 0 0 3px var(--red-tint)}
+.inpwrap{position:relative}
+.inpwrap .inp{padding-right:46px}
+.eye{
+  position:absolute; right:7px; top:50%; transform:translateY(-50%);
+  width:32px; height:32px; border-radius:9px; border:0; background:none; color:var(--muted);
+  display:grid; place-items:center; cursor:pointer; transition:.15s;
+}
+.eye:hover{color:var(--text); background:var(--surface-3)}
+.eye.on{color:var(--red-bright)}
+.linkbtn{
+  background:none; border:0; padding:0; color:var(--red-bright); font:inherit;
+  font-size:12.5px; font-weight:600; cursor:pointer;
+}
+.linkbtn:hover{text-decoration:underline}
+.sep{display:flex; align-items:center; gap:12px; margin:18px 0; color:var(--muted); font-size:11.5px}
+.sep::before,.sep::after{content:''; flex:1; height:1px; background:var(--line-soft)}
+.check{
+  display:flex; align-items:flex-start; gap:10px; width:100%; text-align:left; cursor:pointer;
+  background:none; border:0; font:inherit; font-size:12.5px; color:var(--text-2); line-height:1.5;
+}
+.check .box{
+  width:19px; height:19px; flex:0 0 19px; border-radius:6px; border:1.5px solid var(--line);
+  background:var(--surface); display:grid; place-items:center; margin-top:1px;
+  transition:.15s; color:transparent;
+}
+.check[aria-checked="true"] .box{background:var(--red); border-color:var(--red); color:#fff}
+.hint{font-size:11.5px; margin-top:7px; color:var(--muted); min-height:14px}
+.hint.bad{color:#FF9CA6}
+
+/* ====================== CONFIGURACIÓN ====================== */
+.optrow{
+  display:flex; align-items:center; gap:12px; width:100%; text-align:left; cursor:pointer;
+  background:none; border:0; font:inherit; color:var(--text); padding:14px 15px; transition:.15s;
+}
+.optrow + .optrow{border-top:1px solid var(--line-soft)}
+.optrow:hover{background:var(--surface-2)}
+.optrow .t{font-size:14px; font-weight:620}
+.optrow .s{font-size:11.5px; color:var(--muted); margin-top:2px; font-weight:500}
+.radio{
+  width:21px; height:21px; flex:0 0 21px; border-radius:50%; border:1.5px solid var(--line);
+  display:grid; place-items:center; transition:.15s;
+}
+.optrow[aria-checked="true"] .radio{border-color:var(--red)}
+.optrow[aria-checked="true"] .radio::after{
+  content:''; width:11px; height:11px; border-radius:50%; background:var(--red);
+}
+
+/* aviso de atribución (requisito legal de Google) */
+.attrib{
+  display:flex; align-items:flex-start; gap:8px; margin:0 18px;
+  padding:11px 12px; border-radius:12px;
+  background:var(--surface); border:1px dashed var(--line);
+  font-size:11px; line-height:1.55; color:var(--muted);
+}
+.attrib b{color:var(--text-2); font-weight:600}
+
+.empty{text-align:center; padding:48px 30px; color:var(--muted)}
+.empty .big{font-size:14px; font-weight:620; color:var(--text-2); margin:14px 0 6px}
+.empty p{font-size:12.5px; line-height:1.6}
+
+a.maps{
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  text-decoration:none; color:inherit; padding:14px; margin:0 18px;
+  background:var(--surface); border:1px solid var(--line-soft);
+  border-radius:var(--r-md); transition:.15s;
+}
+a.maps:hover{border-color:var(--red); background:var(--surface-2)}
+a.maps .t{font-size:13.5px; font-weight:620}
+a.maps .s{font-size:11.5px; color:var(--muted); margin-top:3px}
+
+.divider{height:1px; background:var(--line-soft); margin:22px 18px}
+.muted{color:var(--muted)}
+.fs12{font-size:12px} .fs13{font-size:13px}
+
+@media (max-width:1100px){
+  body{flex-direction:column; align-items:center; padding:32px 18px}
+  .panel{width:100%; max-width:393px; flex:none}
+}
+
+/* ============================================================
+   AÑADIDOS · categorías, filtros, moderación, juego y roles
+   ============================================================ */
+
+/* control segmentado (solapas) */
+.seg{display:flex; gap:4px; background:var(--surface-2); border-radius:12px; padding:4px; margin:0 18px}
+.seg button{
+  flex:1; background:none; border:0; color:var(--muted); font:inherit; font-size:12.5px;
+  font-weight:620; padding:8px 6px; border-radius:9px; cursor:pointer; transition:.15s;
+}
+.seg button[aria-selected="true"]{
+  background:var(--red); color:#fff; box-shadow:0 4px 12px -4px rgba(225,29,46,.7);
+}
+.seg.sm button{font-size:11.5px; padding:6px 4px}
+
+/* hoja inferior reutilizable: acciones, filtros, orden y confirmaciones */
+.sheetbg{
+  position:absolute; inset:0; z-index:45; background:rgba(0,0,0,.62);
+  opacity:0; pointer-events:none; transition:.2s;
+}
+.sheetbg.on{opacity:1; pointer-events:auto}
+.sheet{
+  position:absolute; left:0; right:0; bottom:0; z-index:46; max-height:84%;
+  background:var(--surface); border-top:1px solid var(--line);
+  border-radius:var(--r-lg) var(--r-lg) 0 0; padding:9px 0 16px;
+  box-shadow:0 -18px 44px -14px #000; overflow-y:auto; scrollbar-width:none;
+  transform:translateY(102%); transition:.26s cubic-bezier(.2,.9,.3,1);
+}
+.sheet::-webkit-scrollbar{display:none}
+.sheet.on{transform:translateY(0)}
+.sheet h3{font-size:15.5px; font-weight:650; padding:4px 20px 12px}
+.sheet p.lead{font-size:13px; color:var(--text-2); line-height:1.6; padding:0 20px 4px}
+.sheetpad{padding:0 20px}
+.srow{
+  display:flex; align-items:center; gap:13px; width:100%; text-align:left; cursor:pointer;
+  background:none; border:0; color:var(--text); font:inherit; font-size:14px;
+  padding:14px 20px; transition:.15s;
+}
+.srow:hover{background:var(--surface-2)}
+.srow svg{flex:0 0 18px; color:var(--text-2)}
+.srow .sub{display:block; font-size:11.5px; color:var(--muted); margin-top:3px; font-weight:500}
+.srow.bad, .srow.bad svg{color:#FF8A95}
+.srow[disabled]{opacity:.4; cursor:not-allowed}
+.srow[disabled]:hover{background:none}
+
+/* franja de rol (solo en la maqueta) */
+.rolebar{
+  display:none; align-items:center; gap:8px; padding:5px 18px; font-size:10.5px;
+  font-weight:700; letter-spacing:.08em; text-transform:uppercase;
+  background:var(--red-deep); color:#FFD9DD; z-index:29; position:relative;
+}
+.rolebar.on{display:flex}
+.rolebar .dot{width:6px; height:6px; border-radius:50%; background:#FF9CA6; flex:0 0 6px}
+
+/* categorías */
+.ccard{
+  flex:0 0 136px; cursor:pointer; border-radius:var(--r-md); overflow:hidden;
+  border:1px solid var(--line-soft); background:var(--surface); transition:.15s; position:relative;
+}
+.ccard:hover{border-color:var(--red); transform:translateY(-2px)}
+.ccard .photo{height:84px}
+.ccard .body{padding:10px 11px 12px}
+.ccard .nm{font-size:12.5px; font-weight:620; line-height:1.3}
+.ccard .ct{font-size:11px; color:var(--muted); margin-top:4px}
+.crow{
+  display:flex; gap:13px; padding:11px; cursor:pointer; border-radius:14px;
+  transition:.15s; align-items:center;
+}
+.crow:hover{background:var(--surface)}
+.crow .photo{width:60px; height:60px; border-radius:12px; flex:0 0 60px}
+.crow .nm{font-size:14px; font-weight:620}
+.crow .ds{
+  font-size:11.5px; color:var(--muted); margin-top:4px; line-height:1.45;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+}
+
+/* filtros activos */
+.fbar{display:flex; gap:8px; padding:0 18px 2px; overflow-x:auto; scrollbar-width:none}
+.fbar::-webkit-scrollbar{display:none}
+.fbtn{
+  flex:0 0 auto; display:flex; align-items:center; gap:7px; cursor:pointer;
+  border:1px solid var(--line); background:var(--surface); color:var(--text);
+  font:inherit; font-size:12.5px; font-weight:600; padding:7.5px 13px; border-radius:99px;
+  transition:.15s;
+}
+.fbtn:hover{background:var(--surface-2)}
+.fbtn.act{background:var(--red-tint); border-color:var(--red); color:#FFC8CE}
+.fbtn .n{
+  background:var(--red); color:#fff; border-radius:99px; min-width:17px; height:17px;
+  font-size:10.5px; font-weight:800; display:grid; place-items:center; padding:0 4px;
+}
+.fchip{
+  flex:0 0 auto; display:flex; align-items:center; gap:6px; font-size:11.5px; font-weight:600;
+  background:var(--surface-2); border:1px solid var(--line); color:var(--text-2);
+  padding:6px 7px 6px 11px; border-radius:99px;
+}
+.fchip button{
+  background:none; border:0; color:var(--muted); cursor:pointer; padding:0;
+  display:grid; place-items:center; width:15px; height:15px; border-radius:50%;
+}
+.fchip button:hover{color:#fff; background:var(--surface-3)}
+
+/* rango de distancia */
+.rangerow{display:flex; align-items:center; gap:10px}
+.rangerow .inp{text-align:center}
+.rangerow span{font-size:12px; color:var(--muted); flex:0 0 auto}
+.starrow{display:flex; gap:7px}
+.starrow button{
+  flex:1; display:flex; align-items:center; justify-content:center; gap:4px;
+  background:var(--surface); border:1px solid var(--line); border-radius:11px;
+  color:var(--text-2); font:inherit; font-size:12px; font-weight:650; padding:9px 0;
+  cursor:pointer; transition:.15s;
+}
+.starrow button svg{color:#3A3A45}
+.starrow button[aria-pressed="true"]{border-color:var(--red); background:var(--red-tint); color:#fff}
+.starrow button[aria-pressed="true"] svg{color:var(--gold)}
+
+/* mini mapa embebido en la ficha */
+.minimap{
+  position:relative; height:170px; margin:0 18px; border-radius:var(--r-md);
+  overflow:hidden; border:1px solid var(--line-soft); background:#0C0C10;
+}
+.minimap svg{position:absolute; inset:0; width:100%; height:100%}
+
+/* ficha: autor y fecha */
+.kv{display:flex; gap:10px; align-items:center; padding:12px 0; border-top:1px solid var(--line-soft)}
+.kv .k{font-size:11.5px; color:var(--muted); flex:1}
+.kv .v{font-size:12.5px; font-weight:600; color:var(--text-2)}
+.desc{font-size:13.5px; line-height:1.65; color:var(--text-2)}
+
+/* comentario censurado */
+.censored{
+  font-size:12.5px; font-style:italic; color:var(--muted); margin-top:10px;
+  padding:10px 12px; border-radius:10px; background:var(--surface-2);
+  border:1px dashed var(--line);
+}
+
+/* botón de más opciones dentro de una valoración */
+.rmore{
+  background:none; border:0; color:var(--muted); cursor:pointer; padding:2px 4px;
+  border-radius:8px; transition:.15s; flex:0 0 auto;
+}
+.rmore:hover{color:#fff; background:var(--surface-2)}
+
+/* juego */
+.timer{height:6px; border-radius:99px; background:var(--surface-3); overflow:hidden; margin:0 18px}
+.timer .fillt{height:100%; background:linear-gradient(90deg,var(--red-deep),var(--red-bright)); transition:width .95s linear}
+.timer.warn .fillt{background:linear-gradient(90deg,#B3540A,#FFB020)}
+.qopt{
+  display:flex; align-items:center; gap:11px; width:100%; text-align:left; cursor:pointer;
+  background:var(--surface); border:1px solid var(--line-soft); border-radius:14px;
+  color:var(--text); font:inherit; font-size:14px; font-weight:600; padding:14px 15px;
+  margin-top:10px; transition:.14s;
+}
+.qopt:hover{border-color:var(--red); background:var(--surface-2)}
+.qopt .ltr{
+  width:26px; height:26px; flex:0 0 26px; border-radius:8px; background:var(--surface-3);
+  color:var(--text-2); display:grid; place-items:center; font-size:12px; font-weight:800;
+}
+.qopt.ok{border-color:#4ADE80; background:rgba(74,222,128,.12)}
+.qopt.ok .ltr{background:#4ADE80; color:#06240F}
+.qopt.ko{border-color:#FF4D5E; background:rgba(255,77,94,.1)}
+.qopt.ko .ltr{background:#FF4D5E; color:#fff}
+.qopt[disabled]{cursor:default}
+.audiobtn{
+  display:flex; align-items:center; gap:7px; background:var(--surface-2); border:1px solid var(--line);
+  color:var(--text-2); font:inherit; font-size:11.5px; font-weight:620; padding:6px 11px;
+  border-radius:99px; cursor:pointer; transition:.15s;
+}
+.audiobtn.on{color:#FFC8CE; border-color:var(--red); background:var(--red-tint)}
+.audiobtn .eq{display:flex; align-items:flex-end; gap:2px; height:11px}
+.audiobtn .eq i{width:2.5px; background:currentColor; border-radius:2px; height:30%}
+.audiobtn.on .eq i{animation:eq .9s ease-in-out infinite}
+.audiobtn.on .eq i:nth-child(2){animation-delay:.16s}
+.audiobtn.on .eq i:nth-child(3){animation-delay:.33s}
+@keyframes eq{0%,100%{height:28%}50%{height:100%}}
+.bigscore{
+  font-size:60px; font-weight:800; letter-spacing:-.04em; line-height:1;
+  background:linear-gradient(145deg,#fff,#FF9CA6 70%,var(--red));
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+}
+
+/* puntuaciones */
+.srow2{
+  display:flex; align-items:center; gap:12px; padding:11px; border-radius:13px; transition:.15s;
+}
+.srow2.me{background:var(--red-tint); box-shadow:inset 2px 0 0 var(--red-bright)}
+.srow2 .pos{
+  width:24px; flex:0 0 24px; text-align:center; font-size:14px; font-weight:800;
+  color:var(--muted); font-variant-numeric:tabular-nums;
+}
+.srow2.top .pos{color:var(--red-bright)}
+.srow2 .nm{font-size:13.5px; font-weight:620; flex:1; min-width:0}
+.srow2 .pts{font-size:14px; font-weight:750; font-variant-numeric:tabular-nums}
+.srow2 .pts span{font-size:10.5px; color:var(--muted); font-weight:600; margin-left:3px}
+
+/* avisos de formulario */
+.warnbox{
+  display:flex; align-items:flex-start; gap:9px; margin:0 18px; padding:12px 13px;
+  border-radius:12px; background:rgba(255,194,71,.09); border:1px solid rgba(255,194,71,.3);
+  font-size:11.5px; line-height:1.55; color:#FFD9A0;
+}
+.warnbox svg{flex:0 0 14px; margin-top:1px; color:var(--gold)}
+.btn.danger{background:linear-gradient(145deg,#FF4D5E,#C01124 60%,#6E0712)}
+.btn.sm{padding:11px; font-size:13.5px; border-radius:12px}
+.inp.ta{resize:none; line-height:1.6}
+.lrow .seebtn{
+  flex:0 0 auto; background:var(--surface-2); border:1px solid var(--line); color:var(--text-2);
+  font:inherit; font-size:11.5px; font-weight:650; padding:6px 11px; border-radius:99px;
+  cursor:pointer; transition:.15s; display:flex; align-items:center; gap:5px;
+}
+.lrow .seebtn:hover{border-color:var(--red); color:#fff; background:var(--red-tint)}
+</style>
+</head>
+<body>
+
+<!-- ============ PANEL DE REVISIÓN (no forma parte de la app) ============ -->
+<aside class="panel">
+  <h1>Rese<span>ñ</span>a<br>Prototipo de app Android</h1>
+  <p class="sub">Valoraciones de restaurantes y bares. Los usuarios no escriben el nombre del local: lo <b style="color:var(--text-2)">eligen</b> de un buscador alimentado por Google&nbsp;Places.</p>
+
+  <div class="block">
+    <div class="label">Pantallas</div>
+    <div class="nav-list" id="screenNav"></div>
+  </div>
+
+  <div class="block">
+    <div class="label">Idioma de la app</div>
+    <div class="note">
+      <span class="pill">Nuevo</span>
+      Configuración (pantalla 11) cambia el idioma al instante entre <b>catalán, castellano e inglés</b>.
+      <ul>
+        <li><b>Sí se traduce:</b> filtros, barra inferior, títulos, botones, nivel, avisos, estados vacíos y toasts.</li>
+        <li><b>No se traduce:</b> nombres de local, cocina, direcciones, textos de reseña, nombres de usuario y las etiquetas de cada valoración.</li>
+      </ul>
+      Este panel gris tampoco cambia: es documentación, no la app.
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="label">De dónde salen los locales</div>
+    <div class="note">
+      <span class="pill">Respuesta a tu duda</span>
+      Sí se puede. <b>Google Places API (New)</b> es la vía estándar:
+      <ul>
+        <li><code>Autocomplete</code> → buscador con sugerencias mientras escribes.</li>
+        <li><code>Nearby Search</code> → locales cerca del GPS del móvil.</li>
+        <li><code>Place Details</code> → dirección, horario, foto, coordenadas.</li>
+        <li><code>place_id</code> → identificador único y estable. <b>Es tu clave primaria.</b></li>
+      </ul>
+    </div>
+    <div class="note">
+      <b>Lo importante:</b> en tu base de datos guardas solo el <code>place_id</code> + las valoraciones de tus usuarios. El nombre, la foto y la dirección los pides a Google en el momento. Sus condiciones permiten cachear el <code>place_id</code> de forma indefinida, pero <b>no</b> el resto de los datos a largo plazo.
+    </div>
+    <div class="note">
+      <b>Alternativa gratis:</b> OpenStreetMap vía Overpass / Nominatim. Sin coste ni cuota, pero menos locales y fichas más pobres. Buena opción si el presupuesto es cero.
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="label">Enlace a Google Maps</div>
+    <div class="note">
+      Cada ficha abre Maps con la URL oficial:<br>
+      <code>maps.google.com/maps/search/?api=1&amp;query=NOMBRE&amp;query_place_id=PLACE_ID</code><br><br>
+      En este prototipo los enlaces <b>funcionan de verdad</b> (con búsqueda por nombre, al ser locales ficticios).
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="label">Avisos</div>
+    <div class="note">
+      <span class="pill grey">Datos de ejemplo</span>
+      Los locales, usuarios y reseñas son <b>inventados</b> para la maqueta. Ningún negocio real aparece aquí.
+    </div>
+    <div class="note">
+      <span class="pill grey">Sin backend</span>
+      Las pantallas de acceso <b>no autentican</b>: los botones navegan y muestran un aviso. Nada se envía a ningún sitio.
+    </div>
+  </div>
+</aside>
+
+<!-- ============ DISPOSITIVO ============ -->
+<div class="device-wrap">
+  <div class="device">
+    <div class="screen">
+
+      <div class="statusbar">
+        <span>21:45</span>
+        <span class="icons">
+          <svg width="15" height="12" viewBox="0 0 15 12" fill="currentColor" aria-hidden="true"><path d="M1 9h2v3H1zM4.5 6.5h2V12h-2zM8 4h2v8H8zM11.5 1h2v11h-2z"/></svg>
+          <svg width="14" height="12" viewBox="0 0 14 12" fill="currentColor" aria-hidden="true"><path d="M7 11.5 0 3.8A10.4 10.4 0 0 1 14 3.8L7 11.5z"/></svg>
+          <svg width="22" height="12" viewBox="0 0 22 12" fill="none" aria-hidden="true"><rect x=".6" y=".6" width="18" height="10.8" rx="2.8" stroke="currentColor" stroke-opacity=".5"/><rect x="2.4" y="2.4" width="12.5" height="7.2" rx="1.6" fill="currentColor"/><path d="M20.4 4.2v3.6c.9-.3 1.4-.9 1.4-1.8s-.5-1.5-1.4-1.8z" fill="currentColor" fill-opacity=".5"/></svg>
+        </span>
+      </div>
+
+      <!-- franja de rol: solo aparece en la maqueta al cambiar de rol en Configuración -->
+      <div class="rolebar" id="rolebar"><span class="dot"></span><span id="rolebarTxt"></span></div>
+
+      <!-- ===== 1 · INICIO ===== -->
+      <section class="page on" id="p-home">
+        <div class="view">
+          <div class="appbar">
+            <div style="flex:1">
+              <div style="font-size:11.5px;color:var(--muted);font-weight:600"><span data-i18n="home.greeting"></span> Aleix</div>
+              <button id="locBtn" style="background:none;border:0;padding:0;margin-top:3px;cursor:pointer;color:var(--text);font:inherit;display:flex;align-items:center;gap:5px;font-size:15.5px;font-weight:650">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--red-bright)" stroke-width="2.4" aria-hidden="true"><path d="M12 21s7-6.3 7-11a7 7 0 1 0-14 0c0 4.7 7 11 7 11z"/><circle cx="12" cy="10" r="2.4"/></svg>
+                Gràcia, Barcelona
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="3" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+            </div>
+            <button class="iconbtn" data-i18n-title="home.notif">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8A6 6 0 1 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+            </button>
+          </div>
+
+          <div class="pad">
+            <div class="searchbar" onclick="go('search')">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              <span style="flex:1" data-i18n="home.searchPh"></span>
+            </div>
+          </div>
+
+          <div class="chips" style="margin-top:14px" id="homeChips"></div>          <div class="sectitle" style="margin-top:22px">
+            <h3 data-i18n="home.cats"></h3>
+            <a href="#" onclick="go('cats');return false" data-i18n="cats.seeAll"></a>
+          </div>
+          <div class="hscroll" id="homeCats"></div>
+
+
+
+          <div class="sectitle">
+            <h3 data-i18n="home.near"></h3>
+            <a href="#" onclick="go('map');return false" data-i18n="home.seeMap"></a>
+          </div>
+          <div class="hscroll" id="homeNear"></div>
+
+          <div class="sectitle">
+            <h3 data-i18n="home.topWeek"></h3>
+            <a href="#" onclick="go('rank');return false" data-i18n="home.ranking"></a>
+          </div>
+          <div class="pad" id="homeTop" style="display:flex;flex-direction:column;gap:2px"></div>
+
+          <div class="divider"></div>
+          <div class="attrib">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex:0 0 14px;margin-top:1px" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5M12 8h.01"/></svg>
+            <span data-i18n-html="attrib.home"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== 2 · BUSCAR ===== -->
+      <section class="page" id="p-search">
+        <div class="view">
+          <div class="appbar">
+            <button class="iconbtn" onclick="back()" data-i18n-title="a11y.back">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
+            </button>
+            <div class="searchbar" style="flex:1">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              <input id="q" data-i18n-ph="search.ph" autocomplete="off">
+              <button class="iconbtn" id="clearQ" style="width:22px;height:22px;flex:0 0 22px;background:var(--surface-3);display:none" onclick="document.getElementById('q').value='';runSearch()" data-i18n-title="a11y.clear">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="attrib" style="margin-bottom:16px">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--red-bright)" stroke-width="2" style="flex:0 0 14px;margin-top:1px" aria-hidden="true"><path d="M12 21s7-6.3 7-11a7 7 0 1 0-14 0c0 4.7 7 11 7 11z"/><circle cx="12" cy="10" r="2.4"/></svg>
+            <span data-i18n-html="search.hint"></span>
+          </div>
+
+          <div class="fbar" id="searchFbar" style="margin-bottom:14px"></div>
+
+          <div class="pad" id="searchResults" style="display:flex;flex-direction:column;gap:2px"></div>
+        </div>
+      </section>
+
+      <!-- ===== 3 · DETALLE DEL LOCAL ===== -->
+      <section class="page" id="p-place">
+        <div class="view" id="placeView"></div>
+      </section>
+
+      <!-- ===== 4 · NUEVA VALORACIÓN ===== -->
+      <section class="page" id="p-review">
+        <div class="view" id="reviewView"></div>
+      </section>
+
+      <!-- ===== 5 · RANKINGS ===== -->
+      <section class="page" id="p-rank">
+        <div class="view">
+          <div class="appbar"><h2 data-i18n="rank.title"></h2>
+            <button class="iconbtn" onclick="openSort()" data-i18n-title="f.sort">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+            </button>
+          </div>
+          <div class="seg" id="rankSeg"></div>
+          <div id="rankPlaces">
+            <div class="chips" id="rankChips" style="margin-top:18px"></div>
+            <div class="sectitle" style="margin-top:22px"><h3 data-i18n="rank.podium"></h3><span class="muted fs12" data-i18n="rank.last30"></span></div>
+            <div class="podium" id="podium"></div>
+            <div class="pad" id="rankList" style="display:flex;flex-direction:column;gap:2px;margin-top:22px"></div>
+          </div>
+          <div id="rankScores" style="display:none"></div>
+
+        </div>
+      </section>
+
+      <!-- ===== 6 · MAPA ===== -->
+      <section class="page" id="p-map">
+        <div class="appbar" style="background:none;padding-bottom:8px"><h2 data-i18n="map.title"></h2>
+          <button class="iconbtn" data-i18n-title="map.center">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/></svg>
+          </button>
+        </div>
+        <div class="mapwrap">
+          <svg viewBox="0 0 393 560" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <rect width="393" height="560" fill="#0C0C10"/>
+            <!-- manzanas -->
+            <g fill="#15151B">
+              <rect x="-10" y="20" width="120" height="100" rx="4"/><rect x="130" y="20" width="110" height="100" rx="4"/>
+              <rect x="260" y="20" width="150" height="100" rx="4"/><rect x="-10" y="145" width="120" height="120" rx="4"/>
+              <rect x="130" y="145" width="110" height="120" rx="4"/><rect x="260" y="145" width="150" height="120" rx="4"/>
+              <rect x="-10" y="290" width="120" height="110" rx="4"/><rect x="260" y="290" width="150" height="110" rx="4"/>
+              <rect x="-10" y="425" width="120" height="150" rx="4"/><rect x="130" y="425" width="110" height="150" rx="4"/>
+              <rect x="260" y="425" width="150" height="150" rx="4"/>
+            </g>
+            <!-- parque -->
+            <rect x="130" y="290" width="110" height="110" rx="6" fill="#121A15"/>
+            <text x="185" y="348" fill="#2C4234" font-size="10" font-family="sans-serif" text-anchor="middle">PARC</text>
+            <!-- calles -->
+            <g stroke="#1E1E26" stroke-width="13" stroke-linecap="square">
+              <path d="M0 132h393M0 277h393M0 412h393"/><path d="M120 0v560M250 0v560"/>
+            </g>
+            <g stroke="#2A2A34" stroke-width="2" stroke-dasharray="7 7">
+              <path d="M0 277h393"/><path d="M250 0v560"/>
+            </g>
+            <!-- tu ubicación -->
+            <circle cx="186" cy="268" r="26" fill="#4C8DFF" opacity=".13"/>
+            <circle cx="186" cy="268" r="14" fill="#4C8DFF" opacity=".22"/>
+            <circle cx="186" cy="268" r="6.5" fill="#4C8DFF" stroke="#fff" stroke-width="2.5"/>
+            <g id="mapPins"></g>
+          </svg>
+          <div class="maptools">
+            <button class="iconbtn ghost" data-i18n-title="map.layers">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5z"/><path d="m3 14 9 5 9-5"/></svg>
+            </button>
+            <button class="iconbtn ghost" data-i18n-title="map.onlyBars">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 4h16l-8 9v7"/><path d="M8 20h8"/></svg>
+            </button>
+          </div>
+          <div class="mapsheet">
+            <div class="grabber"></div>
+            <div class="sectitle" style="margin:0 0 8px"><h3 style="font-size:14px" data-i18n="map.inRadius"></h3><a href="#" onclick="go('search');return false" data-i18n="map.list"></a></div>
+            <div class="hscroll" id="mapCards"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== 7 · PERFIL ===== -->
+      <section class="page" id="p-me">
+        <div class="view">
+          <div class="appbar"><h2 data-i18n="me.title"></h2>
+            <button class="iconbtn" onclick="openProfileForm()" data-i18n-title="me.edit">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20h4L20 8l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>
+            </button>
+            <button class="iconbtn" onclick="go('config')" data-i18n-title="me.settings">
+
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1 2 2 0 1 1-4 0 1.6 1.6 0 0 0-2.7-1.1l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.6 1.6 0 0 0 3 15a2 2 0 1 1 0-4 1.6 1.6 0 0 0 1.1-2.7l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.6 1.6 0 0 0 9.6 4.4a2 2 0 1 1 4 0 1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0 1.1 2.7 2 2 0 1 1 0 4 1.6 1.6 0 0 0-1.1 1.1z"/></svg>
+            </button>
+          </div>
+
+          <div class="pad row" style="gap:14px;margin-bottom:20px">
+            <div class="avatar" id="meAv" style="--ah:2;width:62px;height:62px;flex:0 0 62px;font-size:21px">AD</div>
+            <div style="flex:1">
+              <div id="meName" style="font-size:17px;font-weight:680">Aleix D.</div>
+              <div class="muted fs12" style="margin-top:3px" data-i18n="me.joined"></div>
+              <div class="muted fs12" id="meBio" style="margin-top:5px;line-height:1.5"></div>
+
+              <div class="badge red" style="margin-top:8px">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2 9.2 8.6 2 9.2l5.5 4.8L5.8 21 12 17.3 18.2 21l-1.7-7 5.5-4.8-7.2-.6z"/></svg>
+                <span data-i18n="me.level"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="statrow">
+            <div class="stat"><div class="v">27</div><div class="k" data-i18n="me.statRatings"></div></div>
+            <div class="stat"><div class="v">63</div><div class="k" data-i18n="me.statPhotos"></div></div>
+            <div class="stat"><div class="v" id="meAvg">4,1</div><div class="k" data-i18n="me.statAvg"></div></div>
+          </div>
+
+          <div class="levelcard" style="margin-top:14px">
+            <div class="row" style="justify-content:space-between">
+              <div>
+                <div style="font-size:13.5px;font-weight:650" data-i18n="me.toNext"></div>
+                <div class="fs12" style="color:rgba(255,255,255,.65);margin-top:4px" data-i18n="me.unlock"></div>
+              </div>
+              <div class="score" style="font-size:22px">27<span style="font-size:13px;color:rgba(255,255,255,.55)">/30</span></div>
+            </div>
+            <div style="height:6px;border-radius:99px;background:rgba(0,0,0,.4);margin-top:13px;overflow:hidden">
+              <div style="width:90%;height:100%;background:linear-gradient(90deg,#FF8A95,#fff)"></div>
+            </div>
+          </div>
+
+          <div class="sectitle" style="margin-top:26px"><h3 data-i18n="me.myRatings"></h3><span class="muted fs12">27</span></div>
+          <div class="pad" id="myReviews"></div>
+        </div>
+      </section>
+
+      <!-- ===== 8 · INICIAR SESIÓN ===== -->
+      <section class="page" id="p-login">
+        <div class="view">
+          <div style="padding:60px 0 32px">
+            <div class="wordmark">Rese<span>ñ</span>a</div>
+            <p class="authlead" data-i18n="auth.tagline"></p>
+          </div>
+          <div class="authpad">
+            <div class="field" style="margin-top:0">
+              <label for="liEmail" data-i18n="auth.email"></label>
+              <input class="inp" type="email" id="liEmail" data-i18n-ph="auth.emailPh" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="liPass" data-i18n="auth.password"></label>
+              <div class="inpwrap">
+                <input class="inp" type="password" id="liPass" placeholder="••••••••" autocomplete="off">
+                <button class="eye" onclick="togglePass('liPass',this)" data-i18n-title="auth.show">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.8-7 10-7 10 7 10 7-3.8 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+              </div>
+              <div style="text-align:right;margin-top:11px">
+                <button class="linkbtn" onclick="go('recover')" data-i18n="auth.forgot"></button>
+              </div>
+            </div>
+            <div style="margin-top:24px">
+              <button class="btn" onclick="fakeAuth('auth.loggedIn')" data-i18n="auth.login"></button>
+            </div>
+            <div class="sep"><span data-i18n="auth.or"></span></div>
+            <button class="btn out" onclick="go('signup')" data-i18n="auth.createAccount"></button>
+            <p class="authlead" style="font-size:11px;color:var(--muted);margin-top:24px" data-i18n="auth.demoNote"></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== 9 · CREAR CUENTA ===== -->
+      <section class="page" id="p-signup">
+        <div class="view">
+          <div class="appbar">
+            <button class="iconbtn" onclick="go('login')" data-i18n-title="a11y.back">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
+            </button>
+            <h2 data-i18n="auth.signupTitle"></h2>
+          </div>
+          <div class="authpad">
+            <div class="field" style="margin-top:4px">
+              <label for="suName" data-i18n="auth.name"></label>
+              <input class="inp" id="suName" data-i18n-ph="auth.namePh" autocomplete="off" oninput="suCheck()">
+            </div>
+            <div class="field">
+              <label for="suEmail" data-i18n="auth.email"></label>
+              <input class="inp" type="email" id="suEmail" data-i18n-ph="auth.emailPh" autocomplete="off" oninput="suCheck()">
+            </div>
+            <div class="field">
+              <label for="suPass" data-i18n="auth.password"></label>
+              <div class="inpwrap">
+                <input class="inp" type="password" id="suPass" data-i18n-ph="auth.passwordPh" autocomplete="off" oninput="suCheck()">
+                <button class="eye" onclick="togglePass('suPass',this)" data-i18n-title="auth.show">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.8-7 10-7 10 7 10 7-3.8 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="field">
+              <label for="suPass2" data-i18n="auth.repeat"></label>
+              <input class="inp" type="password" id="suPass2" placeholder="••••••••" autocomplete="off" oninput="suCheck()">
+              <div class="hint bad" id="suHint"></div>
+            </div>
+            <button class="check" id="suTerms" role="checkbox" aria-checked="false" onclick="toggleTerms()" style="margin-top:6px">
+              <span class="box">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              </span>
+              <span data-i18n="auth.terms"></span>
+            </button>
+            <div style="margin-top:24px">
+              <button class="btn" id="suBtn" disabled onclick="fakeAuth('auth.created')" data-i18n="auth.createAccount"></button>
+            </div>
+            <p class="authlead" style="font-size:11px;color:var(--muted);margin-top:20px" data-i18n="auth.demoNote"></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== 10 · RECUPERAR CONTRASEÑA ===== -->
+      <section class="page" id="p-recover">
+        <div class="view">
+          <div class="appbar">
+            <button class="iconbtn" onclick="go('login')" data-i18n-title="a11y.back">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
+            </button>
+            <h2 data-i18n="auth.recoverTitle"></h2>
+          </div>
+          <div class="authpad" id="recoverBody"></div>
+        </div>
+      </section>
+
+      <!-- ===== 11 · CONFIGURACIÓN ===== -->
+      <section class="page" id="p-config">
+        <div class="view">
+          <div class="appbar">
+            <button class="iconbtn" onclick="back()" data-i18n-title="a11y.back">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
+            </button>
+            <h2 data-i18n="cfg.title"></h2>
+          </div>
+          <div id="configBody"></div>
+        </div>
+      </section>
+
+      <!-- ===== CATEGORÍAS (lista) ===== -->
+      <section class="page" id="p-cats">
+        <div class="view">
+          <div class="appbar">
+            <button class="iconbtn" onclick="back()" data-i18n-title="a11y.back">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
+            </button>
+            <h2 data-i18n="cats.title"></h2>
+            <button class="iconbtn" id="catAddBtn" onclick="openCatForm(null)" data-i18n-title="cats.new" style="display:none">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+          </div>
+          <div class="pad">
+            <div class="searchbar">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              <input id="catQ" data-i18n-ph="cats.ph" autocomplete="off">
+              <button class="iconbtn" id="clearCatQ" style="width:22px;height:22px;flex:0 0 22px;background:var(--surface-3);display:none" onclick="document.getElementById('catQ').value='';renderCats()" data-i18n-title="a11y.clear">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="attrib" style="margin-top:12px">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex:0 0 14px;margin-top:1px" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5M12 8h.01"/></svg>
+            <span data-i18n-html="cats.wild"></span>
+          </div>
+          <div class="pad" id="catsList" style="display:flex;flex-direction:column;gap:2px;margin-top:16px"></div>
+        </div>
+      </section>
+
+      <!-- ===== CATEGORÍA (ficha) ===== -->
+      <section class="page" id="p-cat">
+        <div class="view" id="catView"></div>
+      </section>
+
+      <!-- ===== CATEGORÍA (crear / editar) ===== -->
+      <section class="page" id="p-catform">
+        <div class="view" id="catFormView"></div>
+      </section>
+
+      <!-- ===== LOCAL (crear / editar) ===== -->
+      <section class="page" id="p-itemform">
+        <div class="view" id="itemFormView"></div>
+      </section>
+
+      <!-- ===== JUEGO: QUIZ ===== -->
+      <section class="page" id="p-quiz">
+        <div class="view" id="quizView"></div>
+      </section>
+
+      <!-- ===== JUEGO: RESULTADO Y TOP 10 ===== -->
+      <section class="page" id="p-result">
+        <div class="view" id="resultView"></div>
+      </section>
+
+      <!-- ===== EDITAR PERFIL ===== -->
+      <section class="page" id="p-profileform">
+        <div class="view" id="profileFormView"></div>
+      </section>
+
+      <!-- hoja inferior reutilizable: acciones, filtros, orden y confirmaciones -->
+      <div class="sheetbg" id="sheetbg" onclick="closeSheet()"></div>
+      <div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+
+      <button class="fab" id="fab" onclick="openReviewPicker()" data-i18n-title="form.newRating">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+
+      <div class="toast" id="toast">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+        <span id="toastMsg"></span>
+      </div>
+
+      <nav class="bottomnav" id="bnav"></nav>
+
+    </div>
+  </div>
+  <div class="device-caption"><b>Prototipo navegable</b> · pulsa los locales, valora, cambia de pestaña o de idioma</div>
+</div>
+
+<script>
+/* ============================================================
+   IDIOMAS
+   Solo se traduce el texto propio de la app. Los nombres de
+   local, la cocina, las direcciones, los textos de reseña, los
+   nombres de usuario y las etiquetas de cada valoración son
+   contenido: se quedan en el idioma en que se escribieron.
+   ============================================================ */
+const I18N={
+  es:{
+    'dec':',',
+    'a11y.back':'Atrás', 'a11y.clear':'Borrar la búsqueda',
+    'nav.home':'Inicio','nav.search':'Buscar','nav.map':'Mapa','nav.rank':'Rankings','nav.me':'Perfil',
+
+    'home.greeting':'Buenas noches,',
+    'home.notif':'Notificaciones',
+    'home.searchPh':'Busca un restaurante o bar…',
+    'home.near':'Cerca de ti',
+    'home.seeMap':'Ver mapa',
+    'home.topWeek':'Mejor valorados esta semana',
+    'home.ranking':'Ranking',
+    'attrib.home':'Fichas de los locales obtenidas de <b>Google Places</b>. La atribución visible es obligatoria según sus condiciones de uso.',
+
+    'cat.all':'Todo','cat.rest':'Restaurantes','cat.bars':'Bares','cat.open':'Abierto ahora',
+    'cat.menu':'Menú del día','cat.terrace':'Terraza','cat.cocktails':'Cócteles',
+
+    'search.ph':'Nombre del local…',
+    'search.hint':'<b>Elige el local de la lista.</b> Los resultados vienen del autocompletado de Google&nbsp;Places, así cada local es único y no se duplica.',
+    'search.nearest':'Más cercanos',
+    'search.results':'{n} resultados',
+    'search.emptyTitle':'Ningún local coincide',
+    'search.emptyBody':'Google Places no devuelve resultados para «{q}». Prueba con otro nombre o acércate más al local.',
+
+    'place.bar':'Bar','place.rest':'Restaurante',
+    'place.openUntil':'Abierto · cierra a las 23:30',
+    'place.fromYou':'{d} de ti',
+    'place.ratings':'{n} valoraciones',
+    'place.rateThis':'Valorar este local',
+    'place.location':'Ubicación',
+    'place.openMaps':'Abrir en Google Maps',
+    'place.pidNote':'<b>place_id:</b> <code style="font-size:10px">{p}</code> — lo único que guarda nuestra base de datos del local.',
+    'place.community':'Valoraciones de la comunidad',
+    'place.sort':'Ordenar',
+    'place.sortToast':'Ordenar por: recientes · mejor valoradas · con foto',
+    'place.noRevTitle':'Todavía nadie lo ha valorado',
+    'place.noRevBody':'Sé el primero en dejar una valoración.',
+    'place.saved':'Guardado en tus favoritos',
+    'place.linkCopied':'Enlace copiado',
+    'place.save':'Guardar','place.share':'Compartir',
+
+    'rev.useful':'Útil','rev.report':'Reportar',
+    'rev.usefulToast':'Te ha parecido útil','rev.reportToast':'Gracias, lo revisaremos',
+
+    'form.newRating':'Nueva valoración',
+    'form.title':'Tu valoración',
+    'form.change':'Cambiar de local',
+    'form.how':'¿Qué tal ha ido?',
+    'form.tapStar':'Pulsa una estrella',
+    'form.s1':'Muy malo','form.s2':'Malo','form.s3':'Normal','form.s4':'Bueno','form.s5':'Excelente',
+    'form.comment':'Tu comentario','form.optional':'· opcional',
+    'form.commentPh':'¿Qué pediste? ¿Cómo fue el servicio? ¿Lo recomendarías?',
+    'form.highlight':'¿Qué destacarías?',
+    'form.photos':'Fotos','form.add':'Añadir',
+    'form.publish':'Publicar valoración',
+    'form.legal':'Se publicará con tu nombre de usuario. Puedes editarla o borrarla cuando quieras.',
+    'form.publishedToast':'¡Valoración publicada! +10 puntos',
+    'form.pickFirst':'Primero elige el local que quieres valorar',
+    'form.noComment':'(sin comentario)',
+
+    'rank.title':'Rankings','rank.filters':'Filtros',
+    'rank.podium':'Podio de Barcelona','rank.last30':'Últimos 30 días',
+    'rankf.all':'Todos','rankf.most':'Más valorados','rankf.new':'Novedades',
+
+    'map.title':'Cerca de ti','map.center':'Centrar en mi ubicación',
+    'map.layers':'Capas','map.onlyBars':'Solo bares',
+    'map.inRadius':'3 locales en el radio de 500 m','map.list':'Lista',
+    'map.changeLoc':'Cambiar ubicación: GPS o búsqueda manual',
+
+    'me.title':'Mi perfil','me.settings':'Ajustes',
+    'me.joined':'Se unió en marzo de 2026',
+    'me.level':'Nivel 4 · Buen paladar',
+    'me.statRatings':'Valoraciones','me.statPhotos':'Fotos','me.statAvg':'Media que doy',
+    'me.toNext':'3 valoraciones para el nivel 5',
+    'me.unlock':'Desbloquea el distintivo de reseñista experto',
+    'me.myRatings':'Mis valoraciones',
+
+    'auth.tagline':'Entra para valorar los sitios donde comes y bebes.',
+    'auth.email':'Email','auth.emailPh':'tu@email.com',
+    'auth.password':'Contraseña','auth.passwordPh':'Mínimo 8 caracteres',
+    'auth.show':'Mostrar u ocultar la contraseña',
+    'auth.forgot':'¿Has olvidado la contraseña?',
+    'auth.login':'Iniciar sesión','auth.or':'o','auth.createAccount':'Crear cuenta',
+    'auth.signupTitle':'Crear cuenta',
+    'auth.name':'Nombre','auth.namePh':'Como te verán los demás',
+    'auth.repeat':'Repetir contraseña',
+    'auth.mismatch':'Las contraseñas no coinciden',
+    'auth.terms':'Acepto los términos de uso y la política de privacidad.',
+    'auth.recoverTitle':'Recuperar contraseña',
+    'auth.recoverLead':'¿Has olvidado la contraseña?',
+    'auth.recoverBody':'Escribe tu email y te enviamos un enlace para crear una nueva.',
+    'auth.sendLink':'Enviar enlace','auth.needEmail':'Escribe tu email',
+    'auth.sentTitle':'Enlace enviado',
+    'auth.sentBody':'Si <b>{e}</b> tiene una cuenta, recibirás el enlace en unos minutos. Revisa también el correo no deseado.',
+    'auth.backToLogin':'Volver a iniciar sesión',
+    'auth.demoNote':'Maqueta sin autenticación real: los botones solo navegan.',
+    'auth.loggedIn':'Sesión iniciada (maqueta)','auth.created':'Cuenta creada (maqueta)',
+
+    'cfg.title':'Configuración','cfg.langSection':'Idioma de la app',
+    'cfg.langNote':'Solo cambia los textos de la app. Las reseñas y los datos de los locales se mantienen en el idioma en que se escribieron.',
+    'cfg.changedToast':'Idioma cambiado a {l}',
+    'lang.ca':'Catalán','lang.es':'Castellano','lang.en':'Inglés',
+
+    'rel.now':'ahora mismo','rel.yesterday':'ayer',
+    'rel.d':'hace {n} días','rel.w1':'hace 1 semana','rel.w':'hace {n} semanas',
+    'rel.m1':'hace 1 mes','rel.m':'hace {n} meses'
+  },
+
+  ca:{
+    'dec':',',
+    'a11y.back':'Enrere','a11y.clear':'Esborrar la cerca',
+    'nav.home':'Inici','nav.search':'Cercar','nav.map':'Mapa','nav.rank':'Rànquings','nav.me':'Perfil',
+
+    'home.greeting':'Bona nit,',
+    'home.notif':'Notificacions',
+    'home.searchPh':'Cerca un restaurant o bar…',
+    'home.near':'A prop de tu',
+    'home.seeMap':'Veure mapa',
+    'home.topWeek':'Millor valorats aquesta setmana',
+    'home.ranking':'Rànquing',
+    'attrib.home':'Fitxes dels locals obtingudes de <b>Google Places</b>. L\'atribució visible és obligatòria segons les seves condicions d\'ús.',
+
+    'cat.all':'Tot','cat.rest':'Restaurants','cat.bars':'Bars','cat.open':'Obert ara',
+    'cat.menu':'Menú del dia','cat.terrace':'Terrassa','cat.cocktails':'Còctels',
+
+    'search.ph':'Nom del local…',
+    'search.hint':'<b>Tria el local de la llista.</b> Els resultats vénen de l\'autocompletat de Google&nbsp;Places, així cada local és únic i no es duplica.',
+    'search.nearest':'Més propers',
+    'search.results':'{n} resultats',
+    'search.emptyTitle':'Cap local coincideix',
+    'search.emptyBody':'Google Places no retorna resultats per a «{q}». Prova amb un altre nom o acosta\'t més al local.',
+
+    'place.bar':'Bar','place.rest':'Restaurant',
+    'place.openUntil':'Obert · tanca a les 23:30',
+    'place.fromYou':'{d} de tu',
+    'place.ratings':'{n} valoracions',
+    'place.rateThis':'Valorar aquest local',
+    'place.location':'Ubicació',
+    'place.openMaps':'Obrir a Google Maps',
+    'place.pidNote':'<b>place_id:</b> <code style="font-size:10px">{p}</code> — l\'única cosa que guarda la nostra base de dades del local.',
+    'place.community':'Valoracions de la comunitat',
+    'place.sort':'Ordenar',
+    'place.sortToast':'Ordenar per: recents · millor valorades · amb foto',
+    'place.noRevTitle':'Encara ningú no l\'ha valorat',
+    'place.noRevBody':'Sigues el primer a deixar una valoració.',
+    'place.saved':'Guardat als teus preferits',
+    'place.linkCopied':'Enllaç copiat',
+    'place.save':'Guardar','place.share':'Compartir',
+
+    'rev.useful':'Útil','rev.report':'Reportar',
+    'rev.usefulToast':'T\'ha semblat útil','rev.reportToast':'Gràcies, ho revisarem',
+
+    'form.newRating':'Nova valoració',
+    'form.title':'La teva valoració',
+    'form.change':'Canviar de local',
+    'form.how':'Com ha anat?',
+    'form.tapStar':'Prem una estrella',
+    'form.s1':'Molt dolent','form.s2':'Dolent','form.s3':'Normal','form.s4':'Bo','form.s5':'Excel·lent',
+    'form.comment':'El teu comentari','form.optional':'· opcional',
+    'form.commentPh':'Què has demanat? Com ha estat el servei? El recomanaries?',
+    'form.highlight':'Què en destacaries?',
+    'form.photos':'Fotos','form.add':'Afegir',
+    'form.publish':'Publicar valoració',
+    'form.legal':'Es publicarà amb el teu nom d\'usuari. Pots editar-la o esborrar-la quan vulguis.',
+    'form.publishedToast':'Valoració publicada! +10 punts',
+    'form.pickFirst':'Primer tria el local que vols valorar',
+    'form.noComment':'(sense comentari)',
+
+    'rank.title':'Rànquings','rank.filters':'Filtres',
+    'rank.podium':'Podi de Barcelona','rank.last30':'Últims 30 dies',
+    'rankf.all':'Tots','rankf.most':'Més valorats','rankf.new':'Novetats',
+
+    'map.title':'A prop de tu','map.center':'Centrar a la meva ubicació',
+    'map.layers':'Capes','map.onlyBars':'Només bars',
+    'map.inRadius':'3 locals en el radi de 500 m','map.list':'Llista',
+    'map.changeLoc':'Canviar ubicació: GPS o cerca manual',
+
+    'me.title':'El meu perfil','me.settings':'Configuració',
+    'me.joined':'Es va unir el març de 2026',
+    'me.level':'Nivell 4 · Bon paladar',
+    'me.statRatings':'Valoracions','me.statPhotos':'Fotos','me.statAvg':'Mitjana que dono',
+    'me.toNext':'3 valoracions per al nivell 5',
+    'me.unlock':'Desbloqueja el distintiu de ressenyador expert',
+    'me.myRatings':'Les meves valoracions',
+
+    'auth.tagline':'Entra per valorar els llocs on menges i beus.',
+    'auth.email':'Correu electrònic','auth.emailPh':'tu@email.com',
+    'auth.password':'Contrasenya','auth.passwordPh':'Mínim 8 caràcters',
+    'auth.show':'Mostrar o ocultar la contrasenya',
+    'auth.forgot':'Has oblidat la contrasenya?',
+    'auth.login':'Iniciar sessió','auth.or':'o','auth.createAccount':'Crear compte',
+    'auth.signupTitle':'Crear compte',
+    'auth.name':'Nom','auth.namePh':'Com et veuran els altres',
+    'auth.repeat':'Repetir contrasenya',
+    'auth.mismatch':'Les contrasenyes no coincideixen',
+    'auth.terms':'Accepto els termes d\'ús i la política de privadesa.',
+    'auth.recoverTitle':'Recuperar contrasenya',
+    'auth.recoverLead':'Has oblidat la contrasenya?',
+    'auth.recoverBody':'Escriu el teu correu i t\'enviem un enllaç per crear-ne una de nova.',
+    'auth.sendLink':'Enviar enllaç','auth.needEmail':'Escriu el teu correu',
+    'auth.sentTitle':'Enllaç enviat',
+    'auth.sentBody':'Si <b>{e}</b> té un compte, rebràs l\'enllaç en uns minuts. Revisa també el correu brossa.',
+    'auth.backToLogin':'Tornar a iniciar sessió',
+    'auth.demoNote':'Maqueta sense autenticació real: els botons només naveguen.',
+    'auth.loggedIn':'Sessió iniciada (maqueta)','auth.created':'Compte creat (maqueta)',
+
+    'cfg.title':'Configuració','cfg.langSection':'Idioma de l\'app',
+    'cfg.langNote':'Només canvia els textos de l\'app. Les ressenyes i les dades dels locals es mantenen en l\'idioma en què es van escriure.',
+    'cfg.changedToast':'Idioma canviat a {l}',
+    'lang.ca':'Català','lang.es':'Castellà','lang.en':'Anglès',
+
+    'rel.now':'ara mateix','rel.yesterday':'ahir',
+    'rel.d':'fa {n} dies','rel.w1':'fa 1 setmana','rel.w':'fa {n} setmanes',
+    'rel.m1':'fa 1 mes','rel.m':'fa {n} mesos'
+  },
+
+  en:{
+    'dec':'.',
+    'a11y.back':'Back','a11y.clear':'Clear search',
+    'nav.home':'Home','nav.search':'Search','nav.map':'Map','nav.rank':'Rankings','nav.me':'Profile',
+
+    'home.greeting':'Good evening,',
+    'home.notif':'Notifications',
+    'home.searchPh':'Search for a restaurant or bar…',
+    'home.near':'Near you',
+    'home.seeMap':'View map',
+    'home.topWeek':'Top rated this week',
+    'home.ranking':'Ranking',
+    'attrib.home':'Place data from <b>Google Places</b>. Visible attribution is required by their terms of use.',
+
+    'cat.all':'All','cat.rest':'Restaurants','cat.bars':'Bars','cat.open':'Open now',
+    'cat.menu':'Set lunch menu','cat.terrace':'Terrace','cat.cocktails':'Cocktails',
+
+    'search.ph':'Place name…',
+    'search.hint':'<b>Pick the place from the list.</b> Results come from Google&nbsp;Places autocomplete, so every place is unique and never duplicated.',
+    'search.nearest':'Nearest',
+    'search.results':'{n} results',
+    'search.emptyTitle':'No places match',
+    'search.emptyBody':'Google Places returns no results for “{q}”. Try another name or get closer to the place.',
+
+    'place.bar':'Bar','place.rest':'Restaurant',
+    'place.openUntil':'Open · closes at 23:30',
+    'place.fromYou':'{d} away',
+    'place.ratings':'{n} ratings',
+    'place.rateThis':'Rate this place',
+    'place.location':'Location',
+    'place.openMaps':'Open in Google Maps',
+    'place.pidNote':'<b>place_id:</b> <code style="font-size:10px">{p}</code> — the only thing our database stores about the place.',
+    'place.community':'Community ratings',
+    'place.sort':'Sort',
+    'place.sortToast':'Sort by: most recent · highest rated · with photo',
+    'place.noRevTitle':'No ratings yet',
+    'place.noRevBody':'Be the first to leave a rating.',
+    'place.saved':'Saved to your favourites',
+    'place.linkCopied':'Link copied',
+    'place.save':'Save','place.share':'Share',
+
+    'rev.useful':'Helpful','rev.report':'Report',
+    'rev.usefulToast':'Marked as helpful','rev.reportToast':'Thanks, we\'ll look into it',
+
+    'form.newRating':'New rating',
+    'form.title':'Your rating',
+    'form.change':'Change place',
+    'form.how':'How was it?',
+    'form.tapStar':'Tap a star',
+    'form.s1':'Terrible','form.s2':'Bad','form.s3':'Okay','form.s4':'Good','form.s5':'Excellent',
+    'form.comment':'Your comment','form.optional':'· optional',
+    'form.commentPh':'What did you order? How was the service? Would you recommend it?',
+    'form.highlight':'What stood out?',
+    'form.photos':'Photos','form.add':'Add',
+    'form.publish':'Publish rating',
+    'form.legal':'It will be published under your username. You can edit or delete it at any time.',
+    'form.publishedToast':'Rating published! +10 points',
+    'form.pickFirst':'First pick the place you want to rate',
+    'form.noComment':'(no comment)',
+
+    'rank.title':'Rankings','rank.filters':'Filters',
+    'rank.podium':'Barcelona podium','rank.last30':'Last 30 days',
+    'rankf.all':'All','rankf.most':'Most rated','rankf.new':'New',
+
+    'map.title':'Near you','map.center':'Centre on my location',
+    'map.layers':'Layers','map.onlyBars':'Bars only',
+    'map.inRadius':'3 places within 500 m','map.list':'List',
+    'map.changeLoc':'Change location: GPS or manual search',
+
+    'me.title':'My profile','me.settings':'Settings',
+    'me.joined':'Joined in March 2026',
+    'me.level':'Level 4 · Good palate',
+    'me.statRatings':'Ratings','me.statPhotos':'Photos','me.statAvg':'My average',
+    'me.toNext':'3 ratings to reach level 5',
+    'me.unlock':'Unlocks the expert reviewer badge',
+    'me.myRatings':'My ratings',
+
+    'auth.tagline':'Sign in to rate the places where you eat and drink.',
+    'auth.email':'Email','auth.emailPh':'you@email.com',
+    'auth.password':'Password','auth.passwordPh':'At least 8 characters',
+    'auth.show':'Show or hide the password',
+    'auth.forgot':'Forgotten your password?',
+    'auth.login':'Sign in','auth.or':'or','auth.createAccount':'Create account',
+    'auth.signupTitle':'Create account',
+    'auth.name':'Name','auth.namePh':'How others will see you',
+    'auth.repeat':'Repeat password',
+    'auth.mismatch':'The passwords don\'t match',
+    'auth.terms':'I accept the terms of use and the privacy policy.',
+    'auth.recoverTitle':'Reset password',
+    'auth.recoverLead':'Forgotten your password?',
+    'auth.recoverBody':'Enter your email and we\'ll send you a link to set a new one.',
+    'auth.sendLink':'Send link','auth.needEmail':'Enter your email',
+    'auth.sentTitle':'Link sent',
+    'auth.sentBody':'If <b>{e}</b> has an account, you\'ll get the link in a few minutes. Check your spam folder too.',
+    'auth.backToLogin':'Back to sign in',
+    'auth.demoNote':'Mock-up with no real authentication: the buttons only navigate.',
+    'auth.loggedIn':'Signed in (mock-up)','auth.created':'Account created (mock-up)',
+
+    'cfg.title':'Settings','cfg.langSection':'App language',
+    'cfg.langNote':'Only changes the app\'s own text. Reviews and place data stay in the language they were written in.',
+    'cfg.changedToast':'Language changed to {l}',
+    'lang.ca':'Catalan','lang.es':'Spanish','lang.en':'English',
+
+    'rel.now':'just now','rel.yesterday':'yesterday',
+    'rel.d':'{n} days ago','rel.w1':'1 week ago','rel.w':'{n} weeks ago',
+    'rel.m1':'1 month ago','rel.m':'{n} months ago'
+  }
+};
+
+/* cada idioma escrito en su propia lengua */
+/* ---- claves añadidas (categorías, altas, filtros, moderación, juego, roles) ---- */
+const I18N_X={
+  es:{
+    'date.fmt':'{d} de {m} de {y}',
+    'common.cancel':'Cancelar','common.delete':'Eliminar','common.save':'Guardar',
+    'home.cats':'Categorías','cats.seeAll':'Ver todas',
+
+    'cats.title':'Categorías','cats.ph':'Nombre de la categoría…',
+    'cats.wild':'Puedes usar <b>*</b> (varios caracteres) y <b>?</b> (uno solo). Por ejemplo <code>ta*</code> o <code>b?r</code>.',
+    'cats.results':'{n} categorías · ordenadas por nombre',
+    'cats.all':'Todas las categorías · ordenadas por nombre',
+    'cats.none':'Ninguna categoría coincide',
+    'cats.noneBody':'Prueba con otro nombre o con comodines: «ta*» encuentra todo lo que empieza por «ta».',
+    'cats.places':'{n} locales','cats.place1':'1 local','cats.empty':'Todavía sin locales',
+    'cats.new':'Nueva categoría','cats.edit':'Editar categoría',
+    'cats.name':'Nombre de la categoría','cats.namePh':'Cómo se llamará',
+    'cats.desc':'Descripción','cats.descPh':'Qué locales entran en esta categoría',
+    'cats.img':'Imagen','cats.imgPick':'Elegir imagen','cats.imgChange':'Cambiar imagen',
+    'cats.save':'Guardar categoría','cats.savedToast':'Categoría guardada (maqueta)',
+    'cats.delete':'Eliminar categoría',
+    'cats.delBlocked':'No se puede: tiene {n} locales dentro',
+    'cats.delTitle':'¿Eliminar «{n}»?',
+    'cats.delBody':'La categoría se borrará de la lista. Esta acción no se puede deshacer.',
+    'cats.delToast':'Categoría eliminada (maqueta)',
+    'cats.inCat':'Locales de esta categoría',
+    'cats.adminOnly':'Solo el administrador puede crear, editar o eliminar categorías.',
+    'cats.needed':'Rellena el nombre y la descripción',
+
+    'item.new':'Nuevo local','item.edit':'Editar local',
+    'item.title':'Título','item.titlePh':'Nombre del local',
+    'item.desc':'Descripción corta','item.descPh':'En una o dos frases, qué tiene de especial',
+    'item.cat':'Categoría','item.catPick':'Elige una categoría',
+    'item.gps':'Posición GPS','item.gpsAuto':'Automática','item.gpsMan':'Manual',
+    'item.gpsUsing':'Tomada del GPS del móvil','item.lat':'Latitud','item.lng':'Longitud',
+    'item.gpsManNote':'Escribe las coordenadas a mano si el local no está donde estás tú.',
+    'item.save':'Guardar local','item.savedToast':'Local creado (maqueta)',
+    'item.editToast':'Cambios guardados (maqueta)',
+    'item.author':'Autor','item.created':'Fecha de creación',
+    'item.lockNote':'El autor, la fecha de creación y las valoraciones no se pueden modificar.',
+    'item.delete':'Eliminar local','item.delTitle':'¿Eliminar «{n}»?',
+    'item.delBody':'Se borrarán también sus valoraciones. Esta acción no se puede deshacer.',
+    'item.delToast':'Local eliminado (maqueta)',
+    'item.ownerOnly':'Solo el autor del local y el administrador pueden editarlo o eliminarlo.',
+    'item.addedBy':'Añadido por {u}','item.about':'Sobre el local',
+    'item.see':'Ver','item.menu':'Más opciones','item.needed':'Rellena el título, la descripción y la categoría',
+    'store.note':'En la app la imagen se sube a <b>Firestore</b>. En esta maqueta se genera un marcador de color.',
+
+    'f.filters':'Filtros','f.sort':'Ordenar','f.apply':'Ver {n} resultados',
+    'f.clear':'Quitar filtros','f.cat':'Categoría','f.anyCat':'Cualquiera',
+    'f.stars':'Estrellas','f.starsNote':'Puedes marcar varias a la vez.',
+    'f.dist':'Distancia','f.dmin':'Mínima','f.dmax':'Máxima',
+    'f.distNote':'En kilómetros desde tu ubicación.',
+    'f.sortTitle':'Ordenar los locales por','f.nStars':'{n} estrellas',
+    'f.noneTitle':'Ningún local con estos filtros',
+    'f.noneBody':'Prueba a ampliar el rango de distancia o a quitar alguna estrella.',
+    'sort.distAsc':'Más cerca','sort.distDesc':'Más lejos',
+    'sort.ratingDesc':'Mejor valoración','sort.ratingAsc':'Peor valoración',
+    'sort.newest':'Añadidos más recientes','sort.default':'por defecto',
+
+    'mod.title':'Moderar esta valoración',
+    'mod.del':'Eliminar valoración','mod.delSub':'Se borra la valoración y su comentario',
+    'mod.cens':'Censurar comentario','mod.censSub':'Se borra el comentario y se mantienen las estrellas',
+    'mod.censored':'Comentario retirado por moderación.',
+    'mod.delTitle':'¿Eliminar la valoración de {u}?',
+    'mod.delBody':'La nota media del local se recalculará. Esta acción no se puede deshacer.',
+    'mod.delToast':'Valoración eliminada (maqueta)','mod.censToast':'Comentario censurado (maqueta)',
+    'rev.sortTitle':'Ordenar valoraciones','rev.sortNew':'Más recientes primero','rev.sortOld':'Más antiguas primero',
+    'rev.mine':'Tu valoración',
+
+    'game.card':'Juego de aprendizaje','game.cardBody':'Adivina el máximo de locales en 20 segundos.',
+    'game.play':'Jugar','game.title':'Quiz de locales','game.question':'¿Cómo se llama este local?',
+    'game.hint':'Pista: {c}','game.secs':'{n} s','game.audio':'Música',
+    'game.audioOn':'Música activada · en la app suena la pista del quiz',
+    'game.audioOff':'Música silenciada','game.score':'Aciertos','game.quit':'Salir',
+    'game.quitTitle':'¿Salir de la partida?','game.quitBody':'Perderás la puntuación de esta partida.',
+    'result.title':'Fin de la partida','result.lead':'Has acertado {n} de {m} locales.',
+    'result.pts':'pts','result.saved':'Partida guardada el {d}',
+    'result.again':'Jugar otra vez','result.top':'Top 10 de hoy','result.you':'Tú',
+    'result.close':'Volver a los rankings',
+
+    'rank.tabPlaces':'Locales','rank.tabScores':'Puntuaciones',
+    'scores.title':'Mejores puntuaciones','scores.day':'Día','scores.month':'Mes','scores.year':'Año',
+    'scores.note':'Un jugador aparece una sola vez: se muestra su mejor partida del periodo.',
+    'scores.empty':'Todavía no hay puntuaciones','scores.emptyBody':'Juega una partida y aparecerás aquí.',
+
+    'me.edit':'Editar perfil',
+    'pf.title':'Editar perfil','pf.photo':'Foto de perfil','pf.name':'Nombre',
+    'pf.email':'Email','pf.bio':'Sobre ti','pf.bioPh':'Una línea sobre tus gustos',
+    'pf.save':'Guardar cambios','pf.savedToast':'Perfil actualizado (maqueta)',
+    'pf.needName':'El nombre no puede quedar vacío',
+
+    'cfg.demoSection':'Demostración','cfg.role':'Ver la app como',
+    'cfg.roleNote':'Cambia qué acciones aparecen en la app. En la app real el rol lo decide la cuenta, no un ajuste.',
+    'role.user':'Usuario','role.userSub':'Valora, filtra, juega y añade locales',
+    'role.author':'Autor del local','role.authorSub':'Además edita y borra los locales que ha creado',
+    'role.admin':'Administrador','role.adminSub':'Además gestiona categorías y modera valoraciones',
+    'role.bar':'Estás viendo la app como {r}',
+    'cfg.changedRole':'Ahora ves la app como {r}',
+
+    'fab.title':'¿Qué quieres añadir?','fab.review':'Nueva valoración',
+    'fab.reviewSub':'Valora un local que ya está en la app',
+    'fab.item':'Nuevo local','fab.itemSub':'Añade un local que falta, con foto, categoría y GPS'
+  },
+
+  ca:{
+    'date.fmt':'{d} de {m} de {y}',
+    'common.cancel':'Cancel·lar','common.delete':'Eliminar','common.save':'Desar',
+    'home.cats':'Categories','cats.seeAll':'Veure totes',
+
+    'cats.title':'Categories','cats.ph':'Nom de la categoria…',
+    'cats.wild':'Pots fer servir <b>*</b> (diversos caràcters) i <b>?</b> (només un). Per exemple <code>ta*</code> o <code>b?r</code>.',
+    'cats.results':'{n} categories · ordenades per nom',
+    'cats.all':'Totes les categories · ordenades per nom',
+    'cats.none':'Cap categoria coincideix',
+    'cats.noneBody':'Prova amb un altre nom o amb comodins: «ta*» troba tot el que comença per «ta».',
+    'cats.places':'{n} locals','cats.place1':'1 local','cats.empty':'Encara sense locals',
+    'cats.new':'Nova categoria','cats.edit':'Editar categoria',
+    'cats.name':'Nom de la categoria','cats.namePh':'Com es dirà',
+    'cats.desc':'Descripció','cats.descPh':'Quins locals entren en aquesta categoria',
+    'cats.img':'Imatge','cats.imgPick':'Triar imatge','cats.imgChange':'Canviar imatge',
+    'cats.save':'Desar categoria','cats.savedToast':'Categoria desada (maqueta)',
+    'cats.delete':'Eliminar categoria',
+    'cats.delBlocked':'No es pot: té {n} locals a dins',
+    'cats.delTitle':'Vols eliminar «{n}»?',
+    'cats.delBody':'La categoria s\'esborrarà de la llista. Aquesta acció no es pot desfer.',
+    'cats.delToast':'Categoria eliminada (maqueta)',
+    'cats.inCat':'Locals d\'aquesta categoria',
+    'cats.adminOnly':'Només l\'administrador pot crear, editar o eliminar categories.',
+    'cats.needed':'Omple el nom i la descripció',
+
+    'item.new':'Nou local','item.edit':'Editar local',
+    'item.title':'Títol','item.titlePh':'Nom del local',
+    'item.desc':'Descripció curta','item.descPh':'En una o dues frases, què té d\'especial',
+    'item.cat':'Categoria','item.catPick':'Tria una categoria',
+    'item.gps':'Posició GPS','item.gpsAuto':'Automàtica','item.gpsMan':'Manual',
+    'item.gpsUsing':'Presa del GPS del mòbil','item.lat':'Latitud','item.lng':'Longitud',
+    'item.gpsManNote':'Escriu les coordenades a mà si el local no és on ets tu.',
+    'item.save':'Desar local','item.savedToast':'Local creat (maqueta)',
+    'item.editToast':'Canvis desats (maqueta)',
+    'item.author':'Autor','item.created':'Data de creació',
+    'item.lockNote':'L\'autor, la data de creació i les valoracions no es poden modificar.',
+    'item.delete':'Eliminar local','item.delTitle':'Vols eliminar «{n}»?',
+    'item.delBody':'També s\'esborraran les seves valoracions. Aquesta acció no es pot desfer.',
+    'item.delToast':'Local eliminat (maqueta)',
+    'item.ownerOnly':'Només l\'autor del local i l\'administrador el poden editar o eliminar.',
+    'item.addedBy':'Afegit per {u}','item.about':'Sobre el local',
+    'item.see':'Veure','item.menu':'Més opcions','item.needed':'Omple el títol, la descripció i la categoria',
+    'store.note':'A l\'app la imatge es puja a <b>Firestore</b>. En aquesta maqueta es genera un marcador de color.',
+
+    'f.filters':'Filtres','f.sort':'Ordenar','f.apply':'Veure {n} resultats',
+    'f.clear':'Treure filtres','f.cat':'Categoria','f.anyCat':'Qualsevol',
+    'f.stars':'Estrelles','f.starsNote':'Pots marcar-ne diverses alhora.',
+    'f.dist':'Distància','f.dmin':'Mínima','f.dmax':'Màxima',
+    'f.distNote':'En quilòmetres des de la teva ubicació.',
+    'f.sortTitle':'Ordenar els locals per','f.nStars':'{n} estrelles',
+    'f.noneTitle':'Cap local amb aquests filtres',
+    'f.noneBody':'Prova d\'ampliar el rang de distància o de treure alguna estrella.',
+    'sort.distAsc':'Més a prop','sort.distDesc':'Més lluny',
+    'sort.ratingDesc':'Millor valoració','sort.ratingAsc':'Pitjor valoració',
+    'sort.newest':'Afegits més recentment','sort.default':'per defecte',
+
+    'mod.title':'Moderar aquesta valoració',
+    'mod.del':'Eliminar valoració','mod.delSub':'S\'esborra la valoració i el seu comentari',
+    'mod.cens':'Censurar comentari','mod.censSub':'S\'esborra el comentari i es mantenen les estrelles',
+    'mod.censored':'Comentari retirat per moderació.',
+    'mod.delTitle':'Vols eliminar la valoració de {u}?',
+    'mod.delBody':'La nota mitjana del local es recalcularà. Aquesta acció no es pot desfer.',
+    'mod.delToast':'Valoració eliminada (maqueta)','mod.censToast':'Comentari censurat (maqueta)',
+    'rev.sortTitle':'Ordenar valoracions','rev.sortNew':'Més recents primer','rev.sortOld':'Més antigues primer',
+    'rev.mine':'La teva valoració',
+
+    'game.card':'Joc d\'aprenentatge','game.cardBody':'Encerta el màxim de locals en 20 segons.',
+    'game.play':'Jugar','game.title':'Quiz de locals','game.question':'Com es diu aquest local?',
+    'game.hint':'Pista: {c}','game.secs':'{n} s','game.audio':'Música',
+    'game.audioOn':'Música activada · a l\'app sona la pista del quiz',
+    'game.audioOff':'Música silenciada','game.score':'Encerts','game.quit':'Sortir',
+    'game.quitTitle':'Vols sortir de la partida?','game.quitBody':'Perdràs la puntuació d\'aquesta partida.',
+    'result.title':'Fi de la partida','result.lead':'Has encertat {n} de {m} locals.',
+    'result.pts':'pts','result.saved':'Partida desada el {d}',
+    'result.again':'Tornar a jugar','result.top':'Top 10 d\'avui','result.you':'Tu',
+    'result.close':'Tornar als rànquings',
+
+    'rank.tabPlaces':'Locals','rank.tabScores':'Puntuacions',
+    'scores.title':'Millors puntuacions','scores.day':'Dia','scores.month':'Mes','scores.year':'Any',
+    'scores.note':'Un jugador surt una sola vegada: es mostra la seva millor partida del període.',
+    'scores.empty':'Encara no hi ha puntuacions','scores.emptyBody':'Juga una partida i sortiràs aquí.',
+
+    'me.edit':'Editar perfil',
+    'pf.title':'Editar perfil','pf.photo':'Foto de perfil','pf.name':'Nom',
+    'pf.email':'Email','pf.bio':'Sobre tu','pf.bioPh':'Una línia sobre els teus gustos',
+    'pf.save':'Desar canvis','pf.savedToast':'Perfil actualitzat (maqueta)',
+    'pf.needName':'El nom no pot quedar buit',
+
+    'cfg.demoSection':'Demostració','cfg.role':'Veure l\'app com a',
+    'cfg.roleNote':'Canvia quines accions apareixen a l\'app. A l\'app real el rol el decideix el compte, no un ajust.',
+    'role.user':'Usuari','role.userSub':'Valora, filtra, juga i afegeix locals',
+    'role.author':'Autor del local','role.authorSub':'A més edita i esborra els locals que ha creat',
+    'role.admin':'Administrador','role.adminSub':'A més gestiona categories i modera valoracions',
+    'role.bar':'Estàs veient l\'app com a {r}',
+    'cfg.changedRole':'Ara veus l\'app com a {r}',
+
+    'fab.title':'Què vols afegir?','fab.review':'Nova valoració',
+    'fab.reviewSub':'Valora un local que ja és a l\'app',
+    'fab.item':'Nou local','fab.itemSub':'Afegeix un local que falta, amb foto, categoria i GPS'
+  },
+
+  en:{
+    'date.fmt':'{m} {d}, {y}',
+    'common.cancel':'Cancel','common.delete':'Delete','common.save':'Save',
+    'home.cats':'Categories','cats.seeAll':'See all',
+
+    'cats.title':'Categories','cats.ph':'Category name…',
+    'cats.wild':'You can use <b>*</b> (any characters) and <b>?</b> (exactly one). For example <code>ta*</code> or <code>b?r</code>.',
+    'cats.results':'{n} categories · sorted by name',
+    'cats.all':'All categories · sorted by name',
+    'cats.none':'No category matches',
+    'cats.noneBody':'Try another name or use wildcards: «ta*» finds everything starting with «ta».',
+    'cats.places':'{n} places','cats.place1':'1 place','cats.empty':'No places yet',
+    'cats.new':'New category','cats.edit':'Edit category',
+    'cats.name':'Category name','cats.namePh':'What it will be called',
+    'cats.desc':'Description','cats.descPh':'Which places belong in this category',
+    'cats.img':'Image','cats.imgPick':'Pick an image','cats.imgChange':'Change image',
+    'cats.save':'Save category','cats.savedToast':'Category saved (mock-up)',
+    'cats.delete':'Delete category',
+    'cats.delBlocked':'Not possible: it holds {n} places',
+    'cats.delTitle':'Delete «{n}»?',
+    'cats.delBody':'The category will be removed from the list. This cannot be undone.',
+    'cats.delToast':'Category deleted (mock-up)',
+    'cats.inCat':'Places in this category',
+    'cats.adminOnly':'Only the administrator can create, edit or delete categories.',
+    'cats.needed':'Fill in the name and the description',
+
+    'item.new':'New place','item.edit':'Edit place',
+    'item.title':'Title','item.titlePh':'Name of the place',
+    'item.desc':'Short description','item.descPh':'In a line or two, what makes it special',
+    'item.cat':'Category','item.catPick':'Pick a category',
+    'item.gps':'GPS position','item.gpsAuto':'Automatic','item.gpsMan':'Manual',
+    'item.gpsUsing':'Taken from the phone GPS','item.lat':'Latitude','item.lng':'Longitude',
+    'item.gpsManNote':'Type the coordinates by hand if the place is not where you are.',
+    'item.save':'Save place','item.savedToast':'Place created (mock-up)',
+    'item.editToast':'Changes saved (mock-up)',
+    'item.author':'Author','item.created':'Created on',
+    'item.lockNote':'Author, creation date and ratings cannot be changed.',
+    'item.delete':'Delete place','item.delTitle':'Delete «{n}»?',
+    'item.delBody':'Its ratings will be deleted too. This cannot be undone.',
+    'item.delToast':'Place deleted (mock-up)',
+    'item.ownerOnly':'Only the author of the place and the administrator can edit or delete it.',
+    'item.addedBy':'Added by {u}','item.about':'About this place',
+    'item.see':'View','item.menu':'More options','item.needed':'Fill in the title, the description and the category',
+    'store.note':'In the app the image is uploaded to <b>Firestore</b>. In this mock-up a colour placeholder is generated.',
+
+    'f.filters':'Filters','f.sort':'Sort','f.apply':'Show {n} results',
+    'f.clear':'Clear filters','f.cat':'Category','f.anyCat':'Any',
+    'f.stars':'Stars','f.starsNote':'You can tick more than one.',
+    'f.dist':'Distance','f.dmin':'Minimum','f.dmax':'Maximum',
+    'f.distNote':'In kilometres from your location.',
+    'f.sortTitle':'Sort places by','f.nStars':'{n} stars',
+    'f.noneTitle':'No place matches these filters',
+    'f.noneBody':'Try widening the distance range or unticking a star rating.',
+    'sort.distAsc':'Nearest','sort.distDesc':'Farthest',
+    'sort.ratingDesc':'Best rated','sort.ratingAsc':'Worst rated',
+    'sort.newest':'Most recently added','sort.default':'default',
+
+    'mod.title':'Moderate this rating',
+    'mod.del':'Delete rating','mod.delSub':'Removes the rating and its comment',
+    'mod.cens':'Censor comment','mod.censSub':'Removes the comment and keeps the stars',
+    'mod.censored':'Comment removed by moderation.',
+    'mod.delTitle':'Delete the rating by {u}?',
+    'mod.delBody':'The average score will be recalculated. This cannot be undone.',
+    'mod.delToast':'Rating deleted (mock-up)','mod.censToast':'Comment censored (mock-up)',
+    'rev.sortTitle':'Sort ratings','rev.sortNew':'Newest first','rev.sortOld':'Oldest first',
+    'rev.mine':'Your rating',
+
+    'game.card':'Learning game','game.cardBody':'Name as many places as you can in 20 seconds.',
+    'game.play':'Play','game.title':'Places quiz','game.question':'What is this place called?',
+    'game.hint':'Hint: {c}','game.secs':'{n} s','game.audio':'Music',
+    'game.audioOn':'Music on · the app plays the quiz track',
+    'game.audioOff':'Music muted','game.score':'Correct','game.quit':'Quit',
+    'game.quitTitle':'Quit this game?','game.quitBody':'You will lose this game score.',
+    'result.title':'Game over','result.lead':'You named {n} of {m} places.',
+    'result.pts':'pts','result.saved':'Game saved on {d}',
+    'result.again':'Play again','result.top':'Top 10 today','result.you':'You',
+    'result.close':'Back to rankings',
+
+    'rank.tabPlaces':'Places','rank.tabScores':'Scores',
+    'scores.title':'Best scores','scores.day':'Day','scores.month':'Month','scores.year':'Year',
+    'scores.note':'A player appears once: their best game of the period is shown.',
+    'scores.empty':'No scores yet','scores.emptyBody':'Play a game and you will show up here.',
+
+    'me.edit':'Edit profile',
+    'pf.title':'Edit profile','pf.photo':'Profile photo','pf.name':'Name',
+    'pf.email':'Email','pf.bio':'About you','pf.bioPh':'One line about what you like',
+    'pf.save':'Save changes','pf.savedToast':'Profile updated (mock-up)',
+    'pf.needName':'The name cannot be empty',
+
+    'cfg.demoSection':'Demo','cfg.role':'View the app as',
+    'cfg.roleNote':'Changes which actions appear. In the real app the role comes from the account, not a setting.',
+    'role.user':'User','role.userSub':'Rates, filters, plays and adds places',
+    'role.author':'Place author','role.authorSub':'Also edits and deletes the places they created',
+    'role.admin':'Administrator','role.adminSub':'Also manages categories and moderates ratings',
+    'role.bar':'Viewing the app as {r}',
+    'cfg.changedRole':'Now viewing the app as {r}',
+
+    'fab.title':'What do you want to add?','fab.review':'New rating',
+    'fab.reviewSub':'Rate a place that is already in the app',
+    'fab.item':'New place','fab.itemSub':'Add a missing place, with photo, category and GPS'
+  }
+};
+for(const l in I18N_X) Object.assign(I18N[l], I18N_X[l]);
+
+/* nombres de mes: los genera la app, así que siguen el idioma */
+const MONTHS={
+  es:['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'],
+  ca:['gener','febrer','març','abril','maig','juny','juliol','agost','setembre','octubre','novembre','desembre'],
+  en:['January','February','March','April','May','June','July','August','September','October','November','December']
+};
+
+const LANGS=[{id:'ca',native:'Català'},{id:'es',native:'Castellano'},{id:'en',native:'English'}];
+let lang='es';
+
+function t(k,v){
+  const d=I18N[lang]||I18N.es;
+  let s=d[k]!=null ? d[k] : (I18N.es[k]!=null ? I18N.es[k] : k);
+  if(v) for(const n in v) s=s.split('{'+n+'}').join(v[n]);
+  return s;
+}
+/* aplica las claves a los textos escritos a mano en el HTML */
+function applyI18n(){
+  document.querySelectorAll('[data-i18n]').forEach(e=>e.textContent=t(e.dataset.i18n));
+  document.querySelectorAll('[data-i18n-html]').forEach(e=>e.innerHTML=t(e.dataset.i18nHtml));
+  document.querySelectorAll('[data-i18n-ph]').forEach(e=>e.placeholder=t(e.dataset.i18nPh));
+  document.querySelectorAll('[data-i18n-title]').forEach(e=>{
+    const s=t(e.dataset.i18nTitle); e.title=s; e.setAttribute('aria-label',s);
+  });
+}
+function setLang(l){
+  lang=l;
+  document.documentElement.lang=l;
+  renderAll();
+  toast(t('cfg.changedToast',{l:(LANGS.find(x=>x.id===l)||{}).native}));
+}
+
+/* ============================================================
+   DATOS DE EJEMPLO — locales FICTICIOS.
+   En producción: `pid` sería el place_id real de Google Places y
+   nombre/dirección/foto se pedirían a Place Details al abrir la ficha.
+   En la BD propia solo viven: pid + valoraciones de los usuarios.
+
+   `when` es relativo: ['n'] ahora · ['y'] ayer · ['d',n] días
+   ['w',n] semanas · ['m',n] meses. Lo formatea la app, así que
+   sí cambia de idioma (el texto de la reseña no).
+   ============================================================ */
+const PLACES = [
+  { id:1, pid:'ChIJ_demo_01', name:'Can Ferrer de Gràcia', type:'restaurante', cuisine:'Catalana · Mercado',
+    price:'€€', addr:'Carrer de Verdi 48, Gràcia', dist:220, h:2, lat:'41.4036', lng:'2.1570',
+    dist5:[58,24,9,5,4],
+    reviews:[
+      {u:'Marta R.', ah:2, s:5, when:['d',2], t:'El arroz de temporada vale la visita. Pedimos el menú de mediodía y por 16 € no hay color. Reservad, el local es pequeño.', tags:['Buena relación calidad-precio','Ideal para cenar'], likes:14, shots:2},
+      {u:'Oriol B.', ah:18, s:4, when:['w',1], t:'Comida excelente, servicio algo lento cuando se llena. Los postres son caseros de verdad.', tags:['Cocina casera'], likes:6, shots:0},
+      {u:'Lucía S.', ah:340, s:5, when:['w',2], t:'Repito cada mes. El trato del equipo marca la diferencia y la carta de vinos está muy bien escogida.', tags:['Buen servicio','Carta de vinos'], likes:21, shots:1}
+    ]},
+  { id:2, pid:'ChIJ_demo_02', name:'Bar La Granota', type:'bar', cuisine:'Vermutería · Tapas',
+    price:'€', addr:'Plaça del Sol 11, Gràcia', dist:340, h:18, lat:'41.4019', lng:'2.1560',
+    dist5:[44,31,16,6,3],
+    reviews:[
+      {u:'Pau M.', ah:355, s:5, when:['y'], t:'El vermut de la casa con unas bravas en la terraza de la plaza. No necesito nada más un domingo.', tags:['Terraza','Ambiente'], likes:33, shots:2},
+      {u:'Nerea C.', ah:30, s:4, when:['d',4], t:'Precios muy honestos y las tapas llegan rápido. Dentro hay bastante ruido cuando se llena.', tags:['Precio','Ruidoso'], likes:9, shots:0}
+    ]},
+  { id:3, pid:'ChIJ_demo_03', name:'Taverna del Mar', type:'restaurante', cuisine:'Pescado · Arroces',
+    price:'€€€', addr:'Passeig de Joan de Borbó 72, Barceloneta', dist:2800, h:200, lat:'41.3780', lng:'2.1900',
+    dist5:[51,29,12,5,3],
+    reviews:[
+      {u:'Carles V.', ah:208, s:5, when:['d',3], t:'Pescado fresquísimo y las vistas acompañan. El arroz a banda para dos es generoso. Caro, pero se nota la calidad del producto.', tags:['Producto fresco','Vistas'], likes:27, shots:3},
+      {u:'Ana T.', ah:12, s:3, when:['w',1], t:'Buena comida pero las mesas están demasiado juntas y tardaron 40 minutos en tomarnos nota.', tags:['Esperas'], likes:4, shots:0}
+    ]},
+  { id:4, pid:'ChIJ_demo_04', name:'El Celler Fosc', type:'bar', cuisine:'Cócteles · Coctelería de autor',
+    price:'€€€', addr:'Carrer d\'Enric Granados 8, Eixample', dist:1500, h:330, lat:'41.3870', lng:'2.1600',
+    dist5:[62,22,10,4,2],
+    reviews:[
+      {u:'Júlia F.', ah:330, s:5, when:['d',5], t:'La mejor coctelería del barrio. Pide que te recomienden algo fuera de carta y déjate llevar. Luz baja, música a buen volumen.', tags:['Cócteles de autor','Buen ambiente'], likes:41, shots:1}
+    ]},
+  { id:5, pid:'ChIJ_demo_05', name:'Forn i Brasa', type:'restaurante', cuisine:'Brasa · Carnes',
+    price:'€€', addr:'Carrer Gran de Gràcia 155, Gràcia', dist:480, h:26, lat:'41.4050', lng:'2.1530',
+    dist5:[40,33,18,6,3],
+    reviews:[
+      {u:'Dani L.', ah:26, s:4, when:['w',1], t:'Las brasas están bien tratadas y el pan con tomate es de otro nivel. Las raciones son enormes, no pidáis de más.', tags:['Raciones generosas'], likes:11, shots:2}
+    ]},
+  { id:6, pid:'ChIJ_demo_06', name:'Vermuteria 1932', type:'bar', cuisine:'Vermut · Conservas',
+    price:'€', addr:'Carrer de Blai 30, Poble-sec', dist:2100, h:12, lat:'41.3740', lng:'2.1620',
+    dist5:[47,30,15,5,3],
+    reviews:[
+      {u:'Marc O.', ah:300, s:4, when:['d',6], t:'Conservas de calidad y un vermut muy bien servido. Siempre lleno, ve temprano o llévate la paciencia.', tags:['Siempre lleno'], likes:16, shots:0}
+    ]},
+  { id:7, pid:'ChIJ_demo_07', name:'La Cuina de l\'Àvia', type:'restaurante', cuisine:'Casera · Menú del día',
+    price:'€', addr:'Carrer de Sants 204, Sants', dist:3400, h:40, lat:'41.3760', lng:'2.1290',
+    dist5:[35,36,20,6,3],
+    reviews:[
+      {u:'Rosa P.', ah:40, s:4, when:['w',2], t:'Menú del día por 12,50 € con primero, segundo, postre y bebida. Comida honesta de barrio, sin pretensiones.', tags:['Menú del día','Barrio'], likes:19, shots:1}
+    ]},
+  { id:8, pid:'ChIJ_demo_08', name:'Nord Cafè', type:'bar', cuisine:'Cafetería · Brunch',
+    price:'€€', addr:'Carrer de Girona 90, Eixample', dist:1900, h:22, lat:'41.3960', lng:'2.1680',
+    dist5:[43,32,16,6,3],
+    reviews:[
+      {u:'Iván G.', ah:22, s:4, when:['d',3], t:'Buen café de especialidad y tostadas generosas. Hay enchufes y wifi decente, se puede trabajar un par de horas.', tags:['Para trabajar','Buen café'], likes:13, shots:1}
+    ]},
+  { id:9, pid:'ChIJ_demo_09', name:'Bodega Can Pere', type:'bar', cuisine:'Bodega · Vinos a granel',
+    price:'€', addr:'Carrer de la Cera 18, Raval', dist:2600, h:350, lat:'41.3790', lng:'2.1660',
+    dist5:[49,28,14,6,3], reviews:[]},
+  { id:10, pid:'ChIJ_demo_10', name:'Sal i Fum', type:'restaurante', cuisine:'Fusión · Ahumados',
+    price:'€€€', addr:'Carrer de Pujades 140, Poblenou', dist:4200, h:14, lat:'41.4000', lng:'2.2000',
+    dist5:[55,26,12,4,3], reviews:[]}
+];
+
+/* medias calculadas a partir del desglose de estrellas */
+PLACES.forEach(p=>{
+  const w=p.dist5, n=w.reduce((a,b)=>a+b,0);
+  p.count=n;
+  p.rating=+((w[0]*5+w[1]*4+w[2]*3+w[3]*2+w[4]*1)/n).toFixed(1);
+});
+
+/* ============================================================
+   CATEGORÍAS
+   Nombre y descripción los escribe el administrador: son
+   contenido, así que NO se traducen al cambiar de idioma.
+   ============================================================ */
+const CATEGORIES=[
+  {id:1, name:'Cocina catalana',      h:2,   created:'2026-01-12',
+   desc:'Casas de comidas y restaurantes de producto de mercado: escalivada, calçots, arroces de temporada y menú de mediodía.'},
+  {id:2, name:'Tapas y vermut',       h:34,  created:'2026-01-12',
+   desc:'Barras de barrio para la hora del vermut: conservas, bravas, banderillas y vinos a granel.'},
+  {id:3, name:'Arroces y pescado',    h:200, created:'2026-01-20',
+   desc:'Pescado fresco, mariscos y arroces. Locales de la costa y de la Barceloneta.'},
+  {id:4, name:'Coctelería',           h:320, created:'2026-02-02',
+   desc:'Cócteles de autor, destilados y cartas de temporada. Luz baja y barra con coctelero.'},
+  {id:5, name:'Brasa y carnes',       h:14,  created:'2026-02-02',
+   desc:'Carnes a la brasa, parrillas de leña y raciones generosas para compartir.'},
+  {id:6, name:'Cafeterías y brunch',  h:26,  created:'2026-03-08',
+   desc:'Café de especialidad, tostadas, brunch de fin de semana y sitios con enchufe para trabajar.'}
+];
+let nextCatId=7;
+const catById=id=>CATEGORIES.find(c=>c.id===id);
+const placesOfCat=id=>PLACES.filter(p=>p.cat===id);
+
+/* ============================================================
+   CAMPOS NUEVOS DE CADA LOCAL (ítem)
+   categoría, descripción corta, autor y fecha de creación.
+   author:null significa "lo añadí yo" (sigue al nombre del perfil).
+   ============================================================ */
+const EXTRA={
+  1:{cat:1, author:'Marta R.',  created:'2026-02-14',
+     desc:'Casa de comidas pequeña en Verdi. Carta corta que cambia con el mercado y menú de mediodía a 16 €.'},
+  2:{cat:2, author:'Pau M.',    created:'2026-02-21',
+     desc:'Bar de toda la vida en la plaça del Sol, con terraza y el vermut de la casa servido en vaso de tubo.'},
+  3:{cat:3, author:'Carles V.', created:'2026-03-05',
+     desc:'Arroz a banda, suquet y pescado de la subasta del día frente al paseo marítimo.'},
+  4:{cat:4, author:'Júlia F.',  created:'2026-04-11',
+     desc:'Coctelería de autor en Enric Granados. Barra corta, carta de temporada y mucho fuera de carta.'},
+  5:{cat:5, author:'Dani L.',   created:'2026-05-02',
+     desc:'Parrilla de leña en Gran de Gràcia. Chuletón, pan con tomate y raciones para compartir.'},
+  6:{cat:2, author:'Marc O.',   created:'2026-06-18',
+     desc:'Vermutería de Blai de 1932: conservas, anchoas del Cantábrico y sifón de verdad.'},
+  7:{cat:1, author:'Rosa P.',   created:'2026-07-09',
+     desc:'Menú del día casero en Sants por 12,50 €, con primero, segundo, postre y bebida.'},
+  8:{cat:6, author:null,        created:'2026-09-27',
+     desc:'Café de especialidad y brunch en Girona. Enchufes, wifi y mesas grandes para quedarse un rato.'},
+  9:{cat:2, author:'Nerea C.',  created:'2026-10-15',
+     desc:'Bodega del Raval con vinos a granel, conservas y mesas de mármol.'},
+  10:{cat:5, author:null,       created:'2026-11-22',
+     desc:'Ahumados propios y fusión en Poblenou. Carta corta y cocina abierta a la sala.'}
+};
+PLACES.forEach(p=>Object.assign(p, EXTRA[p.id]));
+let nextPlaceId=11;
+
+/* ============================================================
+   USUARIO DE LA SESIÓN (editable en "Editar perfil")
+   ============================================================ */
+const ME={name:'Aleix D.', email:'aleix@email.com', bio:'Como fuera tres veces por semana y lo apunto todo.', ah:2};
+const authorOf=p=>p.author || ME.name;
+
+/* ============================================================
+   ROL EN LA MAQUETA: usuario · autor · administrador
+   En la app real lo decide la cuenta; aquí es un ajuste para
+   poder ver las acciones de cada rol.
+   ============================================================ */
+let role='user';
+const ROLES=['user','author','admin'];
+const isAdmin=()=>role==='admin';
+const isMine=p=>!p.author;                       /* lo creó el usuario de la sesión */
+const canEditPlace=p=>isAdmin() || (role==='author' && isMine(p));
+
+/* ============================================================
+   PARTIDAS DEL JUEGO
+   Cada partida guarda autor, puntos y fecha/hora.
+   ============================================================ */
+const SCORES={
+  day:[
+    {u:'Júlia F.', pts:11, at:'hoy 20:12'},{u:'Marc O.', pts:10, at:'hoy 19:48'},
+    {u:'Nerea C.', pts:9,  at:'hoy 18:30'},{u:'Pau M.',  pts:9,  at:'hoy 14:05'},
+    {u:'Carles V.',pts:8,  at:'hoy 13:22'},{u:'Rosa P.', pts:7,  at:'hoy 12:40'},
+    {u:'Dani L.',  pts:6,  at:'hoy 11:58'},{u:'Oriol B.',pts:6,  at:'hoy 10:31'},
+    {u:'Ana T.',   pts:5,  at:'hoy 09:47'},{u:'Iván G.', pts:4,  at:'hoy 09:12'}
+  ],
+  month:[
+    {u:'Marta R.', pts:16},{u:'Júlia F.', pts:15},{u:'Pau M.',  pts:14},
+    {u:'Marc O.',  pts:14},{u:'Lucía S.', pts:13},{u:'Nerea C.',pts:12},
+    {u:'Carles V.',pts:12},{u:'Dani L.',  pts:11},{u:'Rosa P.', pts:10},{u:'Ana T.', pts:9}
+  ],
+  year:[
+    {u:'Lucía S.', pts:19},{u:'Marta R.', pts:18},{u:'Oriol B.',pts:18},
+    {u:'Júlia F.', pts:17},{u:'Marc O.',  pts:17},{u:'Pau M.',  pts:16},
+    {u:'Carles V.',pts:15},{u:'Nerea C.', pts:14},{u:'Iván G.', pts:13},{u:'Dani L.',pts:12}
+  ]
+};
+
+const MY_REVIEWS=[
+  {place:1, s:5, when:['w',2], t:'Vine por recomendación y acerté. El menú de mediodía es imbatible por el precio.'},
+  {place:4, s:4, when:['m',1], t:'Cócteles muy cuidados. Un punto menos porque la espera en la barra fue larga.'}
+];
+
+/* ============================================================
+   UTILIDADES
+   ============================================================ */
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pById=id=>PLACES.find(p=>p.id===id);
+const fmt=n=>n.toFixed(1).replace('.',t('dec'));
+const km=m=>m<1000?m+' m':(m/1000).toFixed(1).replace('.',t('dec'))+' km';
+
+/* marca de tiempo relativa: la genera la app, así que se traduce */
+function rel(w){
+  const u=w[0], n=w[1];
+  if(u==='n') return t('rel.now');
+  if(u==='y') return t('rel.yesterday');
+  if(u==='d') return t('rel.d',{n});
+  if(u==='w') return n===1 ? t('rel.w1') : t('rel.w',{n});
+  return n===1 ? t('rel.m1') : t('rel.m',{n});
+}
+
+const STAR='<svg width="%s" height="%s" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.1 15 8.6l7.1.7-5.3 4.8 1.5 7-6.3-3.7-6.3 3.7 1.5-7L1.9 9.3 9 8.6z"/></svg>';
+function stars(v, size=13){
+  const g=STAR.replace(/%s/g,size);
+  return `<span class="stars" style="width:${(size+1.5)*5}px;height:${size}px">
+    <span class="base">${g.repeat(5)}</span>
+    <span class="fill" style="width:${(v/5)*100}%">${g.repeat(5)}</span></span>`;
+}
+/* URL oficial de Google Maps. Con place_id real:
+   &query_place_id=<place_id> — aquí se omite porque los locales son ficticios. */
+const mapsUrl=p=>`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.name+' '+p.addr)}`;
+
+function toast(msg){
+  $('#toastMsg').textContent=msg;
+  const el=$('#toast'); el.classList.add('on');
+  clearTimeout(window._tt); window._tt=setTimeout(()=>el.classList.remove('on'),2600);
+}
+
+/* ============================================================
+   NAVEGACIÓN
+   ============================================================ */
+const SCREENS=[
+  {id:'home',   name:'Inicio',                 tab:'home'},
+  {id:'search', name:'Buscar y elegir local',   tab:'search'},
+  {id:'place',  name:'Ficha del local',         tab:null},
+  {id:'review', name:'Nueva valoración',        tab:null},
+  {id:'rank',   name:'Rankings',                tab:'rank'},
+  {id:'map',    name:'Mapa / cerca de ti',      tab:'map'},
+  {id:'me',     name:'Mi perfil',               tab:'me'},
+  {id:'login',  name:'Iniciar sesión',          tab:null, group:'Acceso'},
+  {id:'signup', name:'Crear cuenta',            tab:null},
+  {id:'recover',name:'Recuperar contraseña',    tab:null},
+  {id:'config', name:'Configuración · idioma',  tab:null, group:'Ajustes'}
+];
+const TABS=[
+  {id:'home', key:'nav.home',   icon:'<path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/>'},
+  {id:'search',key:'nav.search',icon:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'},
+  {id:'map',  key:'nav.map',    icon:'<path d="M12 21s7-6.3 7-11a7 7 0 1 0-14 0c0 4.7 7 11 7 11z"/><circle cx="12" cy="10" r="2.4"/>'},
+  {id:'rank', key:'nav.rank',   icon:'<path d="M4 20V10M10 20V4M16 20v-7M22 20h-20"/>'},
+  {id:'me',   key:'nav.me',     icon:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/>'}
+];
+/* pantallas previas a entrar: sin barra inferior ni FAB */
+const AUTH=['login','signup','recover'];
+let current='home', stack=[];
+
+function go(id, push=true){
+  if(push && id!==current) stack.push(current);
+  current=id;
+  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on', p.id==='p-'+id));
+  const tab=SCREENS.find(s=>s.id===id)?.tab;
+  document.querySelectorAll('#bnav button').forEach(b=>b.setAttribute('aria-current', b.dataset.tab===tab?'true':'false'));
+  document.querySelectorAll('#screenNav button').forEach(b=>b.setAttribute('aria-current', b.dataset.id===id?'true':'false'));
+  const isAuth=AUTH.includes(id);
+  $('#bnav').style.display=isAuth?'none':'flex';
+  $('#fab').style.display=(isAuth||id==='review'||id==='place'||id==='config')?'none':'grid';
+  const v=document.querySelector('#p-'+id+' .view'); if(v) v.scrollTop=0;
+  if(id==='search') setTimeout(()=>$('#q').focus(),60);
+}
+function back(){ const prev=stack.pop()||'home'; go(prev,false); }
+
+/* ============================================================
+   RENDER
+   ============================================================ */
+function photo(p, cls='', extra=''){
+  return `<div class="photo ${cls}" style="--h:${p.h};${extra}">
+    <span class="ph-tag">
+      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M3 8a2 2 0 0 1 2-2h2l1.5-2h7L17 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.4"/></svg>
+      Foto de Places
+    </span></div>`;
+}
+function pcard(p){
+  return `<div class="pcard" onclick="openPlace(${p.id})">
+    ${photo(p)}
+    <div class="body">
+      <div class="nm">${esc(p.name)}</div>
+      <div class="row" style="gap:6px;margin-top:7px">
+        ${stars(p.rating,11)}
+        <span class="score" style="font-size:12px">${fmt(p.rating)}</span>
+        <span class="muted" style="font-size:11px">(${p.count})</span>
+      </div>
+      <div class="dt">${esc(p.cuisine.split(' · ')[0])} · ${km(p.dist)}</div>
+    </div></div>`;
+}
+function lrow(p, rank){
+  return `<div class="lrow" onclick="openPlace(${p.id})">
+    ${rank?`<div class="rank ${rank<=3?'top':''}">${rank}</div>`:''}
+    ${photo(p)}
+    <div style="flex:1;min-width:0">
+      <div class="nm">${esc(p.name)}
+        ${p.type==='bar'?`<span class="badge" style="font-size:9.5px;padding:2.5px 6px">${t('place.bar')}</span>`:''}</div>
+      <div class="ln2">${stars(p.rating,11)}
+        <span class="score" style="font-size:12.5px;color:var(--text)">${fmt(p.rating)}</span>
+        <span>· ${t('place.ratings',{n:p.count})}</span></div>
+      <div class="ln3">${esc(p.cuisine)} · ${p.price} · ${km(p.dist)}</div>
+    </div>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" style="flex:0 0 16px" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+  </div>`;
+}
+
+/* ---- inicio ---- */
+const CATS=['cat.all','cat.rest','cat.bars','cat.open','cat.menu','cat.terrace','cat.cocktails'];
+let homeCat='cat.all';
+function renderHome(){
+  $('#homeChips').innerHTML=CATS.map(c=>
+    `<button class="chip" aria-pressed="${c===homeCat}" onclick="homeCat='${c}';renderHome()">${t(c)}</button>`).join('');
+  let list=[...PLACES];
+  if(homeCat==='cat.rest') list=list.filter(p=>p.type==='restaurante');
+  if(homeCat==='cat.bars') list=list.filter(p=>p.type==='bar');
+  $('#homeNear').innerHTML=list.slice().sort((a,b)=>a.dist-b.dist).slice(0,6).map(pcard).join('');
+  $('#homeTop').innerHTML=list.slice().sort((a,b)=>b.rating-a.rating).slice(0,4).map(p=>lrow(p)).join('');
+}
+
+/* ---- buscar ---- */
+function runSearch(){
+  const q=$('#q').value.trim().toLowerCase();
+  $('#clearQ').style.display=q?'grid':'none';
+  const res=q
+    ? PLACES.filter(p=>(p.name+' '+p.cuisine+' '+p.addr).toLowerCase().includes(q))
+    : PLACES.slice().sort((a,b)=>a.dist-b.dist);
+  if(!res.length){
+    $('#searchResults').innerHTML=`<div class="empty">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--line)" stroke-width="1.6" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <div class="big">${t('search.emptyTitle')}</div>
+      <p>${t('search.emptyBody',{q:esc($('#q').value)})}</p></div>`;
+    return;
+  }
+  $('#searchResults').innerHTML=
+    `<div class="muted" style="font-size:11px;font-weight:650;letter-spacing:.1em;text-transform:uppercase;padding:0 11px 9px">
+      ${q?t('search.results',{n:res.length}):t('search.nearest')}</div>`
+    + res.map(p=>lrow(p)).join('');
+}
+
+/* ---- ficha del local ---- */
+let currentPlace=null;
+function openPlace(id){ paintPlace(pById(id)); go('place'); }
+function paintPlace(p){
+  currentPlace=p;
+  const sorted=[...p.reviews];
+  $('#placeView').innerHTML=`
+    <div class="hero">
+      ${photo(p,'', 'height:100%')}
+      <div class="scrim"></div>
+      <div class="top">
+        <button class="iconbtn ghost" onclick="back()" title="${t('a11y.back')}" aria-label="${t('a11y.back')}">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></button>
+        <div class="sp"></div>
+        <button class="iconbtn ghost" onclick="toast(t('place.saved'))" title="${t('place.save')}" aria-label="${t('place.save')}">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></button>
+        <button class="iconbtn ghost" onclick="toast(t('place.linkCopied'))" title="${t('place.share')}" aria-label="${t('place.share')}">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg></button>
+      </div>
+      <div class="meta">
+        <div class="row" style="gap:7px;margin-bottom:9px">
+          <span class="badge red">${p.type==='bar'?t('place.bar'):t('place.rest')}</span>
+          <span class="badge">${p.price}</span>
+          <span class="badge">${t('place.openUntil')}</span>
+        </div>
+        <div style="font-size:23px;font-weight:720;letter-spacing:-.025em;line-height:1.15">${esc(p.name)}</div>
+        <div class="muted" style="font-size:12.5px;margin-top:5px">${esc(p.cuisine)} · ${t('place.fromYou',{d:km(p.dist)})}</div>
+      </div>
+    </div>
+
+    <div class="pad" style="margin-top:4px">
+      <div class="card" style="padding:16px">
+        <div class="row" style="align-items:flex-start;gap:18px">
+          <div style="text-align:center;flex:0 0 78px">
+            <div class="score" style="font-size:38px;line-height:1">${fmt(p.rating)}</div>
+            <div style="margin:6px 0 5px">${stars(p.rating,12)}</div>
+            <div class="muted" style="font-size:11px">${t('place.ratings',{n:p.count})}</div>
+          </div>
+          <div class="bars">
+            ${p.dist5.map((n,i)=>`<div class="b">
+              <span style="width:8px">${5-i}</span>
+              <div class="track"><div class="fillb" style="width:${(n/p.count*100).toFixed(0)}%"></div></div>
+              <span style="width:24px;text-align:right">${(n/p.count*100).toFixed(0)}%</span>
+            </div>`).join('')}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="pad" style="margin-top:12px">
+      <button class="btn" onclick="openReview(${p.id})">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.1 15 8.6l7.1.7-5.3 4.8 1.5 7-6.3-3.7-6.3 3.7 1.5-7L1.9 9.3 9 8.6z"/></svg>
+        ${t('place.rateThis')}
+      </button>
+    </div>
+
+    <div class="sectitle" style="margin-top:22px"><h3>${t('place.location')}</h3></div>
+    <a class="maps" href="${mapsUrl(p)}" target="_blank" rel="noopener">
+      <div class="row" style="gap:12px;flex:1;min-width:0">
+        <div style="width:40px;height:40px;flex:0 0 40px;border-radius:11px;background:var(--red-tint);display:grid;place-items:center">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="var(--red-bright)" stroke-width="2.2" aria-hidden="true"><path d="M12 21s7-6.3 7-11a7 7 0 1 0-14 0c0 4.7 7 11 7 11z"/><circle cx="12" cy="10" r="2.4"/></svg>
+        </div>
+        <div style="min-width:0">
+          <div class="t">${t('place.openMaps')}</div>
+          <div class="s">${esc(p.addr)}</div>
+        </div>
+      </div>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2" style="flex:0 0 16px" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
+    </a>
+    <div class="attrib" style="margin-top:9px">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex:0 0 13px;margin-top:1px" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5M12 8h.01"/></svg>
+      <span>${t('place.pidNote',{p:p.pid})}</span>
+    </div>
+
+    <div class="sectitle" style="margin-top:24px">
+      <h3>${t('place.community')}</h3>
+      <a href="#" onclick="toast(t('place.sortToast'));return false">${t('place.sort')}</a>
+    </div>
+    <div class="pad">
+      ${sorted.length? sorted.map(r=>reviewHTML(r)).join('') : `<div class="empty" style="padding:34px 20px">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="var(--line)" stroke-width="1.6" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.3 7.3L3 21l1.7-6.7A8 8 0 1 1 21 12z"/></svg>
+        <div class="big">${t('place.noRevTitle')}</div>
+        <p>${t('place.noRevBody')}</p></div>`}
+    </div>`;
+}
+function reviewHTML(r){
+  return `<div class="review">
+    <div class="row">
+      <div class="avatar" style="--ah:${r.ah}">${esc(r.u.slice(0,1))}${esc((r.u.split(' ')[1]||'')[0]||'')}</div>
+      <div style="flex:1">
+        <div class="name">${esc(r.u)}</div>
+        <div class="when">${rel(r.when)}</div>
+      </div>
+      <div class="row" style="gap:5px">${stars(r.s,12)}</div>
+    </div>
+    <div class="text">${esc(r.t)}</div>
+    ${r.shots? `<div class="shots">${Array.from({length:r.shots},(_,i)=>
+        `<div class="photo" style="--h:${(r.ah+i*40)%360};width:76px;height:76px;border-radius:10px;flex:0 0 76px"></div>`).join('')}</div>`:''}
+    ${r.tags&&r.tags.length?`<div class="tags">${r.tags.map(tg=>`<span class="tag">${esc(tg)}</span>`).join('')}</div>`:''}
+    <div class="acts">
+      <button onclick="toast(t('rev.usefulToast'))">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 22H4V10h3M7 10l4-8a3 3 0 0 1 3 3v5h4.5a2 2 0 0 1 2 2.4l-1.4 7A2 2 0 0 1 17 21H7z"/></svg>
+        ${t('rev.useful')} · ${r.likes}</button>
+      <button onclick="toast(t('rev.reportToast'))">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 15V3h13l-1.5 4L17 11H4z"/><path d="M4 22V3"/></svg>
+        ${t('rev.report')}</button>
+    </div>
+  </div>`;
+}
+
+/* ---- nueva valoración ----
+   Las etiquetas son contenido de la valoración: no se traducen. */
+const TAGBANK=['Buena relación calidad-precio','Buen servicio','Terraza','Ideal para grupos','Cocina casera','Ambiente','Esperas largas','Ruidoso','Apto vegetariano','Para trabajar'];
+let draft={stars:0, text:'', tags:[], shots:0, placeId:null};
+
+function openReviewPicker(){
+  toast(t('form.pickFirst'));
+  go('search');
+}
+function openReview(id){
+  draft={stars:0, text:'', tags:[], shots:0, placeId:id};
+  renderReview(); go('review');
+}
+function renderReview(){
+  if(!draft.placeId) return;
+  const p=pById(draft.placeId);
+  $('#reviewView').innerHTML=`
+    <div class="appbar">
+      <button class="iconbtn" onclick="back()" title="${t('a11y.back')}" aria-label="${t('a11y.back')}">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      <h2>${t('form.title')}</h2>
+    </div>
+    <div class="pad">
+      <div class="card" style="padding:11px;display:flex;gap:12px;align-items:center">
+        ${photo(p,'','width:50px;height:50px;border-radius:11px;flex:0 0 50px')}
+        <div style="flex:1;min-width:0">
+          <div style="font-size:14px;font-weight:620">${esc(p.name)}</div>
+          <div class="muted" style="font-size:11.5px;margin-top:3px">${esc(p.addr)}</div>
+        </div>
+        <button class="iconbtn" onclick="go('search')" title="${t('form.change')}" aria-label="${t('form.change')}">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 2v6h-6M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M3 22v-6h6M21 12a9 9 0 0 1-15 6.7L3 16"/></svg>
+        </button>
+      </div>
+
+      <div class="field" style="margin-top:26px">
+        <label style="text-align:center">${t('form.how')}</label>
+        <div class="starpick">
+          ${[1,2,3,4,5].map(n=>`<button class="${n<=draft.stars?'lit':''}" onclick="draft.stars=${n};renderReview()" aria-label="${n} / 5">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.1 15 8.6l7.1.7-5.3 4.8 1.5 7-6.3-3.7-6.3 3.7 1.5-7L1.9 9.3 9 8.6z"/></svg></button>`).join('')}
+        </div>
+        <div class="starlabel">${draft.stars?t('form.s'+draft.stars):t('form.tapStar')}</div>
+      </div>
+
+      <div class="field">
+        <label>${t('form.comment')} <span class="muted" style="font-weight:500">${t('form.optional')}</span></label>
+        <textarea rows="5" maxlength="500" placeholder="${t('form.commentPh')}"
+          oninput="draft.text=this.value;document.getElementById('cc').textContent=this.value.length">${esc(draft.text)}</textarea>
+        <div class="counter"><span id="cc">${draft.text.length}</span>/500</div>
+      </div>
+
+      <div class="field">
+        <label>${t('form.highlight')}</label>
+        <div style="display:flex;flex-wrap:wrap;gap:8px">
+          ${TAGBANK.map(tg=>`<button class="chip" aria-pressed="${draft.tags.includes(tg)}" onclick="toggleTag('${tg.replace(/'/g,"\\'")}')">${tg}</button>`).join('')}
+        </div>
+      </div>
+
+      <div class="field">
+        <label>${t('form.photos')} <span class="muted" style="font-weight:500">· ${draft.shots}/6</span></label>
+        <div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:4px">
+          <button class="addshot" onclick="draft.shots=Math.min(6,draft.shots+1);renderReview()">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8a2 2 0 0 1 2-2h2l1.5-2h7L17 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.4"/></svg>
+            ${t('form.add')}</button>
+          ${Array.from({length:draft.shots},(_,i)=>
+            `<div class="photo" style="--h:${(i*47+8)%360};width:74px;height:74px;border-radius:12px;flex:0 0 74px"></div>`).join('')}
+        </div>
+      </div>
+
+      <div style="margin-top:28px">
+        <button class="btn" ${draft.stars?'':'disabled'} onclick="submitReview()">${t('form.publish')}</button>
+        <p class="muted" style="font-size:11px;line-height:1.55;text-align:center;margin-top:12px">
+          ${t('form.legal')}</p>
+      </div>
+    </div>`;
+}
+function toggleTag(tg){
+  const i=draft.tags.indexOf(tg);
+  i<0 ? draft.tags.push(tg) : draft.tags.splice(i,1);
+  renderReview();
+}
+function submitReview(){
+  const p=pById(draft.placeId);
+  p.reviews.unshift({u:'Aleix D.', ah:2, s:draft.stars, when:['n'],
+    t:draft.text||t('form.noComment'), tags:[...draft.tags], likes:0, shots:draft.shots});
+  p.dist5[5-draft.stars]++; p.count++;
+  const w=p.dist5;
+  p.rating=+((w[0]*5+w[1]*4+w[2]*3+w[3]*2+w[4]*1)/p.count).toFixed(1);
+  MY_REVIEWS.unshift({place:p.id, s:draft.stars, when:['n'], t:draft.text||t('form.noComment')});
+  stack=['home'];
+  openPlace(p.id);
+  renderAll();
+  toast(t('form.publishedToast'));
+}
+
+/* ---- rankings ---- */
+const RANKF=['rankf.all','cat.rest','cat.bars','rankf.most','rankf.new'];
+let rankF='rankf.all';
+function renderRank(){
+  $('#rankChips').innerHTML=RANKF.map(c=>
+    `<button class="chip" aria-pressed="${c===rankF}" onclick="rankF='${c}';renderRank()">${t(c)}</button>`).join('');
+  let list=[...PLACES];
+  if(rankF==='cat.rest') list=list.filter(p=>p.type==='restaurante');
+  if(rankF==='cat.bars') list=list.filter(p=>p.type==='bar');
+  list.sort(rankF==='rankf.most' ? (a,b)=>b.count-a.count : (a,b)=>b.rating-a.rating || b.count-a.count);
+  const [a,b,c]=list;
+  $('#podium').innerHTML=[ {p:b,cls:'p2',m:'2'}, {p:a,cls:'p1',m:'1'}, {p:c,cls:'p3',m:'3'} ]
+    .filter(x=>x.p).map(x=>`<div class="pod ${x.cls}" onclick="openPlace(${x.p.id})">
+      ${photo(x.p,'','border-radius:14px')}
+      <div class="medal">${x.m}</div>
+      <div class="nm">${esc(x.p.name)}</div>
+      <div class="row" style="justify-content:center;gap:4px">
+        ${stars(x.p.rating,10)}<span class="score" style="font-size:11.5px">${fmt(x.p.rating)}</span></div>
+    </div>`).join('');
+  $('#rankList').innerHTML=list.slice(3).map((p,i)=>lrow(p,i+4)).join('');
+}
+
+/* ---- mapa ---- */
+function renderMap(){
+  const near=[...PLACES].sort((a,b)=>a.dist-b.dist).slice(0,5);
+  const pos=[[120,170],[262,214],[96,330],[286,372],[162,452]];
+  $('#mapPins').innerHTML=near.map((p,i)=>{
+    const [x,y]=pos[i];
+    return `<g class="pin" transform="translate(${x},${y})" onclick="openPlace(${p.id})">
+      <ellipse cx="0" cy="3" rx="11" ry="3.5" fill="#000" opacity=".45"/>
+      <path class="pbody" d="M0 2c0 0-11-10.2-11-17A11 11 0 0 1 11-15c0 6.8-11 17-11 17z" fill="#E11D2E"/>
+      <rect x="-10" y="-20.5" width="20" height="11.5" rx="5.75" fill="#fff" opacity=".97"/>
+      <text x="0" y="-12" font-size="8.5" font-weight="800" font-family="sans-serif" fill="#8C0E1B" text-anchor="middle">${fmt(p.rating)}</text>
+    </g>`;
+  }).join('');
+  $('#mapCards').innerHTML=near.slice(0,3).map(pcard).join('');
+}
+
+/* ---- perfil ---- */
+function renderMe(){
+  $('#myReviews').innerHTML=MY_REVIEWS.map(r=>{
+    const p=pById(r.place);
+    return `<div class="review" onclick="openPlace(${p.id})" style="cursor:pointer">
+      <div class="row">
+        ${photo(p,'','width:44px;height:44px;border-radius:11px;flex:0 0 44px')}
+        <div style="flex:1;min-width:0">
+          <div class="name">${esc(p.name)}</div>
+          <div class="row" style="gap:6px;margin-top:4px">${stars(r.s,11)}<span class="when" style="margin:0">${rel(r.when)}</span></div>
+        </div>
+      </div>
+      <div class="text">${esc(r.t)}</div>
+    </div>`;
+  }).join('');
+  $('#meAvg').textContent=fmt(4.1);
+}
+
+/* ============================================================
+   ACCESO (maqueta: no autentica nada)
+   ============================================================ */
+function togglePass(id,btn){
+  const i=$('#'+id);
+  const show=i.type==='password';
+  i.type=show?'text':'password';
+  btn.classList.toggle('on',show);
+}
+function toggleTerms(){
+  const b=$('#suTerms');
+  b.setAttribute('aria-checked', b.getAttribute('aria-checked')==='true'?'false':'true');
+  suCheck();
+}
+function suCheck(){
+  const n=$('#suName').value.trim(), e=$('#suEmail').value.trim();
+  const p=$('#suPass').value, r=$('#suPass2').value;
+  const ok=$('#suTerms').getAttribute('aria-checked')==='true';
+  $('#suHint').textContent = (r && p!==r) ? t('auth.mismatch') : '';
+  $('#suBtn').disabled = !(n && e && p.length>=8 && p===r && ok);
+}
+function fakeAuth(key){
+  toast(t(key));
+  stack=[]; go('home');
+}
+
+let recoverSent=null;
+function renderRecover(){
+  $('#recoverBody').innerHTML = recoverSent===null ? `
+    <div style="font-size:21px;font-weight:700;letter-spacing:-.02em;line-height:1.25">${t('auth.recoverLead')}</div>
+    <p class="authlead" style="text-align:left;margin-top:10px">${t('auth.recoverBody')}</p>
+    <div class="field">
+      <label for="rcEmail">${t('auth.email')}</label>
+      <input class="inp" type="email" id="rcEmail" placeholder="${t('auth.emailPh')}" autocomplete="off">
+    </div>
+    <div style="margin-top:24px">
+      <button class="btn" onclick="sendRecover()">${t('auth.sendLink')}</button>
+    </div>
+    <p class="authlead" style="font-size:11px;color:var(--muted);margin-top:22px">${t('auth.demoNote')}</p>`
+  : `
+    <div style="text-align:center;padding:20px 0 0">
+      <div style="width:64px;height:64px;border-radius:50%;background:var(--red-tint);display:grid;place-items:center;margin:0 auto 18px">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--red-bright)" stroke-width="2" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m2.5 6.5 9.5 7 9.5-7"/></svg>
+      </div>
+      <div style="font-size:18px;font-weight:680">${t('auth.sentTitle')}</div>
+      <p class="authlead">${t('auth.sentBody',{e:esc(recoverSent)})}</p>
+      <div style="margin-top:26px">
+        <button class="btn sec" onclick="recoverSent=null;renderRecover();go('login')">${t('auth.backToLogin')}</button>
+      </div>
+    </div>`;
+}
+function sendRecover(){
+  const v=$('#rcEmail').value.trim();
+  if(!v){ toast(t('auth.needEmail')); return; }
+  recoverSent=v;
+  renderRecover();
+}
+
+/* ============================================================
+   CONFIGURACIÓN · IDIOMA
+   ============================================================ */
+function renderConfig(){
+  $('#configBody').innerHTML=`
+    <div class="sectitle" style="margin-top:4px"><h3>${t('cfg.langSection')}</h3></div>
+    <div class="pad">
+      <div class="card">
+        ${LANGS.map(L=>`<button class="optrow" role="radio" aria-checked="${L.id===lang}" onclick="setLang('${L.id}')">
+          <span style="flex:1">
+            <span class="t" style="display:block">${L.native}</span>
+            <span class="s" style="display:block">${t('lang.'+L.id)}</span>
+          </span>
+          <span class="radio"></span>
+        </button>`).join('')}
+      </div>
+    </div>
+    <div class="attrib" style="margin-top:14px">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex:0 0 14px;margin-top:1px" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5M12 8h.01"/></svg>
+      <span>${t('cfg.langNote')}</span>
+    </div>`;
+}
+
+/* ============================================================
+   ARRANQUE
+   ============================================================ */
+function renderAll(){
+  applyI18n();
+  renderHome(); runSearch(); renderRank(); renderMap(); renderMe();
+  renderRecover(); renderConfig();
+  if(currentPlace) paintPlace(currentPlace);
+  if(draft.placeId) renderReview();
+}
+
+$('#bnav').innerHTML=TABS.map(tb=>
+  `<button data-tab="${tb.id}" onclick="stack=[];go('${tb.id}')">
+    <span class="ind"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">${tb.icon}</svg></span>
+    <span data-i18n="${tb.key}"></span></button>`).join('');
+
+$('#screenNav').innerHTML=SCREENS.map((s,i)=>
+  (s.group?`<div class="sep-lbl">${s.group}</div>`:'')
+  + `<button data-id="${s.id}" onclick="navTo('${s.id}')"><span class="n">${i+1}</span>${s.name}</button>`).join('');
+
+function navTo(id){
+  if(id==='place'){ stack=['home']; openPlace(1); return; }
+  if(id==='review'){ stack=['home']; openReview(1); return; }
+  if(id==='config'){ stack=['me']; go('config',false); return; }
+  stack=[]; go(id);
+}
+
+$('#q').addEventListener('input', runSearch);
+$('#locBtn').addEventListener('click', ()=>toast(t('map.changeLoc')));
+
+renderAll();
+go('home', false);
+</script>
+</body>
+</html>

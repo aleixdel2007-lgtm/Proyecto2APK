@@ -1,0 +1,3056 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo · Rastre, app de geocaching</title>
+<style>
+/* ============================================================
+   TOKENS DE DISEÑO — Rastre
+   Protagonista: VERDE + NEGRO. El dorado se reserva solo para
+   las estrellas, el azul solo para "tu ubicación" en el mapa y
+   el rojo solo para las acciones destructivas del administrador
+   (eliminar y censurar). Nada más compite con el verde.
+   ============================================================ */
+:root{
+  --bg:#06090A;
+  --surface:#101614;
+  --surface-2:#18211D;
+  --surface-3:#212C26;
+  --line:#2A362F;
+  --line-soft:#1E2822;
+
+  --text:#F2F7F3;
+  --text-2:#AFC0B4;
+  --muted:#78887E;
+
+  --green:#16A34A;          /* primario */
+  --green-bright:#2EE06A;   /* acentos, hover, logo */
+  --green-deep:#0A5C2B;     /* profundidad, degradados */
+  --green-tint:rgba(22,163,74,.14);
+  --green-tint-2:rgba(22,163,74,.26);
+
+  --gold:#FFC247;           /* SOLO estrellas */
+  --blue:#4C8DFF;           /* SOLO tu ubicación */
+  --danger:#E5484D;         /* SOLO eliminar / censurar */
+  --danger-tint:rgba(229,72,77,.13);
+
+  --r-sm:10px; --r-md:16px; --r-lg:22px; --r-xl:28px;
+  --sans:'Segoe UI Variable Text','Segoe UI',system-ui,-apple-system,Roboto,sans-serif;
+  --mono:ui-monospace,Consolas,'SF Mono',monospace;
+  --shadow:0 18px 50px -12px rgba(0,0,0,.85);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  font-family:var(--sans);
+  background:
+    radial-gradient(900px 600px at 10% -5%, rgba(22,163,74,.17), transparent 62%),
+    radial-gradient(700px 520px at 100% 100%, rgba(10,92,43,.16), transparent 60%),
+    var(--bg);
+  color:var(--text);
+  display:flex; justify-content:center; gap:40px;
+  padding:48px 32px; min-height:100%;
+}
+
+/* ====================== PANEL DE REVISIÓN ====================== */
+.panel{width:336px; flex:0 0 336px; padding-top:6px}
+.panel h1{font-size:22px; font-weight:700; letter-spacing:-.02em; line-height:1.25}
+.panel h1 span{color:var(--green-bright)}
+.panel .sub{color:var(--muted); font-size:13px; margin-top:8px; line-height:1.55}
+.panel .block{margin-top:30px}
+.panel .label{
+  font-size:10.5px; font-weight:700; letter-spacing:.14em; text-transform:uppercase;
+  color:var(--muted); margin-bottom:12px;
+}
+.nav-list{display:flex; flex-direction:column; gap:3px}
+.nav-list button{
+  display:flex; align-items:center; gap:11px; width:100%; text-align:left;
+  background:none; border:0; color:var(--text-2); font:inherit; font-size:13.5px;
+  padding:9px 12px; border-radius:var(--r-sm); cursor:pointer; transition:.14s;
+}
+.nav-list button:hover{background:var(--surface); color:var(--text)}
+.nav-list button[aria-current="true"]{
+  background:var(--green-tint); color:#fff; box-shadow:inset 2px 0 0 var(--green-bright);
+}
+.nav-list .n{
+  font-variant-numeric:tabular-nums; font-size:11px; color:var(--muted);
+  width:17px; flex:0 0 17px;
+}
+.nav-list button[aria-current="true"] .n{color:var(--green-bright)}
+.nav-list .sep-lbl{
+  font-size:9.5px; font-weight:700; letter-spacing:.14em; text-transform:uppercase;
+  color:#4E5C54; padding:13px 12px 6px;
+}
+
+.note{
+  background:var(--surface); border:1px solid var(--line-soft);
+  border-radius:var(--r-md); padding:15px 16px; font-size:12.5px;
+  color:var(--text-2); line-height:1.62;
+}
+.note + .note{margin-top:10px}
+.note b{color:var(--text); font-weight:600}
+.note code{
+  font-family:var(--mono); font-size:11.5px;
+  background:var(--surface-3); padding:1.5px 5px; border-radius:5px; color:#9FE8B8;
+}
+.note ul{margin:8px 0 0 16px; display:flex; flex-direction:column; gap:5px}
+.pill{
+  display:inline-block; font-size:10px; font-weight:700; letter-spacing:.08em;
+  text-transform:uppercase; padding:3.5px 8px; border-radius:99px;
+  background:var(--green-tint-2); color:#8FE8AE; margin-bottom:9px;
+}
+.pill.grey{background:var(--surface-3); color:var(--muted)}
+.pill.red{background:var(--danger-tint); color:#F5A3A5}
+
+/* tabla de cobertura de requisitos */
+.rf{display:flex; flex-direction:column; gap:1px}
+.rf button{
+  display:flex; align-items:flex-start; gap:9px; width:100%; text-align:left;
+  background:none; border:0; color:var(--text-2); font:inherit; font-size:12px;
+  padding:7px 10px; border-radius:8px; cursor:pointer; transition:.14s; line-height:1.4;
+}
+.rf button:hover{background:var(--surface); color:var(--text)}
+.rf .k{
+  font-family:var(--mono); font-size:10.5px; font-weight:700; color:var(--green-bright);
+  flex:0 0 38px; padding-top:1px;
+}
+.rf button:hover .k{color:#B6F5CC}
+.rf .adm{color:var(--danger); font-size:9.5px; font-weight:700; margin-left:4px}
+.rf button.off{opacity:.55; cursor:default}
+.rf button.off:hover{background:none; color:var(--text-2)}
+.rf button.off .k{color:var(--muted)}
+.rf .non{
+  color:#F5A3A5; background:var(--danger-tint); font-size:9px; font-weight:700;
+  margin-left:5px; padding:1.5px 5px; border-radius:99px; letter-spacing:.04em;
+}
+
+/* ====================== MARCO DEL MÓVIL ====================== */
+.device-wrap{display:flex; flex-direction:column; align-items:center; gap:16px; position:sticky; top:48px}
+.device{
+  width:393px; height:852px; flex:0 0 auto; position:relative;
+  background:#000; border-radius:46px; padding:9px;
+  box-shadow:var(--shadow), 0 0 0 1.5px #32403A, 0 0 0 7px #0C100E;
+}
+.screen{
+  position:relative; width:100%; height:100%; overflow:hidden;
+  border-radius:38px; background:var(--bg); display:flex; flex-direction:column;
+  --top:30px;                 /* alto de la barra de estado */
+}
+.screen.adm{--top:52px}       /* con la franja de rol, el contenido baja */
+.device-caption{font-size:12px; color:var(--muted); text-align:center; max-width:393px; line-height:1.5}
+.device-caption b{color:var(--text-2); font-weight:600}
+
+/* barra de estado */
+.statusbar{
+  height:30px; flex:0 0 30px; display:flex; align-items:center;
+  justify-content:space-between; padding:0 22px; font-size:12px; font-weight:600;
+  color:var(--text); z-index:30; position:relative;
+}
+.statusbar .icons{display:flex; align-items:center; gap:5px}
+
+/* franja de rol: solo de la maqueta */
+.rolebar{
+  display:none; align-items:center; gap:7px; padding:5px 18px;
+  background:var(--danger-tint); border-bottom:1px solid rgba(229,72,77,.25);
+  font-size:10.5px; font-weight:700; letter-spacing:.07em; text-transform:uppercase;
+  color:#F5A3A5; z-index:29; flex:0 0 auto;
+}
+.rolebar.on{display:flex}
+.rolebar .dot{width:6px; height:6px; border-radius:99px; background:var(--danger); flex:0 0 6px}
+
+/* páginas */
+.page{display:none; position:absolute; inset:0; padding-top:var(--top)}
+.page.on{display:block}
+.view{
+  height:100%; overflow-y:auto; overflow-x:hidden; padding-bottom:104px;
+  scrollbar-width:none;
+}
+.view::-webkit-scrollbar{display:none}
+.page.auth .view{padding-bottom:26px}
+.pad{padding:0 18px}
+
+/* barra superior de pantalla */
+.appbar{
+  display:flex; align-items:center; gap:12px; padding:10px 18px 12px;
+  position:sticky; top:0; background:linear-gradient(180deg,var(--bg) 70%,transparent);
+  z-index:12;
+}
+.appbar h2{font-size:17.5px; font-weight:680; letter-spacing:-.02em; flex:1; min-width:0}
+.appbar h2 small{display:block; font-size:11.5px; font-weight:500; color:var(--muted); margin-top:2px}
+.iconbtn{
+  width:34px; height:34px; flex:0 0 34px; border-radius:99px; border:1px solid var(--line-soft);
+  background:var(--surface); color:var(--text-2); display:grid; place-items:center;
+  cursor:pointer; transition:.14s;
+}
+.iconbtn:hover{background:var(--surface-2); color:var(--text)}
+.iconbtn.danger{color:#F5A3A5; border-color:rgba(229,72,77,.3); background:var(--danger-tint)}
+.iconbtn.ghost{border-color:transparent; background:transparent}
+
+/* cabeceras de sección */
+.sect{display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin:22px 0 11px}
+.sect h3{font-size:15px; font-weight:680; letter-spacing:-.015em}
+.sect a{font-size:12px; color:var(--green-bright); text-decoration:none; cursor:pointer; font-weight:600}
+
+/* buscador */
+.searchbar{
+  display:flex; align-items:center; gap:10px; background:var(--surface);
+  border:1px solid var(--line-soft); border-radius:99px; padding:11px 15px;
+  color:var(--muted);
+}
+.searchbar input{
+  flex:1; min-width:0; background:none; border:0; outline:none; color:var(--text);
+  font:inherit; font-size:13.5px;
+}
+.searchbar input::placeholder{color:var(--muted)}
+
+/* chips */
+.chips{display:flex; gap:8px; overflow-x:auto; padding:0 18px 2px; scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{
+  flex:0 0 auto; padding:7.5px 14px; border-radius:99px; border:1px solid var(--line);
+  background:var(--surface); color:var(--text-2); font-size:12.5px; font-weight:560;
+  cursor:pointer; transition:.14s; white-space:nowrap;
+}
+.chip:hover{border-color:var(--green); color:var(--text)}
+.chip.on{background:var(--green); border-color:var(--green); color:#fff}
+.chip .x{margin-left:6px; opacity:.8; font-weight:700}
+
+/* botones */
+.btn{
+  width:100%; padding:14px 18px; border:0; border-radius:14px; cursor:pointer;
+  font:inherit; font-size:14.5px; font-weight:650; color:#fff;
+  background:linear-gradient(135deg,var(--green-bright),var(--green) 55%,var(--green-deep));
+  box-shadow:0 10px 26px -10px rgba(22,163,74,.75); transition:.14s;
+  display:flex; align-items:center; justify-content:center; gap:9px;
+}
+.btn:hover{filter:brightness(1.07)}
+.btn:disabled{
+  background:var(--surface-2); color:var(--muted); box-shadow:none; cursor:not-allowed;
+}
+.btn.sec{background:var(--surface-2); color:var(--text); box-shadow:none; border:1px solid var(--line)}
+.btn.out{background:none; color:var(--text); border:1px solid var(--line); box-shadow:none}
+.btn.out:hover{border-color:var(--green); color:var(--green-bright); filter:none}
+.btn.danger{background:var(--danger-tint); color:#F5A3A5; border:1px solid rgba(229,72,77,.32); box-shadow:none}
+.btn.danger:hover{background:rgba(229,72,77,.2); filter:none}
+.btn.sm{padding:10px 14px; font-size:13px; border-radius:12px}
+.btnrow{display:flex; gap:10px}
+
+/* tarjetas */
+.card{
+  background:var(--surface); border:1px solid var(--line-soft);
+  border-radius:var(--r-md); padding:15px 16px;
+}
+
+/* aviso dentro de la app */
+.note-in{
+  display:flex; gap:9px; align-items:flex-start; margin:0 18px;
+  border:1px dashed var(--line); border-radius:14px; padding:12px 14px;
+  font-size:11.8px; color:var(--text-2); line-height:1.55; background:rgba(22,163,74,.045);
+}
+.note-in svg{flex:0 0 14px; margin-top:2px; color:var(--green-bright)}
+.note-in b{color:var(--text); font-weight:620}
+.note-in code{font-family:var(--mono); font-size:10.5px; color:#9FE8B8}
+
+/* marcador de posición de foto */
+.ph{position:relative; overflow:hidden; background:#121A16}
+.ph::after{
+  content:attr(data-lbl); position:absolute; bottom:5px; right:7px;
+  font-size:8.5px; letter-spacing:.05em; text-transform:uppercase; font-weight:700;
+  color:rgba(255,255,255,.42); text-shadow:0 1px 3px rgba(0,0,0,.6);
+}
+.ph.g1{background:linear-gradient(145deg,#183D26,#0C1F14 70%)}
+.ph.g2{background:linear-gradient(145deg,#1E3A2F,#0E1D18 70%)}
+.ph.g3{background:linear-gradient(145deg,#2A3A1E,#151D0E 70%)}
+.ph.g4{background:linear-gradient(145deg,#153528,#0A1C15 70%)}
+.ph.g5{background:linear-gradient(145deg,#24402C,#101F15 70%)}
+.ph.g6{background:linear-gradient(145deg,#1A3340,#0C1A20 70%)}
+.ph.g7{background:linear-gradient(145deg,#33381C,#1A1D0D 70%)}
+.ph.g8{background:linear-gradient(145deg,#1F2E3C,#0E161D 70%)}
+
+/* estrellas */
+.stars{display:inline-flex; align-items:center; gap:1.5px; line-height:1}
+.stars svg{display:block}
+
+/* tarjeta horizontal de escondite */
+.hcar{display:flex; gap:12px; overflow-x:auto; padding:0 18px 4px; scrollbar-width:none}
+.hcar::-webkit-scrollbar{display:none}
+.ccard{
+  flex:0 0 172px; width:172px; background:var(--surface); border:1px solid var(--line-soft);
+  border-radius:var(--r-md); overflow:hidden; cursor:pointer; transition:.14s; text-align:left;
+  font:inherit; color:inherit; padding:0;
+}
+.ccard:hover{border-color:var(--green); transform:translateY(-2px)}
+.ccard .ph{height:98px}
+.ccard .body{padding:11px 12px 13px}
+.ccard .t{font-size:13px; font-weight:650; line-height:1.3; letter-spacing:-.01em;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; min-height:34px}
+.ccard .m{display:flex; align-items:center; gap:5px; margin-top:7px; font-size:11px; color:var(--text-2)}
+.ccard .m b{font-weight:680; color:var(--text)}
+.ccard .d{font-size:10.5px; color:var(--muted); margin-top:5px}
+
+/* fila de lista de escondite */
+.crow{
+  display:flex; align-items:center; gap:12px; width:100%; text-align:left;
+  background:none; border:0; font:inherit; color:inherit; padding:11px 4px;
+  cursor:pointer; border-bottom:1px solid var(--line-soft); transition:.14s;
+}
+.crow:hover{background:var(--surface); border-radius:12px; border-bottom-color:transparent}
+.crow .rk{
+  font-variant-numeric:tabular-nums; font-size:14px; font-weight:720; color:var(--muted);
+  width:20px; flex:0 0 20px; text-align:center;
+}
+.crow .ph{width:66px; height:66px; flex:0 0 66px; border-radius:13px}
+.crow .mid{flex:1; min-width:0}
+.crow .t{font-size:13.5px; font-weight:640; letter-spacing:-.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.crow .r{display:flex; align-items:center; gap:6px; margin-top:5px; font-size:11px; color:var(--text-2)}
+.crow .s{font-size:11px; color:var(--muted); margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.crow .chev{color:var(--muted); flex:0 0 16px}
+.crow .dist{
+  font-size:11px; font-weight:680; color:var(--green-bright); flex:0 0 auto;
+  font-variant-numeric:tabular-nums;
+}
+
+/* insignias */
+.badge{
+  display:inline-flex; align-items:center; gap:5px; padding:4px 9px; border-radius:99px;
+  font-size:10.5px; font-weight:680; background:var(--surface-3); color:var(--text-2);
+}
+.badge.gr{background:var(--green-tint-2); color:#8FE8AE}
+.badge.rd{background:var(--danger-tint); color:#F5A3A5}
+.badge.gd{background:rgba(255,194,71,.16); color:#FFD689}
+.badge.dk{background:rgba(8,13,11,.62); color:#fff; backdrop-filter:blur(8px)}
+
+/* campos */
+.field{margin-top:15px}
+.field > label{display:block; font-size:12px; font-weight:600; color:var(--text-2); margin-bottom:7px}
+.field .box{
+  display:flex; align-items:center; gap:10px; background:var(--surface);
+  border:1px solid var(--line-soft); border-radius:14px; padding:12px 14px; transition:.14s;
+}
+.field .box:focus-within{border-color:var(--green); box-shadow:0 0 0 3.5px var(--green-tint)}
+.field input,.field textarea,.field select{
+  flex:1; min-width:0; background:none; border:0; outline:none; color:var(--text);
+  font:inherit; font-size:13.5px; resize:none;
+}
+.field input::placeholder,.field textarea::placeholder{color:var(--muted)}
+.field .hint{font-size:11px; color:var(--muted); margin-top:6px; line-height:1.5}
+.field .err{font-size:11.5px; color:#F5A3A5; margin-top:6px}
+.field.bad .box{border-color:rgba(229,72,77,.5)}
+.counter{font-size:11px; color:var(--muted); text-align:right; margin-top:6px; font-variant-numeric:tabular-nums}
+
+/* casilla */
+.chk{display:flex; gap:11px; align-items:flex-start; cursor:pointer; margin-top:18px; font-size:12.5px; color:var(--text-2); line-height:1.5}
+.chk .bx{
+  width:19px; height:19px; flex:0 0 19px; border-radius:6px; border:1.5px solid var(--line);
+  background:var(--surface); display:grid; place-items:center; margin-top:1px; transition:.14s; color:transparent;
+}
+.chk.on .bx{background:var(--green); border-color:var(--green); color:#fff}
+
+/* filas de opción con radio */
+.opts{background:var(--surface); border:1px solid var(--line-soft); border-radius:var(--r-md); overflow:hidden}
+.optrow{
+  display:flex; align-items:center; gap:12px; width:100%; text-align:left; background:none;
+  border:0; font:inherit; color:inherit; padding:14px 16px; cursor:pointer; transition:.14s;
+}
+.optrow + .optrow{border-top:1px solid var(--line-soft)}
+.optrow:hover{background:var(--surface-2)}
+.optrow .mid{flex:1; min-width:0}
+.optrow .t{font-size:13.5px; font-weight:600}
+.optrow .s{font-size:11.5px; color:var(--muted); margin-top:3px; line-height:1.45}
+.optrow .ra{
+  width:21px; height:21px; flex:0 0 21px; border-radius:99px; border:1.5px solid var(--line);
+  display:grid; place-items:center; transition:.14s;
+}
+.optrow.on .ra{border-color:var(--green)}
+.optrow.on .ra::after{content:''; width:10px; height:10px; border-radius:99px; background:var(--green)}
+
+/* lista de acciones (hoja inferior) */
+.actrow{
+  display:flex; align-items:center; gap:13px; width:100%; text-align:left; background:none;
+  border:0; font:inherit; color:var(--text); padding:13px 4px; cursor:pointer; font-size:14px;
+  border-radius:11px; transition:.14s;
+}
+.actrow:hover{background:var(--surface-2)}
+.actrow svg{flex:0 0 18px; color:var(--text-2)}
+.actrow.danger{color:#F5A3A5}
+.actrow.danger svg{color:#F5A3A5}
+.actrow .mid{flex:1; min-width:0}
+.actrow .s{display:block; font-size:11.5px; color:var(--muted); margin-top:2px; line-height:1.45}
+.actrow:disabled{opacity:.42; cursor:not-allowed}
+.actrow:disabled:hover{background:none}
+
+/* tarjeta de registro / valoración */
+.logc{background:var(--surface); border:1px solid var(--line-soft); border-radius:var(--r-md); padding:14px 15px}
+.logc + .logc{margin-top:10px}
+.logc .hd{display:flex; align-items:center; gap:10px}
+.av{
+  width:36px; height:36px; flex:0 0 36px; border-radius:99px; display:grid; place-items:center;
+  font-size:12.5px; font-weight:720; color:#fff; letter-spacing:.02em;
+  background:linear-gradient(135deg,var(--green),var(--green-deep));
+}
+.av.lg{width:62px; height:62px; flex:0 0 62px; font-size:21px}
+.logc .who{flex:1; min-width:0}
+.logc .who .n{font-size:13px; font-weight:640}
+.logc .who .w{font-size:11px; color:var(--muted); margin-top:2px}
+.logc .tx{font-size:13px; color:var(--text-2); line-height:1.6; margin-top:11px}
+.logc .cens{
+  font-size:12px; color:var(--muted); font-style:italic; margin-top:11px;
+  border-left:2px solid var(--danger); padding-left:10px; line-height:1.55;
+}
+.logc .acts{display:flex; gap:8px; margin-top:12px; flex-wrap:wrap}
+.tinybtn{
+  background:var(--surface-2); border:1px solid var(--line-soft); color:var(--text-2);
+  font:inherit; font-size:11.5px; font-weight:600; padding:6px 11px; border-radius:99px; cursor:pointer; transition:.14s;
+}
+.tinybtn:hover{color:var(--text); border-color:var(--green)}
+.tinybtn.danger{color:#F5A3A5; border-color:rgba(229,72,77,.28); background:var(--danger-tint)}
+
+/* desglose de estrellas */
+.brk{display:flex; gap:16px; align-items:center}
+.brk .big{text-align:center; flex:0 0 86px}
+.brk .big .n{font-size:38px; font-weight:730; letter-spacing:-.03em; line-height:1}
+.brk .big .c{font-size:11px; color:var(--muted); margin-top:6px}
+.brk .bars{flex:1; min-width:0; display:flex; flex-direction:column; gap:5px}
+.brk .bar{display:flex; align-items:center; gap:8px; font-size:10.5px; color:var(--muted)}
+.brk .bar .k{width:8px; flex:0 0 8px; text-align:right; font-variant-numeric:tabular-nums}
+.brk .bar .tr{flex:1; height:6px; border-radius:99px; background:var(--surface-3); overflow:hidden}
+.brk .bar .fl{height:100%; border-radius:99px; background:linear-gradient(90deg,var(--green-deep),var(--green-bright))}
+.brk .bar .p{width:44px; flex:0 0 44px; text-align:right; font-variant-numeric:tabular-nums}
+
+/* estadísticas */
+.stats{display:flex; gap:9px}
+.statb{flex:1; background:var(--surface); border:1px solid var(--line-soft); border-radius:14px; padding:13px 11px; text-align:center}
+.statb .n{font-size:19px; font-weight:720; letter-spacing:-.02em}
+.statb .l{font-size:10.5px; color:var(--muted); margin-top:4px; line-height:1.3}
+
+/* progreso */
+.prog{height:8px; border-radius:99px; background:rgba(255,255,255,.1); overflow:hidden}
+.prog .fl{height:100%; border-radius:99px; background:linear-gradient(90deg,var(--green-bright),#8FE8AE)}
+
+/* estado vacío */
+.empty{text-align:center; padding:46px 26px}
+.empty .ic{
+  width:64px; height:64px; margin:0 auto 16px; border-radius:99px; background:var(--green-tint);
+  display:grid; place-items:center; color:var(--green-bright);
+}
+.empty h4{font-size:15px; font-weight:660; letter-spacing:-.015em}
+.empty p{font-size:12.5px; color:var(--muted); margin-top:8px; line-height:1.6}
+
+/* mapa */
+.mapcanvas{position:absolute; inset:0; background:#0A1210; overflow:hidden}
+.mapcanvas .blk{position:absolute; background:#121C18; border-radius:3px}
+.mapcanvas .st{position:absolute; background:#0E1714}
+.mapcanvas .pk{position:absolute; background:#14301F; border-radius:10px}
+.mapcanvas .wtr{position:absolute; background:#102230; border-radius:6px}
+.pin{position:absolute; transform:translate(-50%,-100%); cursor:pointer; z-index:4; background:none; border:0; padding:0}
+.pin .lbl{
+  position:absolute; bottom:32px; left:50%; transform:translateX(-50%);
+  background:#fff; color:#0A1A10; font-size:10.5px; font-weight:750; padding:3px 7px;
+  border-radius:99px; white-space:nowrap; box-shadow:0 3px 10px rgba(0,0,0,.5);
+}
+.pin .lbl::after{
+  content:''; position:absolute; top:100%; left:50%; transform:translateX(-50%);
+  border:4px solid transparent; border-top-color:#fff;
+}
+.pin svg{display:block; filter:drop-shadow(0 4px 8px rgba(0,0,0,.6))}
+.pin.found svg{opacity:.5}
+.medot{position:absolute; transform:translate(-50%,-50%); z-index:3}
+.medot .c{width:14px; height:14px; border-radius:99px; background:var(--blue); border:2.5px solid #fff; box-shadow:0 2px 8px rgba(0,0,0,.6); position:relative; z-index:2}
+.medot .halo{position:absolute; inset:-15px; border-radius:99px; background:rgba(76,141,255,.2)}
+.maptools{position:absolute; top:14px; right:18px; display:flex; flex-direction:column; gap:9px; z-index:6}
+.maptools .iconbtn{background:rgba(10,18,15,.82); backdrop-filter:blur(8px); border-color:rgba(255,255,255,.14); color:#fff}
+.radius{position:absolute; border-radius:99px; border:1.5px dashed rgba(22,163,74,.5); background:rgba(22,163,74,.07); transform:translate(-50%,-50%); z-index:2}
+.msheet{
+  position:absolute; left:0; right:0; bottom:74px; z-index:7;
+  background:rgba(10,15,13,.93); backdrop-filter:blur(16px);
+  border-top:1px solid var(--line); border-radius:22px 22px 0 0; padding:9px 0 14px;
+}
+.msheet .grab{width:38px; height:4px; border-radius:99px; background:var(--line); margin:0 auto 11px}
+.msheet .ttl{font-size:13px; font-weight:650; padding:0 18px 11px}
+.msheet .ttl small{color:var(--muted); font-weight:500}
+
+/* hoja inferior */
+.sheetbg{position:absolute; inset:0; background:rgba(0,0,0,.6); opacity:0; pointer-events:none; transition:.2s; z-index:40}
+.sheetbg.on{opacity:1; pointer-events:auto}
+.sheet{
+  position:absolute; left:0; right:0; bottom:0; z-index:41;
+  background:var(--surface); border-top:1px solid var(--line); border-radius:24px 24px 0 0;
+  padding:10px 18px 24px; transform:translateY(103%); transition:transform .24s cubic-bezier(.22,.8,.25,1);
+  max-height:78%; overflow-y:auto; scrollbar-width:none;
+}
+.sheet::-webkit-scrollbar{display:none}
+.sheet.on{transform:translateY(0)}
+.sheet .grab{width:38px; height:4px; border-radius:99px; background:var(--line); margin:0 auto 15px}
+.sheet h4{font-size:15.5px; font-weight:680; letter-spacing:-.015em; margin-bottom:4px}
+.sheet .sh-sub{font-size:12px; color:var(--muted); line-height:1.55; margin-bottom:4px}
+.sheet .grp{margin-top:18px}
+.sheet .grp > .gl{font-size:10.5px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin-bottom:10px}
+.sheet .chips{padding:0; flex-wrap:wrap; overflow:visible}
+
+/* barra inferior */
+.bottomnav{
+  position:absolute; left:0; right:0; bottom:0; height:74px; z-index:20;
+  background:rgba(8,13,11,.93); backdrop-filter:blur(18px); border-top:1px solid var(--line-soft);
+  display:flex; align-items:center; padding:0 6px 8px;
+}
+.bottomnav button{
+  flex:1; background:none; border:0; color:var(--muted); font:inherit; cursor:pointer;
+  display:flex; flex-direction:column; align-items:center; gap:3px; padding-top:9px;
+  font-size:10px; font-weight:600; transition:.14s;
+}
+.bottomnav .ind{
+  width:48px; height:26px; border-radius:99px; display:grid; place-items:center; transition:.14s;
+}
+.bottomnav button[aria-current="true"]{color:#fff}
+.bottomnav button[aria-current="true"] .ind{background:var(--green-tint-2); color:var(--green-bright)}
+
+/* FAB */
+.fab{
+  position:absolute; right:18px; bottom:90px; width:58px; height:58px; z-index:21;
+  border-radius:19px; border:0; cursor:pointer; color:#fff; display:grid; place-items:center;
+  background:linear-gradient(140deg,var(--green-bright),var(--green-deep));
+  box-shadow:0 14px 34px -10px rgba(22,163,74,.85);
+  transition:.16s;
+}
+.fab:hover{transform:scale(1.05)}
+
+/* toast */
+.toast{
+  position:absolute; left:18px; right:18px; bottom:96px; z-index:60;
+  background:var(--surface-3); border:1px solid var(--line); border-radius:14px;
+  padding:13px 15px; display:flex; align-items:center; gap:10px; font-size:13px;
+  color:var(--text); box-shadow:0 14px 34px -12px rgba(0,0,0,.9);
+  opacity:0; transform:translateY(12px); pointer-events:none; transition:.22s;
+}
+.toast.on{opacity:1; transform:translateY(0)}
+.toast svg{flex:0 0 18px; color:var(--green-bright)}
+
+/* cabecera de ficha a sangre */
+.hero{position:relative; height:252px}
+.hero .ph{position:absolute; inset:0}
+.hero .shade{position:absolute; inset:0; background:linear-gradient(180deg,rgba(6,9,10,.55) 0%,transparent 30%,rgba(6,9,10,.6) 64%,var(--bg) 100%)}
+.hero .top{position:absolute; top:12px; left:18px; right:18px; display:flex; gap:9px; z-index:3}
+.hero .top .sp{flex:1}
+.hero .top .iconbtn{background:rgba(8,13,11,.6); backdrop-filter:blur(8px); border-color:rgba(255,255,255,.16); color:#fff}
+.hero .info{position:absolute; left:18px; right:18px; bottom:14px; z-index:3}
+.hero .bdgs{display:flex; gap:7px; flex-wrap:wrap; margin-bottom:10px}
+.hero h1{font-size:23px; font-weight:720; letter-spacing:-.025em; line-height:1.2}
+.hero .sub{font-size:12.5px; color:var(--text-2); margin-top:6px}
+
+/* mini mapa de la ficha */
+.minimap{height:142px; border-radius:var(--r-md); overflow:hidden; position:relative; border:1px solid var(--line-soft); cursor:pointer}
+
+/* fila pulsable */
+.linkrow{
+  display:flex; align-items:center; gap:12px; width:100%; text-align:left; background:var(--surface);
+  border:1px solid var(--line-soft); border-radius:14px; padding:13px 15px; cursor:pointer;
+  font:inherit; color:inherit; transition:.14s;
+}
+.linkrow:hover{border-color:var(--green)}
+.linkrow .mid{flex:1; min-width:0}
+.linkrow .t{font-size:13.5px; font-weight:620}
+.linkrow .s{font-size:11.5px; color:var(--muted); margin-top:3px; word-break:break-word; line-height:1.45}
+.linkrow svg{flex:0 0 16px; color:var(--muted)}
+
+/* datos clave en cuadrícula */
+.kv{display:grid; grid-template-columns:1fr 1fr; gap:9px}
+.kv .i{background:var(--surface); border:1px solid var(--line-soft); border-radius:13px; padding:11px 13px}
+.kv .i .l{font-size:10.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; font-weight:700}
+.kv .i .v{font-size:13.5px; font-weight:640; margin-top:5px}
+
+/* estrellas grandes seleccionables */
+.bigstars{display:flex; justify-content:center; gap:7px; margin:14px 0 9px}
+.bigstars button{background:none; border:0; cursor:pointer; padding:2px; color:var(--surface-3); transition:.12s}
+.bigstars button:hover{transform:scale(1.12)}
+.bigstars button.on{color:var(--gold)}
+
+/* podio */
+.podium{display:flex; align-items:flex-end; gap:9px; margin-top:8px}
+.pod{flex:1; text-align:center}
+.pod .ph{height:78px; border-radius:14px; position:relative}
+.pod.first .ph{height:100px; border:1.5px solid var(--green)}
+.pod .med{
+  position:absolute; top:-9px; left:50%; transform:translateX(-50%);
+  width:24px; height:24px; border-radius:99px; display:grid; place-items:center;
+  font-size:11px; font-weight:760; color:#0A1A10; background:#C8CDD4; border:2px solid var(--bg);
+}
+.pod.first .med{background:var(--gold); width:27px; height:27px; font-size:12px}
+.pod.third .med{background:#C68A52}
+.pod .n{font-size:11.5px; font-weight:640; margin-top:9px; line-height:1.3;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
+.pod .v{font-size:11px; color:var(--green-bright); font-weight:700; margin-top:4px}
+
+/* ranking de puntuaciones */
+.rrow{
+  display:flex; align-items:center; gap:12px; padding:11px 4px;
+  border-bottom:1px solid var(--line-soft);
+}
+.rrow .rk{font-variant-numeric:tabular-nums; font-size:14px; font-weight:730; color:var(--muted); width:22px; flex:0 0 22px; text-align:center}
+.rrow.top1 .rk{color:var(--gold)}
+.rrow .mid{flex:1; min-width:0}
+.rrow .n{font-size:13.5px; font-weight:620; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.rrow .w{font-size:11px; color:var(--muted); margin-top:3px}
+.rrow .pts{font-size:14.5px; font-weight:730; color:var(--green-bright); font-variant-numeric:tabular-nums}
+.rrow.me{background:var(--green-tint); border-radius:12px; border-bottom-color:transparent; padding-left:8px; padding-right:10px}
+
+/* segmentos */
+.segs{display:flex; background:var(--surface); border:1px solid var(--line-soft); border-radius:12px; padding:3px; gap:3px}
+.segs button{
+  flex:1; background:none; border:0; font:inherit; font-size:12.5px; font-weight:620;
+  color:var(--text-2); padding:8px 6px; border-radius:9px; cursor:pointer; transition:.14s;
+}
+.segs button:hover{color:var(--text)}
+.segs button.on{background:var(--green); color:#fff}
+
+/* recuadro de añadir foto */
+.addph{
+  height:92px; border:1.5px dashed var(--line); border-radius:14px; display:grid; place-items:center;
+  color:var(--muted); font-size:11.5px; font-weight:600; cursor:pointer; background:none;
+  font-family:inherit; width:100%; transition:.14s;
+}
+.addph:hover{border-color:var(--green); color:var(--green-bright)}
+.addph .in{display:flex; flex-direction:column; align-items:center; gap:6px}
+.phgrid{display:grid; grid-template-columns:repeat(3,1fr); gap:9px; margin-top:11px}
+.phgrid .ph{height:76px; border-radius:12px}
+
+/* logo */
+.logo{text-align:center; font-size:34px; font-weight:760; letter-spacing:-.035em}
+.logo span{color:var(--green-bright)}
+.tagline{text-align:center; font-size:13px; color:var(--text-2); margin-top:10px; line-height:1.55}
+.sep{display:flex; align-items:center; gap:13px; margin:18px 0; color:var(--muted); font-size:12px}
+.sep::before,.sep::after{content:''; flex:1; height:1px; background:var(--line-soft)}
+.legal{font-size:11px; color:var(--muted); text-align:center; line-height:1.55; margin-top:18px}
+.lnk{color:var(--green-bright); cursor:pointer; font-weight:620; text-decoration:none}
+.right{text-align:right; margin-top:10px}
+
+/* separador fino */
+.hr{height:1px; background:var(--line-soft); margin:18px 0}
+</style>
+</head>
+<body>
+
+<!-- ============ PANEL DE REVISIÓN (no forma parte de la app) ============ -->
+<aside class="panel">
+  <h1>Rastr<span>e</span><br>Prototipo de app Android</h1>
+  <p class="sub">Geocaching. Alguien esconde un recipiente con una libreta dentro y publica sus coordenadas y una pista; los demás van, lo buscan a mano, <b style="color:var(--text-2)">firman el papel</b> y registran el hallazgo en la app.</p>
+
+  <div class="block">
+    <div class="label">Pantallas</div>
+    <div class="nav-list" id="screenNav"></div>
+  </div>
+
+  <div class="block">
+    <div class="label">Cobertura de requisitos</div>
+    <div class="note" style="margin-bottom:10px">
+      <span class="pill">29 de 30</span>
+      Pulsa un requisito y te lleva a la pantalla donde se cumple. Los marcados <b style="color:var(--danger)">ADM</b> solo aparecen con el rol de administrador, que se cambia en Configuración.
+    </div>
+    <div class="rf" id="rfList"></div>
+    <div class="note" style="margin-top:10px">
+      <span class="pill red">Decisión tomada</span>
+      El <b>RF26</b> se queda fuera a propósito. Pedía un <b>juego de aprendizaje</b> con puntuaciones, cuenta atrás y audio (un quiz, un drag&amp;drop o un puzle). Aquí no hay juego: las puntuaciones de los rankings son los <b>hallazgos registrados</b> en cada periodo.
+      <ul>
+        <li>Los <b>RF27, RF28 y RF29</b> sí se cumplen: 10 mejores del día, del mes y del año, sin repetir autor y ordenados por puntos y nombre.</li>
+        <li>Si al final hace falta cubrir el RF26, se añade una pantalla de juego aparte con su propio ranking, sin tocar nada de lo que ya hay.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="label">Cómo se calcula la distancia</div>
+    <div class="note">
+      <span class="pill">De verdad, no simulado</span>
+      Tu posición está fijada en <b>Gràcia, Barcelona</b> (<code>41.4036, 2.1565</code>) y cada escondite tiene sus coordenadas reales. La distancia se calcula con la <b>fórmula de Haversine</b> sobre la esfera terrestre, igual que haría la app final con el GPS del móvil.
+      <ul>
+        <li><b>RF14</b> filtra por un rango mínimo y máximo en metros.</li>
+        <li><b>RF17</b> ordena por cercanía y es el <b>orden por defecto</b>.</li>
+      </ul>
+      Cambia los filtros y verás que los números cuadran.
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="label">Cómo se cuentan los rankings</div>
+    <div class="note">
+      <span class="pill">RF27 · RF28 · RF29</span>
+      Los puntos de un usuario en un periodo son los <b>escondites que ha encontrado</b> en ese periodo, contados sobre sus registros.
+      <ul>
+        <li><b>Una sola entrada por autor</b>, como pide el enunciado: se agrupa por usuario, no por registro.</li>
+        <li>Orden por puntos de mayor a menor y, al empatar, <b>por nombre del autor</b>. Con pocos hallazgos los empates son normales, y ahí se ve el criterio funcionando.</li>
+        <li>El del día está contenido en el del mes, y el del mes en el del año, así que las tres listas cuadran entre sí.</li>
+      </ul>
+      Las fechas de los registros de ejemplo no son horas fijas sino <b>posiciones dentro de su periodo</b>, para que las tres listas tengan datos cualquier día en que abras el fichero.
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="label">Filtros con comodines</div>
+    <div class="note">
+      <b>RF06</b> pide poder filtrar categorías con <code>*</code> y <code>?</code>. Está implementado de verdad: el patrón se traduce a una expresión regular.
+      <ul>
+        <li><code>*</code> → cualquier cantidad de caracteres. <code>mult*</code> encuentra «Multi-etapa».</li>
+        <li><code>?</code> → exactamente un carácter. <code>nan?</code> encuentra «Nano».</li>
+        <li>Sin comodines busca por fragmento, sin distinguir mayúsculas ni acentos.</li>
+      </ul>
+      El mismo motor se reutiliza en el filtro de escondites por nombre (<b>RF13</b>).
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="label">Dónde se guardan las imágenes</div>
+    <div class="note">
+      <span class="pill red">Corrección al enunciado</span>
+      El <b>RF10</b> dice «las imágenes se han de almacenar al Firestore». En la práctica no es así: Firestore es una base de datos de documentos con un <b>límite de 1 MiB por documento</b>, y una foto de móvil se lo come.
+    </div>
+    <div class="note">
+      Lo que se hace de verdad:
+      <ul>
+        <li>El binario de la foto va a <b>Firebase Storage</b> (<code>gs://…/items/{id}.jpg</code>).</li>
+        <li>En <b>Firestore</b> solo se guarda la <b>URL de descarga</b> y los metadatos.</li>
+      </ul>
+      Se cumple el espíritu del requisito —las imágenes viven en Firebase, no en el móvil— y además es lo correcto. Vale la pena decirlo en la memoria del proyecto.
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="label">GPS manual o automático</div>
+    <div class="note">
+      Al crear un escondite (<b>RF10</b>) eliges cómo entra la posición:
+      <ul>
+        <li><b>Automática:</b> lee el GPS. Aquí rellena la posición simulada y muestra la precisión en metros.</li>
+        <li><b>Manual:</b> escribes latitud y longitud a mano, con validación de rango (−90..90 y −180..180).</li>
+      </ul>
+      En geocaching importa de verdad: quien esconde el recipiente suele apuntar las coordenadas con el GPS encima del escondite.
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="label">Idioma de la app</div>
+    <div class="note">
+      <span class="pill">3 idiomas</span>
+      Configuración cambia al instante entre <b>català, castellano e english</b>.
+      <ul>
+        <li><b>Sí se traduce:</b> filtros, barra inferior, títulos, botones, avisos, estados vacíos, tiempos relativos («hace 2 días») y el separador decimal de las notas.</li>
+        <li><b>No se traduce:</b> nombres de escondite y de categoría, pistas, textos de los registros y nombres de usuario. Son contenido, no interfaz.</li>
+      </ul>
+      Este panel gris tampoco cambia: es documentación, no la app.
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="label">Avisos</div>
+    <div class="note">
+      <span class="pill grey">Datos de ejemplo</span>
+      Los escondites, usuarios y registros son <b>inventados</b>. Las coordenadas apuntan a zonas públicas genéricas de Barcelona; no hay ningún escondite real detrás.
+    </div>
+    <div class="note">
+      <span class="pill grey">Sin backend</span>
+      Las pantallas de acceso <b>no autentican</b>: los botones navegan y muestran un aviso. Nada se envía a ningún sitio. Todo lo que crees, edites o borres vive en memoria y se pierde al recargar.
+    </div>
+  </div>
+</aside>
+
+<!-- ============ DISPOSITIVO ============ -->
+<div class="device-wrap">
+  <div class="device">
+    <div class="screen">
+
+      <div class="statusbar">
+        <span>21:45</span>
+        <span class="icons">
+          <svg width="15" height="12" viewBox="0 0 15 12" fill="currentColor" aria-hidden="true"><path d="M1 9h2v3H1zM4.5 6.5h2V12h-2zM8 4h2v8H8zM11.5 1h2v11h-2z"/></svg>
+          <svg width="14" height="12" viewBox="0 0 14 12" fill="currentColor" aria-hidden="true"><path d="M7 11.5 0 3.8A10.4 10.4 0 0 1 14 3.8L7 11.5z"/></svg>
+          <svg width="22" height="12" viewBox="0 0 22 12" fill="none" aria-hidden="true"><rect x=".6" y=".6" width="18" height="10.8" rx="2.8" stroke="currentColor" stroke-opacity=".5"/><rect x="2.4" y="2.4" width="12.5" height="7.2" rx="1.6" fill="currentColor"/><path d="M20.4 4.2v3.6c.9-.3 1.4-.9 1.4-1.8s-.5-1.5-1.4-1.8z" fill="currentColor" fill-opacity=".5"/></svg>
+        </span>
+      </div>
+
+      <!-- franja de rol: solo de la maqueta, aparece al ponerse en administrador -->
+      <div class="rolebar" id="rolebar"><span class="dot"></span><span id="rolebarTxt"></span></div>
+
+      <section class="page on" id="p-home"><div class="view" id="homeView"></div></section>
+      <section class="page" id="p-explore"><div class="view" id="exploreView"></div></section>
+      <section class="page" id="p-map"></section>
+      <section class="page" id="p-cache"><div class="view" id="cacheView"></div></section>
+      <section class="page" id="p-logform"><div class="view" id="logFormView"></div></section>
+      <section class="page" id="p-cacheform"><div class="view" id="cacheFormView"></div></section>
+      <section class="page" id="p-cats"><div class="view" id="catsView"></div></section>
+      <section class="page" id="p-cat"><div class="view" id="catView"></div></section>
+      <section class="page" id="p-catform"><div class="view" id="catFormView"></div></section>
+      <section class="page" id="p-ranks"><div class="view" id="ranksView"></div></section>
+      <section class="page" id="p-me"><div class="view" id="meView"></div></section>
+      <section class="page" id="p-profileform"><div class="view" id="profileFormView"></div></section>
+      <section class="page auth" id="p-login"><div class="view" id="loginView"></div></section>
+      <section class="page auth" id="p-signup"><div class="view" id="signupView"></div></section>
+      <section class="page auth" id="p-recover"><div class="view" id="recoverView"></div></section>
+      <section class="page" id="p-config"><div class="view" id="configView"></div></section>
+
+      <!-- hoja inferior reutilizable: acciones, filtros, orden y confirmaciones -->
+      <div class="sheetbg" id="sheetbg" onclick="closeSheet()"></div>
+      <div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+
+      <button class="fab" id="fab" onclick="openCacheForm(null)">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+
+      <div class="toast" id="toast">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+        <span id="toastMsg"></span>
+      </div>
+
+      <nav class="bottomnav" id="bnav"></nav>
+
+    </div>
+  </div>
+  <div class="device-caption"><b>Prototipo navegable</b> · abre un escondite, regístralo, filtra por distancia, mira los rankings o cámbiate a administrador en Configuración</div>
+</div>
+
+<script>
+/* ============================================================
+   IDIOMAS
+   Solo se traduce el texto propio de la interfaz. Los nombres de
+   escondite y de categoría, las pistas, los textos de los
+   registros y los nombres de usuario son contenido: se quedan
+   en el idioma en que se escribieron.
+   ============================================================ */
+const I18N = {
+  es:{
+    'dec':",",
+    'nav.home':"Inicio", 'nav.explore':"Explorar", 'nav.map':"Mapa", 'nav.ranks':"Rankings", 'nav.me':"Perfil",
+    'a11y.back':"Atrás", 'a11y.clear':"Borrar la búsqueda", 'a11y.more':"Más acciones",
+    'a11y.filter':"Filtros", 'a11y.layers':"Capas del mapa", 'a11y.close':"Cerrar",
+    'map.center':"Centrado en tu posición actual",
+
+    'm.cancel':"Cancelar", 'm.delete':"Eliminar", 'm.save':"Guardar", 'm.close':"Cerrar",
+    'm.admin':"Administrador", 'm.user':"Usuario", 'm.you':"Tú", 'm.actions':"Acciones",
+    'm.author':"Autor", 'm.created':"Fecha de creación", 'm.cat':"Categoría",
+    'm.required':"Obligatorio", 'm.optional':"opcional",
+    'rel.now':"ahora mismo", 'rel.min':"hace {n} min", 'rel.h':"hace {n} h",
+    'rel.d':"hace {n} días", 'rel.d1':"ayer", 'rel.mo':"hace {n} meses", 'rel.mo1':"hace un mes", 'rel.y':"hace {n} años", 'rel.y1':"hace un año",
+    'size.nano':"Nano", 'size.micro':"Micro", 'size.small':"Pequeño", 'size.regular':"Normal",
+    'lbl.size':"Tamaño", 'lbl.dif':"Dificultad", 'lbl.terr':"Terreno", 'lbl.rating':"Valoración",
+
+    'home.greet':"Buenas noches,", 'home.searchPh':"Busca un escondite…",
+    'home.near':"Cerca de ti", 'home.newest':"Últimos publicados", 'home.cats':"Tipos de escondite",
+    'home.seeAll':"Ver todo", 'home.seeMap':"Ver mapa",
+    'home.sFound':"Hallazgos", 'home.sHidden':"Escondidos", 'home.sMonth':"Este mes",
+    'home.rankT':"Quién encuentra más", 'home.rankS':"Las 10 mejores marcas del día, del mes y del año.",
+    'home.rankGo':"Ver los rankings",
+
+    'ex.title':"Explorar", 'ex.ph':"Nombre del escondite…", 'ex.n':"{n} escondites",
+    'ex.n1':"1 escondite", 'ex.filters':"Filtros", 'ex.sort':"Orden", 'ex.clear':"Quitar filtros",
+    'ex.active':"Filtros activos", 'ex.emptyT':"Ningún escondite coincide",
+    'ex.emptyB':"Nada encaja con lo que has pedido. Prueba a ampliar el rango de distancia o a quitar algún filtro.",
+    'ex.wild':"Puedes usar <b>*</b> y <b>?</b> como comodines: <code>pont*</code>, <code>el ?orat</code>.",
+
+    'sort.near':"Más cerca primero", 'sort.far':"Más lejos primero",
+    'sort.best':"Mejor valorados", 'sort.worst':"Peor valorados", 'sort.new':"Más recientes",
+    'sort.byDefault':"por defecto",
+
+    'f.title':"Filtrar escondites", 'f.sub':"Se aplican todos a la vez. El orden por defecto es por cercanía.",
+    'f.cat':"Categoría", 'f.catAll':"Todas", 'f.dist':"Distancia desde ti",
+    'f.min':"Mínima", 'f.max':"Máxima", 'f.stars':"Valoración",
+    'f.starsAll':"Cualquiera", 'f.starsN':"{n} o más", 'f.apply':"Aplicar filtros", 'f.reset':"Restablecer",
+    'f.range':"De {a} a {b}",
+
+    'c.found':"Encontrado", 'c.hint':"Pista", 'c.hintShow':"Mostrar la pista",
+    'c.hintHide':"Ocultar la pista", 'c.hintSpoil':"Te la tapamos para que no se te escape sin querer.",
+    'c.where':"Dónde está", 'c.openMaps':"Abrir en Google Maps", 'c.coords':"Coordenadas",
+    'c.distOf':"a {d} de ti", 'c.ratings':"{n} valoraciones", 'c.ratings1':"1 valoración", 'c.ratings0':"Sin valoraciones",
+    'c.logIt':"He encontrado este escondite", 'c.logAgain':"Editar mi registro",
+    'c.logs':"Registros de la comunidad", 'c.noLogsT':"Todavía nadie lo ha encontrado",
+    'c.noLogsB':"Sé el primero en firmar la libreta y registrarlo.",
+    'c.by':"Escondido por", 'c.save':"Guardar", 'c.share':"Compartir",
+    'c.saved':"Guardado en tus favoritos", 'c.linkCopied':"Enlace copiado",
+    'c.edit':"Editar escondite", 'c.editS':"Todo menos el autor y la fecha",
+    'c.del':"Eliminar escondite", 'c.delS':"Se borra también su historial de registros",
+    'c.delQ':"¿Eliminar «{t}»?", 'c.delB':"Se eliminará el escondite y sus {n} registros. No se puede deshacer.",
+    'c.deleted':"Escondite eliminado", 'c.onlyOwner':"Solo su autor y el administrador pueden hacerlo",
+
+    'lf.title':"Tu registro", 'lf.q':"¿Qué tal el escondite?", 'lf.tapStar':"Pulsa una estrella",
+    'lf.s1':"Muy malo", 'lf.s2':"Malo", 'lf.s3':"Normal", 'lf.s4':"Bueno", 'lf.s5':"Excelente",
+    'lf.comment':"Tu comentario", 'lf.commentPh':"¿Costó encontrarlo? ¿Cómo estaba la libreta? ¿Vale la pena el paseo?",
+    'lf.signed':"He firmado la libreta", 'lf.signedS':"La firma en papel es la prueba de verdad. Esto solo lo deja por escrito aquí.",
+    'lf.photos':"Fotos", 'lf.add':"Añadir",
+    'lf.publish':"Publicar registro", 'lf.update':"Guardar cambios",
+    'lf.done':"Hallazgo registrado", 'lf.updated':"Registro actualizado",
+    'lf.legal':"Se publicará con tu nombre y la fecha de hoy. Puedes editarlo cuando quieras.",
+    'lf.change':"Cambiar de escondite",
+
+    'cf.new':"Nuevo escondite", 'cf.edit':"Editar escondite",
+    'cf.photo':"Foto", 'cf.photoS':"Una foto de la zona, nunca del escondite abierto.",
+    'cf.title':"Título", 'cf.titlePh':"El forat del pont vell",
+    'cf.desc':"Descripción corta", 'cf.descPh':"Qué se ve desde allí, cómo llegar, qué llevar…",
+    'cf.hint':"Pista", 'cf.hintPh':"Mira donde el musgo no crece.",
+    'cf.cat':"Categoría", 'cf.catPh':"Elige una categoría",
+    'cf.gps':"Posición GPS", 'cf.gpsAuto':"Automática",
+    'cf.gpsAutoS':"La lee del GPS del móvil, ahora mismo",
+    'cf.gpsManual':"Manual", 'cf.gpsManualS':"Escribes latitud y longitud a mano",
+    'cf.lat':"Latitud", 'cf.lng':"Longitud", 'cf.read':"Leer el GPS ahora",
+    'cf.acc':"Leído del GPS · precisión ±{n} m", 'cf.reading':"Leyendo el GPS…",
+    'cf.locked':"El autor y la fecha de creación no se pueden cambiar.",
+    'cf.create':"Publicar escondite", 'cf.save':"Guardar cambios",
+    'cf.createdOk':"Escondite publicado", 'cf.savedOk':"Cambios guardados",
+    'cf.badLat':"La latitud va de −90 a 90.", 'cf.badLng':"La longitud va de −180 a 180.",
+    'cf.store':"La foto se sube a <b>Firebase Storage</b> y en Firestore solo se guarda su URL.",
+
+    'cat.title':"Categorías", 'cat.ph':"Nombre de la categoría…",
+    'cat.wild':"Admite comodines: <code>*</code> para varios caracteres y <code>?</code> para uno. Los resultados salen ordenados por nombre.",
+    'cat.n':"{n} categorías", 'cat.n1':"1 categoría",
+    'cat.new':"Nueva categoría", 'cat.edit':"Editar categoría",
+    'cat.items':"{n} escondites", 'cat.items1':"1 escondite", 'cat.items0':"Sin escondites",
+    'cat.emptyT':"Ninguna categoría coincide", 'cat.emptyB':"No hay nada que encaje con «{q}». Recuerda que puedes usar <b>*</b> y <b>?</b>.",
+    'cat.name':"Nombre", 'cat.namePh':"Multi-etapa", 'cat.img':"Imagen",
+    'cat.desc':"Descripción", 'cat.descPh':"Explica en qué consiste este tipo de escondite…",
+    'cat.create':"Crear categoría", 'cat.save':"Guardar cambios",
+    'cat.createdOk':"Categoría creada", 'cat.savedOk':"Categoría actualizada",
+    'cat.del':"Eliminar categoría", 'cat.delQ':"¿Eliminar «{t}»?",
+    'cat.delB':"No tiene ningún escondite, así que se puede eliminar sin romper nada.",
+    'cat.delBlockedT':"No se puede eliminar", 'cat.delBlocked':"«{t}» tiene {n} escondites. Muévelos o elimínalos antes.",
+    'cat.deleted':"Categoría eliminada", 'cat.viewItems':"Ver sus escondites",
+    'cat.adminOnly':"Solo el administrador puede crear, modificar y eliminar categorías.",
+    'cat.theseItems':"Escondites de esta categoría",
+
+    'rk.title':"Rankings", 'rk.day':"Día", 'rk.month':"Mes", 'rk.year':"Año",
+    'rk.note':"Los puntos de un usuario son los escondites que ha encontrado en el periodo. Una sola entrada por autor, ordenada por puntos y, si empatan, por nombre.",
+    'rk.finds':"{n} hallazgos", 'rk.find1':"1 hallazgo", 'rk.lastFind':"último,",
+    'rk.emptyT':"Todavía no hay puntuaciones",
+    'rk.emptyB':"Nadie ha registrado un hallazgo en este periodo. Sé el primero.",
+    'rk.yourPos':"Estás {n}º en este ranking", 'rk.noPos':"Todavía no entras en las 10 mejores",
+    'rk.sub.day':"Mejores de hoy", 'rk.sub.month':"Mejores de este mes",
+    'rk.sub.year':"Mejores de este año",
+
+    'me.title':"Mi perfil", 'me.since':"En Rastre desde {d}", 'me.edit':"Editar perfil",
+    'me.found':"Hallazgos", 'me.hidden':"Escondidos", 'me.avg':"Media que doy",
+    'me.level':"Nivel {n}", 'me.levelName':"Buen ojo",
+    'me.levelT':"{n} hallazgos para el nivel {l}", 'me.myLogs':"Mis registros",
+    'me.myCaches':"Mis escondites", 'me.settings':"Configuración",
+    'me.noLogsT':"Aún no has registrado ningún hallazgo",
+    'me.noLogsB':"Busca uno cerca de ti, firma la libreta y regístralo aquí.",
+    'me.noCachesT':"Aún no has escondido nada",
+    'me.noCachesB':"Esconde un recipiente con una libreta y publícalo con el botón +.",
+    'me.logout':"Cerrar sesión",
+
+    'pf.title':"Editar perfil", 'pf.avatar':"Imagen de perfil", 'pf.change':"Cambiar",
+    'pf.name':"Nombre", 'pf.nameHint':"Así te verán los demás en tus registros.",
+    'pf.email':"Correo electrónico", 'pf.emailHint':"Es el que usas para entrar.",
+    'pf.bio':"Sobre ti", 'pf.bioPh':"Dos líneas sobre por qué te gusta esto…",
+    'pf.pass':"Cambiar la contraseña", 'pf.passS':"Te enviamos un enlace al correo",
+    'pf.save':"Guardar cambios", 'pf.savedOk':"Perfil actualizado",
+    'pf.needName':"El nombre no puede quedar vacío.", 'pf.badEmail':"Ese correo no tiene buena pinta.",
+
+    'au.tag':"Esconde algo, deja una pista y mira quién lo encuentra.",
+    'au.email':"Correo electrónico", 'au.emailPh':"tu@correo.com",
+    'au.pass':"Contraseña", 'au.passPh':"Tu contraseña",
+    'au.login':"Iniciar sesión", 'au.or':"o", 'au.create':"Crear cuenta",
+    'au.forgot':"¿Has olvidado la contraseña?",
+    'au.mock':"Maqueta sin autenticación real. Nada se envía a ningún servidor.",
+    'au.loginToast':"Has entrado (de mentira)", 'au.show':"Mostrar la contraseña",
+
+    'su.title':"Crear cuenta", 'su.name':"Nombre", 'su.nameHint':"Como te verán los demás.",
+    'su.passHint':"Mínimo 8 caracteres.", 'su.pass2':"Repite la contraseña",
+    'su.mismatch':"Las dos contraseñas no coinciden.",
+    'su.terms':"Acepto los términos de uso y la política de privacidad.",
+    'su.go':"Crear cuenta", 'su.toast':"Cuenta creada (de mentira)",
+
+    'rc.title':"Recuperar contraseña", 'rc.h':"¿Has olvidado la contraseña?",
+    'rc.b':"Escribe tu correo y te enviamos un enlace para crear una nueva.",
+    'rc.send':"Enviar el enlace", 'rc.sentT':"Enlace enviado",
+    'rc.sentB':"Si <b>{e}</b> tiene una cuenta, recibirás el enlace en unos minutos.",
+    'rc.back':"Volver a iniciar sesión",
+
+    'cfg.title':"Configuración",
+    'cfg.lang':"Idioma de la app",
+    'cfg.langNote':"Solo cambia los textos de la app. Los nombres de los escondites, las pistas y los registros se mantienen en el idioma en que se escribieron.",
+    'cfg.role':"Rol (solo de la maqueta)",
+    'cfg.roleNote':"En la app final el rol viene de la cuenta. Aquí lo cambias a mano para poder ver las pantallas de administrador.",
+    'cfg.roleUser':"Usuario", 'cfg.roleUserS':"Puede crear escondites y registrarlos",
+    'cfg.roleAdmin':"Administrador", 'cfg.roleAdminS':"Además gestiona categorías, borra registros y censura comentarios",
+    'cfg.rolebar':"Estás viendo la app como administrador",
+    'cfg.cats':"Gestionar categorías", 'cfg.catsS':"Crear, modificar y eliminar",
+
+    'lg.useful':"Útil", 'lg.report':"Reportar",
+    'lg.usefulToast':"Te ha parecido útil", 'lg.reportToast':"Gracias, lo revisaremos",
+    'lg.censored':"Comentario eliminado por moderación.",
+    'lg.censor':"Censurar el comentario", 'lg.censorS':"Se borra el texto y la valoración se queda",
+    'lg.censorQ':"¿Censurar el comentario?", 'lg.censorB':"Se borrará el texto de {u}. Sus {s} estrellas siguen contando para la nota del escondite.",
+    'lg.censorOk':"Comentario censurado",
+    'lg.del':"Eliminar la valoración", 'lg.delS':"Se borra la nota y el comentario",
+    'lg.delQ':"¿Eliminar la valoración?", 'lg.delB':"Se borrará la valoración de {u} entera, estrellas incluidas. La nota del escondite se recalcula.",
+    'lg.delOk':"Valoración eliminada",
+    'lg.mine':"Mi registro", 'lg.editMine':"Editar", 'lg.delMine':"Borrar mi registro",
+    'lg.signedBadge':"Libreta firmada"
+  },
+
+  ca:{
+    'dec':",",
+    'nav.home':"Inici", 'nav.explore':"Explorar", 'nav.map':"Mapa", 'nav.ranks':"Rànquings", 'nav.me':"Perfil",
+    'a11y.back':"Enrere", 'a11y.clear':"Esborrar la cerca", 'a11y.more':"Més accions",
+    'a11y.filter':"Filtres", 'a11y.layers':"Capes del mapa", 'a11y.close':"Tancar",
+    'map.center':"Centrat en la teva posició actual",
+
+    'm.cancel':"Cancel·lar", 'm.delete':"Eliminar", 'm.save':"Guardar", 'm.close':"Tancar",
+    'm.admin':"Administrador", 'm.user':"Usuari", 'm.you':"Tu", 'm.actions':"Accions",
+    'm.author':"Autor", 'm.created':"Data de creació", 'm.cat':"Categoria",
+    'm.required':"Obligatori", 'm.optional':"opcional",
+    'rel.now':"ara mateix", 'rel.min':"fa {n} min", 'rel.h':"fa {n} h",
+    'rel.d':"fa {n} dies", 'rel.d1':"ahir", 'rel.mo':"fa {n} mesos", 'rel.mo1':"fa un mes", 'rel.y':"fa {n} anys", 'rel.y1':"fa un any",
+    'size.nano':"Nano", 'size.micro':"Micro", 'size.small':"Petit", 'size.regular':"Normal",
+    'lbl.size':"Mida", 'lbl.dif':"Dificultat", 'lbl.terr':"Terreny", 'lbl.rating':"Valoració",
+
+    'home.greet':"Bona nit,", 'home.searchPh':"Cerca un amagatall…",
+    'home.near':"A prop de tu", 'home.newest':"Els últims publicats", 'home.cats':"Tipus d'amagatall",
+    'home.seeAll':"Veure-ho tot", 'home.seeMap':"Veure el mapa",
+    'home.sFound':"Trobats", 'home.sHidden':"Amagats", 'home.sMonth':"Aquest mes",
+    'home.rankT':"Qui en troba més", 'home.rankS':"Les 10 millors marques del dia, del mes i de l'any.",
+    'home.rankGo':"Veure els rànquings",
+
+    'ex.title':"Explorar", 'ex.ph':"Nom de l'amagatall…", 'ex.n':"{n} amagatalls",
+    'ex.n1':"1 amagatall", 'ex.filters':"Filtres", 'ex.sort':"Ordre", 'ex.clear':"Treure els filtres",
+    'ex.active':"Filtres actius", 'ex.emptyT':"Cap amagatall coincideix",
+    'ex.emptyB':"Res no encaixa amb el que has demanat. Prova a ampliar el rang de distància o a treure algun filtre.",
+    'ex.wild':"Pots fer servir <b>*</b> i <b>?</b> com a comodins: <code>pont*</code>, <code>el ?orat</code>.",
+
+    'sort.near':"Més a prop primer", 'sort.far':"Més lluny primer",
+    'sort.best':"Millor valorats", 'sort.worst':"Pitjor valorats", 'sort.new':"Més recents",
+    'sort.byDefault':"per defecte",
+
+    'f.title':"Filtrar amagatalls", 'f.sub':"S'apliquen tots alhora. L'ordre per defecte és per proximitat.",
+    'f.cat':"Categoria", 'f.catAll':"Totes", 'f.dist':"Distància des de tu",
+    'f.min':"Mínima", 'f.max':"Màxima", 'f.stars':"Valoració",
+    'f.starsAll':"Qualsevol", 'f.starsN':"{n} o més", 'f.apply':"Aplicar els filtres", 'f.reset':"Restablir",
+    'f.range':"De {a} a {b}",
+
+    'c.found':"Trobat", 'c.hint':"Pista", 'c.hintShow':"Mostrar la pista",
+    'c.hintHide':"Amagar la pista", 'c.hintSpoil':"La tapem perquè no se t'escapi sense voler.",
+    'c.where':"On és", 'c.openMaps':"Obrir a Google Maps", 'c.coords':"Coordenades",
+    'c.distOf':"a {d} de tu", 'c.ratings':"{n} valoracions", 'c.ratings1':"1 valoració", 'c.ratings0':"Sense valoracions",
+    'c.logIt':"He trobat aquest amagatall", 'c.logAgain':"Editar el meu registre",
+    'c.logs':"Registres de la comunitat", 'c.noLogsT':"Encara no l'ha trobat ningú",
+    'c.noLogsB':"Sigues el primer a signar la llibreta i registrar-ho.",
+    'c.by':"Amagat per", 'c.save':"Guardar", 'c.share':"Compartir",
+    'c.saved':"Guardat als teus preferits", 'c.linkCopied':"Enllaç copiat",
+    'c.edit':"Editar l'amagatall", 'c.editS':"Tot menys l'autor i la data",
+    'c.del':"Eliminar l'amagatall", 'c.delS':"S'esborra també el seu historial de registres",
+    'c.delQ':"Eliminar «{t}»?", 'c.delB':"S'eliminarà l'amagatall i els seus {n} registres. No es pot desfer.",
+    'c.deleted':"Amagatall eliminat", 'c.onlyOwner':"Només el seu autor i l'administrador ho poden fer",
+
+    'lf.title':"El teu registre", 'lf.q':"Què tal l'amagatall?", 'lf.tapStar':"Prem una estrella",
+    'lf.s1':"Molt dolent", 'lf.s2':"Dolent", 'lf.s3':"Normal", 'lf.s4':"Bo", 'lf.s5':"Excel·lent",
+    'lf.comment':"El teu comentari", 'lf.commentPh':"Ha costat trobar-lo? Com estava la llibreta? Val la pena la passejada?",
+    'lf.signed':"He signat la llibreta", 'lf.signedS':"La signatura en paper és la prova de debò. Això només ho deixa per escrit aquí.",
+    'lf.photos':"Fotos", 'lf.add':"Afegir",
+    'lf.publish':"Publicar el registre", 'lf.update':"Guardar els canvis",
+    'lf.done':"Troballa registrada", 'lf.updated':"Registre actualitzat",
+    'lf.legal':"Es publicarà amb el teu nom i la data d'avui. El pots editar quan vulguis.",
+    'lf.change':"Canviar d'amagatall",
+
+    'cf.new':"Nou amagatall", 'cf.edit':"Editar l'amagatall",
+    'cf.photo':"Foto", 'cf.photoS':"Una foto de la zona, mai de l'amagatall obert.",
+    'cf.title':"Títol", 'cf.titlePh':"El forat del pont vell",
+    'cf.desc':"Descripció curta", 'cf.descPh':"Què es veu des d'allà, com arribar-hi, què portar…",
+    'cf.hint':"Pista", 'cf.hintPh':"Mira on la molsa no creix.",
+    'cf.cat':"Categoria", 'cf.catPh':"Tria una categoria",
+    'cf.gps':"Posició GPS", 'cf.gpsAuto':"Automàtica",
+    'cf.gpsAutoS':"La llegeix del GPS del mòbil, ara mateix",
+    'cf.gpsManual':"Manual", 'cf.gpsManualS':"Escrius latitud i longitud a mà",
+    'cf.lat':"Latitud", 'cf.lng':"Longitud", 'cf.read':"Llegir el GPS ara",
+    'cf.acc':"Llegit del GPS · precisió ±{n} m", 'cf.reading':"Llegint el GPS…",
+    'cf.locked':"L'autor i la data de creació no es poden canviar.",
+    'cf.create':"Publicar l'amagatall", 'cf.save':"Guardar els canvis",
+    'cf.createdOk':"Amagatall publicat", 'cf.savedOk':"Canvis guardats",
+    'cf.badLat':"La latitud va de −90 a 90.", 'cf.badLng':"La longitud va de −180 a 180.",
+    'cf.store':"La foto es puja a <b>Firebase Storage</b> i a Firestore només se'n guarda la URL.",
+
+    'cat.title':"Categories", 'cat.ph':"Nom de la categoria…",
+    'cat.wild':"Admet comodins: <code>*</code> per a diversos caràcters i <code>?</code> per a un. Els resultats surten ordenats per nom.",
+    'cat.n':"{n} categories", 'cat.n1':"1 categoria",
+    'cat.new':"Nova categoria", 'cat.edit':"Editar la categoria",
+    'cat.items':"{n} amagatalls", 'cat.items1':"1 amagatall", 'cat.items0':"Sense amagatalls",
+    'cat.emptyT':"Cap categoria coincideix", 'cat.emptyB':"No hi ha res que encaixi amb «{q}». Recorda que pots fer servir <b>*</b> i <b>?</b>.",
+    'cat.name':"Nom", 'cat.namePh':"Multietapa", 'cat.img':"Imatge",
+    'cat.desc':"Descripció", 'cat.descPh':"Explica en què consisteix aquest tipus d'amagatall…",
+    'cat.create':"Crear la categoria", 'cat.save':"Guardar els canvis",
+    'cat.createdOk':"Categoria creada", 'cat.savedOk':"Categoria actualitzada",
+    'cat.del':"Eliminar la categoria", 'cat.delQ':"Eliminar «{t}»?",
+    'cat.delB':"No té cap amagatall, així que es pot eliminar sense trencar res.",
+    'cat.delBlockedT':"No es pot eliminar", 'cat.delBlocked':"«{t}» té {n} amagatalls. Mou-los o elimina'ls abans.",
+    'cat.deleted':"Categoria eliminada", 'cat.viewItems':"Veure els seus amagatalls",
+    'cat.adminOnly':"Només l'administrador pot crear, modificar i eliminar categories.",
+    'cat.theseItems':"Amagatalls d'aquesta categoria",
+
+    'rk.title':"Rànquings", 'rk.day':"Dia", 'rk.month':"Mes", 'rk.year':"Any",
+    'rk.note':"Els punts d'un usuari són els amagatalls que ha trobat en el període. Una sola entrada per autor, ordenada per punts i, si empaten, per nom.",
+    'rk.finds':"{n} troballes", 'rk.find1':"1 troballa", 'rk.lastFind':"l'última,",
+    'rk.emptyT':"Encara no hi ha puntuacions",
+    'rk.emptyB':"Ningú no ha registrat una troballa en aquest període. Sigues el primer.",
+    'rk.yourPos':"Ets {n}è en aquest rànquing", 'rk.noPos':"Encara no entres a les 10 millors",
+    'rk.sub.day':"Millors d'avui", 'rk.sub.month':"Millors d'aquest mes",
+    'rk.sub.year':"Millors d'aquest any",
+
+    'me.title':"El meu perfil", 'me.since':"A Rastre des del {d}", 'me.edit':"Editar el perfil",
+    'me.found':"Trobats", 'me.hidden':"Amagats", 'me.avg':"Mitjana que poso",
+    'me.level':"Nivell {n}", 'me.levelName':"Bon ull",
+    'me.levelT':"{n} troballes per al nivell {l}", 'me.myLogs':"Els meus registres",
+    'me.myCaches':"Els meus amagatalls", 'me.settings':"Configuració",
+    'me.noLogsT':"Encara no has registrat cap troballa",
+    'me.noLogsB':"Busca un amagatall a prop, signa la llibreta i registra'l aquí.",
+    'me.noCachesT':"Encara no has amagat res",
+    'me.noCachesB':"Amaga un recipient amb una llibreta i publica'l amb el botó +.",
+    'me.logout':"Tancar la sessió",
+
+    'pf.title':"Editar el perfil", 'pf.avatar':"Imatge de perfil", 'pf.change':"Canviar",
+    'pf.name':"Nom", 'pf.nameHint':"Així et veuran els altres als teus registres.",
+    'pf.email':"Correu electrònic", 'pf.emailHint':"És el que fas servir per entrar.",
+    'pf.bio':"Sobre tu", 'pf.bioPh':"Dues línies sobre per què t'agrada això…",
+    'pf.pass':"Canviar la contrasenya", 'pf.passS':"T'enviem un enllaç al correu",
+    'pf.save':"Guardar els canvis", 'pf.savedOk':"Perfil actualitzat",
+    'pf.needName':"El nom no pot quedar buit.", 'pf.badEmail':"Aquest correu no fa bona pinta.",
+
+    'au.tag':"Amaga alguna cosa, deixa una pista i mira qui la troba.",
+    'au.email':"Correu electrònic", 'au.emailPh':"tu@correu.com",
+    'au.pass':"Contrasenya", 'au.passPh':"La teva contrasenya",
+    'au.login':"Iniciar la sessió", 'au.or':"o", 'au.create':"Crear un compte",
+    'au.forgot':"Has oblidat la contrasenya?",
+    'au.mock':"Maqueta sense autenticació real. Res no s'envia a cap servidor.",
+    'au.loginToast':"Has entrat (de mentida)", 'au.show':"Mostrar la contrasenya",
+
+    'su.title':"Crear un compte", 'su.name':"Nom", 'su.nameHint':"Com et veuran els altres.",
+    'su.passHint':"Mínim 8 caràcters.", 'su.pass2':"Repeteix la contrasenya",
+    'su.mismatch':"Les dues contrasenyes no coincideixen.",
+    'su.terms':"Accepto els termes d'ús i la política de privacitat.",
+    'su.go':"Crear el compte", 'su.toast':"Compte creat (de mentida)",
+
+    'rc.title':"Recuperar la contrasenya", 'rc.h':"Has oblidat la contrasenya?",
+    'rc.b':"Escriu el teu correu i t'enviem un enllaç per crear-ne una de nova.",
+    'rc.send':"Enviar l'enllaç", 'rc.sentT':"Enllaç enviat",
+    'rc.sentB':"Si <b>{e}</b> té un compte, rebràs l'enllaç en uns minuts.",
+    'rc.back':"Tornar a iniciar la sessió",
+
+    'cfg.title':"Configuració",
+    'cfg.lang':"Idioma de l'app",
+    'cfg.langNote':"Només canvia els textos de l'app. Els noms dels amagatalls, les pistes i els registres es mantenen en l'idioma en què es van escriure.",
+    'cfg.role':"Rol (només de la maqueta)",
+    'cfg.roleNote':"A l'app final el rol ve del compte. Aquí el canvies a mà per poder veure les pantalles d'administrador.",
+    'cfg.roleUser':"Usuari", 'cfg.roleUserS':"Pot crear amagatalls i registrar-los",
+    'cfg.roleAdmin':"Administrador", 'cfg.roleAdminS':"A més gestiona categories, esborra registres i censura comentaris",
+    'cfg.rolebar':"Estàs veient l'app com a administrador",
+    'cfg.cats':"Gestionar les categories", 'cfg.catsS':"Crear, modificar i eliminar",
+
+    'lg.useful':"Útil", 'lg.report':"Reportar",
+    'lg.usefulToast':"T'ha semblat útil", 'lg.reportToast':"Gràcies, ho revisarem",
+    'lg.censored':"Comentari eliminat per moderació.",
+    'lg.censor':"Censurar el comentari", 'lg.censorS':"S'esborra el text i la valoració es queda",
+    'lg.censorQ':"Censurar el comentari?", 'lg.censorB':"S'esborrarà el text de {u}. Les seves {s} estrelles segueixen comptant per a la nota de l'amagatall.",
+    'lg.censorOk':"Comentari censurat",
+    'lg.del':"Eliminar la valoració", 'lg.delS':"S'esborra la nota i el comentari",
+    'lg.delQ':"Eliminar la valoració?", 'lg.delB':"S'esborrarà la valoració de {u} sencera, estrelles incloses. La nota de l'amagatall es recalcula.",
+    'lg.delOk':"Valoració eliminada",
+    'lg.mine':"El meu registre", 'lg.editMine':"Editar", 'lg.delMine':"Esborrar el meu registre",
+    'lg.signedBadge':"Llibreta signada"
+  },
+
+  en:{
+    'dec':".",
+    'nav.home':"Home", 'nav.explore':"Explore", 'nav.map':"Map", 'nav.ranks':"Rankings", 'nav.me':"Profile",
+    'a11y.back':"Back", 'a11y.clear':"Clear the search", 'a11y.more':"More actions",
+    'a11y.filter':"Filters", 'a11y.layers':"Map layers", 'a11y.close':"Close",
+    'map.center':"Centred on your current position",
+
+    'm.cancel':"Cancel", 'm.delete':"Delete", 'm.save':"Save", 'm.close':"Close",
+    'm.admin':"Administrator", 'm.user':"User", 'm.you':"You", 'm.actions':"Actions",
+    'm.author':"Author", 'm.created':"Created on", 'm.cat':"Category",
+    'm.required':"Required", 'm.optional':"optional",
+    'rel.now':"just now", 'rel.min':"{n} min ago", 'rel.h':"{n} h ago",
+    'rel.d':"{n} days ago", 'rel.d1':"yesterday", 'rel.mo':"{n} months ago", 'rel.mo1':"a month ago", 'rel.y':"{n} years ago", 'rel.y1':"a year ago",
+    'size.nano':"Nano", 'size.micro':"Micro", 'size.small':"Small", 'size.regular':"Regular",
+    'lbl.size':"Size", 'lbl.dif':"Difficulty", 'lbl.terr':"Terrain", 'lbl.rating':"Rating",
+
+    'home.greet':"Good evening,", 'home.searchPh':"Search for a cache…",
+    'home.near':"Near you", 'home.newest':"Recently published", 'home.cats':"Cache types",
+    'home.seeAll':"See all", 'home.seeMap':"See the map",
+    'home.sFound':"Finds", 'home.sHidden':"Hidden", 'home.sMonth':"This month",
+    'home.rankT':"Who finds the most", 'home.rankS':"The 10 best of the day, the month and the year.",
+    'home.rankGo':"See the rankings",
+
+    'ex.title':"Explore", 'ex.ph':"Cache name…", 'ex.n':"{n} caches",
+    'ex.n1':"1 cache", 'ex.filters':"Filters", 'ex.sort':"Sort", 'ex.clear':"Clear filters",
+    'ex.active':"Active filters", 'ex.emptyT':"No cache matches",
+    'ex.emptyB':"Nothing fits what you asked for. Try widening the distance range or dropping a filter.",
+    'ex.wild':"You can use <b>*</b> and <b>?</b> as wildcards: <code>bridge*</code>, <code>the h?le</code>.",
+
+    'sort.near':"Closest first", 'sort.far':"Farthest first",
+    'sort.best':"Best rated", 'sort.worst':"Worst rated", 'sort.new':"Newest first",
+    'sort.byDefault':"default",
+
+    'f.title':"Filter caches", 'f.sub':"They all apply at once. The default order is by distance.",
+    'f.cat':"Category", 'f.catAll':"All", 'f.dist':"Distance from you",
+    'f.min':"Minimum", 'f.max':"Maximum", 'f.stars':"Rating",
+    'f.starsAll':"Any", 'f.starsN':"{n} or more", 'f.apply':"Apply filters", 'f.reset':"Reset",
+    'f.range':"From {a} to {b}",
+
+    'c.found':"Found", 'c.hint':"Hint", 'c.hintShow':"Show the hint",
+    'c.hintHide':"Hide the hint", 'c.hintSpoil':"We keep it covered so you do not spoil it by accident.",
+    'c.where':"Where it is", 'c.openMaps':"Open in Google Maps", 'c.coords':"Coordinates",
+    'c.distOf':"{d} from you", 'c.ratings':"{n} ratings", 'c.ratings1':"1 rating", 'c.ratings0':"No ratings yet",
+    'c.logIt':"I found this cache", 'c.logAgain':"Edit my log",
+    'c.logs':"Community logs", 'c.noLogsT':"Nobody has found it yet",
+    'c.noLogsB':"Be the first to sign the logbook and record it.",
+    'c.by':"Hidden by", 'c.save':"Save", 'c.share':"Share",
+    'c.saved':"Saved to your favourites", 'c.linkCopied':"Link copied",
+    'c.edit':"Edit cache", 'c.editS':"Everything but the author and the date",
+    'c.del':"Delete cache", 'c.delS':"Its whole log history goes with it",
+    'c.delQ':"Delete «{t}»?", 'c.delB':"The cache and its {n} logs will be deleted. This cannot be undone.",
+    'c.deleted':"Cache deleted", 'c.onlyOwner':"Only its author and the administrator can do this",
+
+    'lf.title':"Your log", 'lf.q':"How was the cache?", 'lf.tapStar':"Tap a star",
+    'lf.s1':"Very bad", 'lf.s2':"Bad", 'lf.s3':"Okay", 'lf.s4':"Good", 'lf.s5':"Excellent",
+    'lf.comment':"Your comment", 'lf.commentPh':"Was it hard to find? How was the logbook? Is the walk worth it?",
+    'lf.signed':"I signed the logbook", 'lf.signedS':"The paper signature is the real proof. This only puts it on the record here.",
+    'lf.photos':"Photos", 'lf.add':"Add",
+    'lf.publish':"Publish log", 'lf.update':"Save changes",
+    'lf.done':"Find recorded", 'lf.updated':"Log updated",
+    'lf.legal':"It will be published with your name and today's date. You can edit it whenever you like.",
+    'lf.change':"Pick another cache",
+
+    'cf.new':"New cache", 'cf.edit':"Edit cache",
+    'cf.photo':"Photo", 'cf.photoS':"A photo of the area, never of the open container.",
+    'cf.title':"Title", 'cf.titlePh':"The hole in the old bridge",
+    'cf.desc':"Short description", 'cf.descPh':"What you can see from there, how to get in, what to bring…",
+    'cf.hint':"Hint", 'cf.hintPh':"Look where the moss does not grow.",
+    'cf.cat':"Category", 'cf.catPh':"Pick a category",
+    'cf.gps':"GPS position", 'cf.gpsAuto':"Automatic",
+    'cf.gpsAutoS':"Reads it from the phone GPS, right now",
+    'cf.gpsManual':"Manual", 'cf.gpsManualS':"You type latitude and longitude by hand",
+    'cf.lat':"Latitude", 'cf.lng':"Longitude", 'cf.read':"Read the GPS now",
+    'cf.acc':"Read from GPS · accuracy ±{n} m", 'cf.reading':"Reading the GPS…",
+    'cf.locked':"The author and the creation date cannot be changed.",
+    'cf.create':"Publish cache", 'cf.save':"Save changes",
+    'cf.createdOk':"Cache published", 'cf.savedOk':"Changes saved",
+    'cf.badLat':"Latitude runs from −90 to 90.", 'cf.badLng':"Longitude runs from −180 to 180.",
+    'cf.store':"The photo is uploaded to <b>Firebase Storage</b> and Firestore only keeps its URL.",
+
+    'cat.title':"Categories", 'cat.ph':"Category name…",
+    'cat.wild':"Wildcards allowed: <code>*</code> for several characters and <code>?</code> for exactly one. Results come out sorted by name.",
+    'cat.n':"{n} categories", 'cat.n1':"1 category",
+    'cat.new':"New category", 'cat.edit':"Edit category",
+    'cat.items':"{n} caches", 'cat.items1':"1 cache", 'cat.items0':"No caches",
+    'cat.emptyT':"No category matches", 'cat.emptyB':"Nothing fits «{q}». Remember you can use <b>*</b> and <b>?</b>.",
+    'cat.name':"Name", 'cat.namePh':"Multi-stage", 'cat.img':"Image",
+    'cat.desc':"Description", 'cat.descPh':"Explain what this kind of cache is about…",
+    'cat.create':"Create category", 'cat.save':"Save changes",
+    'cat.createdOk':"Category created", 'cat.savedOk':"Category updated",
+    'cat.del':"Delete category", 'cat.delQ':"Delete «{t}»?",
+    'cat.delB':"It has no caches, so it can be deleted without breaking anything.",
+    'cat.delBlockedT':"Cannot be deleted", 'cat.delBlocked':"«{t}» has {n} caches. Move or delete them first.",
+    'cat.deleted':"Category deleted", 'cat.viewItems':"See its caches",
+    'cat.adminOnly':"Only the administrator can create, edit and delete categories.",
+    'cat.theseItems':"Caches in this category",
+
+    'rk.title':"Rankings", 'rk.day':"Day", 'rk.month':"Month", 'rk.year':"Year",
+    'rk.note':"A user's points are the caches they found in the period. One entry per author, sorted by points and, on a tie, by name.",
+    'rk.finds':"{n} finds", 'rk.find1':"1 find", 'rk.lastFind':"last one,",
+    'rk.emptyT':"No scores yet",
+    'rk.emptyB':"Nobody has logged a find in this period. Be the first.",
+    'rk.yourPos':"You are {n}th in this ranking", 'rk.noPos':"You are not in the top 10 yet",
+    'rk.sub.day':"Today's best", 'rk.sub.month':"This month's best",
+    'rk.sub.year':"This year's best",
+
+    'me.title':"My profile", 'me.since':"On Rastre since {d}", 'me.edit':"Edit profile",
+    'me.found':"Finds", 'me.hidden':"Hidden", 'me.avg':"Average I give",
+    'me.level':"Level {n}", 'me.levelName':"Sharp eye",
+    'me.levelT':"{n} finds to level {l}", 'me.myLogs':"My logs",
+    'me.myCaches':"My caches", 'me.settings':"Settings",
+    'me.noLogsT':"You have not recorded a find yet",
+    'me.noLogsB':"Find one near you, sign the logbook and record it here.",
+    'me.noCachesT':"You have not hidden anything yet",
+    'me.noCachesB':"Hide a container with a logbook in it and publish it with the + button.",
+    'me.logout':"Sign out",
+
+    'pf.title':"Edit profile", 'pf.avatar':"Profile picture", 'pf.change':"Change",
+    'pf.name':"Name", 'pf.nameHint':"This is how others see you on your logs.",
+    'pf.email':"Email address", 'pf.emailHint':"The one you sign in with.",
+    'pf.bio':"About you", 'pf.bioPh':"Two lines on why you like this…",
+    'pf.pass':"Change the password", 'pf.passS':"We send a link to your email",
+    'pf.save':"Save changes", 'pf.savedOk':"Profile updated",
+    'pf.needName':"The name cannot be left empty.", 'pf.badEmail':"That email does not look right.",
+
+    'au.tag':"Hide something, leave a hint and see who finds it.",
+    'au.email':"Email address", 'au.emailPh':"you@email.com",
+    'au.pass':"Password", 'au.passPh':"Your password",
+    'au.login':"Sign in", 'au.or':"or", 'au.create':"Create an account",
+    'au.forgot':"Forgotten your password?",
+    'au.mock':"Mock-up with no real authentication. Nothing is sent to any server.",
+    'au.loginToast':"You are in (not really)", 'au.show':"Show the password",
+
+    'su.title':"Create an account", 'su.name':"Name", 'su.nameHint':"How others will see you.",
+    'su.passHint':"At least 8 characters.", 'su.pass2':"Repeat the password",
+    'su.mismatch':"The two passwords do not match.",
+    'su.terms':"I accept the terms of use and the privacy policy.",
+    'su.go':"Create account", 'su.toast':"Account created (not really)",
+
+    'rc.title':"Recover password", 'rc.h':"Forgotten your password?",
+    'rc.b':"Type your email and we will send you a link to create a new one.",
+    'rc.send':"Send the link", 'rc.sentT':"Link sent",
+    'rc.sentB':"If <b>{e}</b> has an account, you will get the link in a few minutes.",
+    'rc.back':"Back to sign in",
+
+    'cfg.title':"Settings",
+    'cfg.lang':"App language",
+    'cfg.langNote':"This only changes the app's own text. Cache names, hints and logs stay in the language they were written in.",
+    'cfg.role':"Role (mock-up only)",
+    'cfg.roleNote':"In the finished app the role comes from the account. Here you switch it by hand so you can see the administrator screens.",
+    'cfg.roleUser':"User", 'cfg.roleUserS':"Can create caches and log finds",
+    'cfg.roleAdmin':"Administrator", 'cfg.roleAdminS':"Also manages categories, deletes logs and censors comments",
+    'cfg.rolebar':"You are viewing the app as an administrator",
+    'cfg.cats':"Manage categories", 'cfg.catsS':"Create, edit and delete",
+
+    'lg.useful':"Helpful", 'lg.report':"Report",
+    'lg.usefulToast':"You found it helpful", 'lg.reportToast':"Thanks, we will look into it",
+    'lg.censored':"Comment removed by moderation.",
+    'lg.censor':"Censor the comment", 'lg.censorS':"The text goes, the rating stays",
+    'lg.censorQ':"Censor the comment?", 'lg.censorB':"{u}'s text will be deleted. Their {s} stars still count towards the cache rating.",
+    'lg.censorOk':"Comment censored",
+    'lg.del':"Delete the rating", 'lg.delS':"Both the stars and the comment go",
+    'lg.delQ':"Delete the rating?", 'lg.delB':"{u}'s whole rating will be deleted, stars included. The cache rating is recalculated.",
+    'lg.delOk':"Rating deleted",
+    'lg.mine':"My log", 'lg.editMine':"Edit", 'lg.delMine':"Delete my log",
+    'lg.signedBadge':"Logbook signed"
+  }
+};
+
+/* ============================================================
+   DATOS DE EJEMPLO
+   Todo inventado. Las coordenadas apuntan a zonas públicas
+   genéricas de Barcelona; no hay ningún escondite real detrás.
+   ============================================================ */
+
+/* tu posición: fijada en Gràcia, Barcelona. En la app final sale del GPS. */
+const ME_POS = {lat:41.4036, lng:2.1565};
+const ME_ID = 1;
+
+const USERS = [
+  {id:1,  name:"Aleix",         email:"aleix@rastre.app",  since:"14/03/2026", bio:"Empecé buscando uno cerca de casa y ya no he parado."},
+  {id:2,  name:"Marta Puig",    email:"marta@correo.com",  since:"02/01/2026", bio:""},
+  {id:3,  name:"Quim Serra",    email:"quim@correo.com",   since:"19/05/2025", bio:""},
+  {id:4,  name:"Laia Fontana",  email:"laia@correo.com",   since:"07/09/2025", bio:""},
+  {id:5,  name:"Bernat Roca",   email:"bernat@correo.com", since:"28/02/2026", bio:""},
+  {id:6,  name:"Núria Vidal",   email:"nuria@correo.com",  since:"11/11/2025", bio:""},
+  {id:7,  name:"Oriol Camps",   email:"oriol@correo.com",  since:"23/06/2026", bio:""},
+  {id:8,  name:"Sergi Bonet",   email:"sergi@correo.com",  since:"04/04/2026", bio:""},
+  {id:9,  name:"Carla Mir",     email:"carla@correo.com",  since:"30/07/2025", bio:""},
+  {id:10, name:"Pau Esteve",    email:"pau@correo.com",    since:"16/10/2026", bio:""},
+  {id:11, name:"Ingrid Solé",   email:"ingrid@correo.com", since:"09/08/2025", bio:""},
+  {id:12, name:"Tomàs Grau",    email:"tomas@correo.com",  since:"21/12/2025", bio:""}
+];
+
+/* categorías = tipos de escondite. El nombre y la descripción son
+   contenido: no se traducen al cambiar el idioma de la app.
+   «Nocturna» se queda a propósito sin ningún escondite, para poder
+   probar el RF09 (solo se puede eliminar una categoría vacía). */
+let CATS = [
+  {id:1, name:"Tradicional", ph:"g1",
+   desc:"Un solo recipiente en las coordenadas publicadas. Dentro, la libreta para firmar y poco más. Es el tipo más común y el mejor para empezar."},
+  {id:2, name:"Multi-etapa", ph:"g2",
+   desc:"Las coordenadas publicadas no llevan al escondite, sino a una primera pista que da las siguientes. Dos o más paradas antes de la libreta."},
+  {id:3, name:"Misterio", ph:"g6",
+   desc:"Las coordenadas publicadas son falsas a propósito. Hay que resolver un enigma para calcular las de verdad, y a veces se resuelve desde casa."},
+  {id:4, name:"Nano", ph:"g5",
+   desc:"Un recipiente diminuto, del tamaño de una goma de borrar. Solo cabe una tira de papel enrollada. Cuesta verlo aunque lo tengas delante."},
+  {id:5, name:"EarthCache", ph:"g3",
+   desc:"No hay recipiente ni libreta. Se visita un punto de interés geológico y se contestan unas preguntas sobre lo que se ve allí."},
+  {id:6, name:"Nocturna", ph:"g8",
+   desc:"Solo se encuentra de noche: el camino está marcado con reflectantes que hay que ir iluminando con una linterna hasta llegar al final."}
+];
+
+/* d = días desde hoy hacia atrás (fecha de creación) */
+let CACHES = [
+  {id:1,  cat:1, ph:"g1", title:"El forat del pont vell", author:3,  d:124, lat:41.4049, lng:2.1540, size:"small",   dif:2,   terr:1.5,
+   desc:"Al lado del paso bajo las vías, en el muro de piedra seca que aguanta el talud. Hay banco para sentarse mientras firmas.",
+   hint:"A la altura de la rodilla, donde el musgo no crece."},
+  {id:2,  cat:1, ph:"g4", title:"Sota el banc de pedra", author:2,  d:58,  lat:41.4021, lng:2.1592, size:"regular", dif:1,   terr:1,
+   desc:"Plaza con cuatro plátanos y una fuente que no funciona desde siempre. El banco de piedra es el único que no es de madera.",
+   hint:"No hace falta levantar nada. Mira debajo, desde el lado de la fuente."},
+  {id:3,  cat:2, ph:"g2", title:"La bústia del Park Güell", author:4, d:201, lat:41.4145, lng:2.1527, size:"small", dif:3,   terr:2.5,
+   desc:"Tres etapas por el perímetro del parque, todas fuera de la zona de pago. La primera coordenada es la del buzón de piedra.",
+   hint:"Etapa 1: cuenta las baldosas rotas. Ese número es la última cifra de la latitud siguiente."},
+  {id:4,  cat:1, ph:"g5", title:"Tres pins i una pedra", author:5,  d:312, lat:41.4208, lng:2.1370, size:"regular", dif:2,   terr:3,
+   desc:"Subida corta pero empinada por pista de tierra. Desde arriba se ve toda la ciudad y, los días claros, el mar.",
+   hint:"El pino del medio tiene una piedra plana apoyada en la base. Debajo de la piedra, no del pino."},
+  {id:5,  cat:3, ph:"g6", title:"L'enigma del rellotge", author:3,  d:87,  lat:41.3964, lng:2.1600, size:"micro",   dif:4.5, terr:1.5,
+   desc:"Las coordenadas de esta ficha son falsas y llevan a la puerta de una biblioteca. El enigma se resuelve con los números del reloj de la fachada.",
+   hint:"Suma las horas que marca cada aguja. No, el minutero no cuenta."},
+  {id:6,  cat:4, ph:"g3", title:"Nano al semàfor", author:1,  d:19,  lat:41.4030, lng:2.1571, size:"nano",    dif:3.5, terr:1,
+   desc:"A pie de calle, en una esquina muy transitada. El reto no es llegar, es cogerlo sin que medio barrio te vea hacerlo.",
+   hint:"Imán. Metal pintado de gris. A la altura de la mano."},
+  {id:7,  cat:2, ph:"g7", title:"El pou del Laberint", author:6,  d:430, lat:41.4403, lng:2.1486, size:"small",   dif:3,   terr:2,
+   desc:"Cuatro etapas por los jardines históricos. Hay que entrar en horario de visita y llevar lápiz: la libreta de la última etapa es minúscula.",
+   hint:"La última etapa no está en el laberinto. Está donde se oye el agua."},
+  {id:8,  cat:5, ph:"g3", title:"Falla del Carmel", author:4,  d:166, lat:41.4186, lng:2.1562, size:"regular", dif:2,   terr:2.5,
+   desc:"No hay recipiente. Se visita el corte de roca que dejó la antigua cantera y se contestan tres preguntas sobre los estratos que se ven.",
+   hint:"No busques nada escondido. La respuesta está en la pared, a la vista."},
+  {id:9,  cat:3, ph:"g8", title:"La clau del campanar", author:11, d:74,  lat:41.3890, lng:2.1620, size:"micro",   dif:4,   terr:1.5,
+   desc:"Enigma de cifrado sencillo con el nombre de las calles del barrio. Una vez resuelto, el escondite está a quince metros de la coordenada.",
+   hint:"Cuenta las campanadas que no suenan."},
+  {id:10, cat:4, ph:"g4", title:"Micro a la barana", author:1,  d:41,  lat:41.4069, lng:2.1498, size:"nano",    dif:3,   terr:1,
+   desc:"En la barandilla del mirador pequeño, el que casi nadie usa porque hay otro mejor cincuenta metros más arriba.",
+   hint:"El tapón que no es un tapón."},
+  {id:11, cat:1, ph:"g2", title:"El mirador dels Bunkers", author:7, d:9,  lat:41.4194, lng:2.1620, size:"small",  dif:1.5, terr:2,
+   desc:"Recién publicado. Está lejos de la zona donde se junta la gente a mirar la puesta de sol, en el camino de bajada por detrás.",
+   hint:"Detrás del muro bajo, en el hueco de los ladrillos. Vuelve a taparlo con la piedra."}
+];
+
+/* valoraciones = registros de hallazgo. Nadie registra un escondite
+   propio, igual que en el juego real.
+   La fecha no se guarda en horas fijas, sino por periodo, para que los
+   rankings del día, del mes y del año tengan datos cualquier día en que
+   se abra el prototipo:
+     b:'d' → hoy, k = horas hacia atrás
+     b:'m' → este mes, k = días hacia atrás
+     b:'y' → este año, k = meses hacia atrás
+   censored:true → el administrador ya censuró el comentario (RF25). */
+let LOGS = [
+  /* ---- 1 · El forat del pont vell ---- */
+  {id:1,  cache:1,  user:2,  stars:5, b:'d', k:5,  signed:true,  text:"Primer escondite que encuentro y ya me ha enganchado. La libreta estaba seca y con firmas de hace años. Qué bien escogido el sitio.", censored:false},
+  {id:2,  cache:1,  user:4,  stars:4, b:'m', k:3,  signed:true,  text:"Fácil con la pista, imposible sin ella. Ojo que a esa hora pasa mucha gente por el paso.", censored:false},
+  {id:3,  cache:1,  user:7,  stars:5, b:'m', k:9,  signed:true,  text:"", censored:false},
+  {id:4,  cache:1,  user:9,  stars:4, b:'y', k:2,  signed:true,  text:"El banco de al lado lo hace perfecto para firmar con calma. Gracias por el escondite.", censored:false},
+  {id:5,  cache:1,  user:12, stars:5, b:'y', k:4,  signed:true,  text:"", censored:false},
+  {id:6,  cache:1,  user:5,  stars:4, b:'y', k:6,  signed:true,  text:"Llevaba meses pasando por delante sin saber que estaba ahí. Eso es lo bonito de esto.", censored:false},
+  /* ---- 2 · Sota el banc de pedra ---- */
+  {id:7,  cache:2,  user:3,  stars:3, b:'d', k:8,  signed:true,  text:"Demasiado fácil para mi gusto, pero el sitio es agradable. Para empezar está bien.", censored:false},
+  {id:8,  cache:2,  user:11, stars:2, b:'m', k:5,  signed:false, text:"La libreta estaba empapada y no se podía firmar. Habría que cambiar el recipiente.", censored:false},
+  {id:9,  cache:2,  user:1,  stars:3, b:'m', k:11, signed:true,  text:"Primero de la tarde. Sin complicaciones, pero la fuente seca le quita gracia a la plaza.", censored:false},
+  {id:10, cache:2,  user:8,  stars:2, b:'y', k:3,  signed:true,  text:"", censored:false},
+  {id:11, cache:2,  user:10, stars:3, b:'y', k:7,  signed:true,  text:"Cumple. Poco más que decir.", censored:false},
+  /* ---- 3 · La bústia del Park Güell ---- */
+  {id:12, cache:3,  user:2,  stars:5, b:'d', k:2,  signed:true,  text:"Tres horas de paseo y valen la pena todas. La segunda etapa es la más bonita.", censored:false},
+  {id:13, cache:3,  user:6,  stars:5, b:'d', k:11, signed:true,  text:"Qué bien pensadas las etapas. Me he perdido en la segunda y aun así he disfrutado.", censored:false},
+  {id:14, cache:3,  user:9,  stars:5, b:'m', k:7,  signed:true,  text:"", censored:false},
+  {id:15, cache:3,  user:12, stars:4, b:'y', k:2,  signed:true,  text:"Llevad agua. En verano esa vuelta se hace larga.", censored:false},
+  {id:16, cache:3,  user:3,  stars:5, b:'y', k:5,  signed:true,  text:"De las mejores multi-etapa de la ciudad, y me he hecho unas cuantas.", censored:false},
+  /* ---- 4 · Tres pins i una pedra ---- */
+  {id:17, cache:4,  user:3,  stars:5, b:'d', k:14, signed:true,  text:"La vista desde arriba es lo mejor que he visto en la ciudad. La subida se hace en veinte minutos.", censored:false},
+  {id:18, cache:4,  user:8,  stars:4, b:'m', k:12, signed:true,  text:"", censored:false},
+  {id:19, cache:4,  user:11, stars:5, b:'y', k:3,  signed:true,  text:"Fui al atardecer y acerté. Cuidado con la bajada si va oscuro.", censored:false},
+  {id:20, cache:4,  user:6,  stars:4, b:'y', k:8,  signed:true,  text:"", censored:false},
+  /* ---- 5 · L'enigma del rellotge ---- */
+  {id:21, cache:5,  user:9,  stars:5, b:'d', k:4,  signed:true,  text:"Un enigma de los buenos. Lo resolví en el sofá y al día siguiente fui directo. Eso es diseñar bien.", censored:false},
+  {id:22, cache:5,  user:10, stars:1, b:'m', k:2,  signed:false, text:"PERDIDA DE TIEMPO. El que ha puesto esto no tiene ni idea y encima", censored:true},
+  {id:23, cache:5,  user:2,  stars:4, b:'m', k:14, signed:true,  text:"Difícil de verdad, no por el escondite sino por el enigma. Me ayudó un amigo.", censored:false},
+  {id:24, cache:5,  user:1,  stars:4, b:'y', k:1,  signed:true,  text:"Media hora con el reloj y un papel. Cuando cae, cae de golpe.", censored:false},
+  {id:25, cache:5,  user:7,  stars:5, b:'y', k:4,  signed:true,  text:"", censored:false},
+  {id:26, cache:5,  user:12, stars:3, b:'y', k:9,  signed:true,  text:"El enigma está bien, el sitio final no tanto. Mucho ruido de coches.", censored:false},
+  /* ---- 6 · Nano al semàfor ---- */
+  {id:27, cache:6,  user:4,  stars:3, b:'m', k:1,  signed:true,  text:"Encontrarlo es rápido, cogerlo sin público es otra cosa. He tenido que esperar dos semáforos.", censored:false},
+  {id:28, cache:6,  user:12, stars:4, b:'m', k:8,  signed:true,  text:"", censored:false},
+  {id:29, cache:6,  user:11, stars:3, b:'y', k:2,  signed:true,  text:"El imán aguanta bien. Me gusta el descaro de ponerlo ahí.", censored:false},
+  /* ---- 7 · El pou del Laberint ---- */
+  {id:30, cache:7,  user:5,  stars:5, b:'d', k:16, signed:true,  text:"Cuatro etapas y ninguna de relleno. La última es preciosa. Llevad lápiz, de verdad.", censored:false},
+  {id:31, cache:7,  user:9,  stars:5, b:'m', k:4,  signed:true,  text:"", censored:false},
+  {id:32, cache:7,  user:3,  stars:4, b:'y', k:1,  signed:true,  text:"Cuidado con el horario del parque, nos cerraron la puerta con la tercera etapa a medias.", censored:false},
+  {id:33, cache:7,  user:2,  stars:4, b:'y', k:6,  signed:true,  text:"", censored:false},
+  /* ---- 8 · Falla del Carmel ---- */
+  {id:34, cache:8,  user:6,  stars:5, b:'m', k:6,  signed:true,  text:"No es un escondite al uso y justo por eso me ha gustado. He aprendido más que en toda la asignatura de geología.", censored:false},
+  {id:35, cache:8,  user:11, stars:4, b:'y', k:3,  signed:true,  text:"Las preguntas están muy bien planteadas. Se contestan mirando, sin buscar en internet.", censored:false},
+  {id:36, cache:8,  user:8,  stars:5, b:'y', k:7,  signed:true,  text:"", censored:false},
+  /* ---- 9 · La clau del campanar ---- */
+  {id:37, cache:9,  user:7,  stars:4, b:'m', k:10, signed:true,  text:"El cifrado es sencillo pero el último paso me tuvo media hora. Buen sitio final.", censored:false},
+  {id:38, cache:9,  user:8,  stars:3, b:'y', k:2,  signed:true,  text:"Me costó más de lo que debería. Culpa mía, no del escondite.", censored:false},
+  {id:39, cache:9,  user:1,  stars:4, b:'y', k:5,  signed:true,  text:"", censored:false},
+  {id:40, cache:9,  user:4,  stars:4, b:'y', k:8,  signed:true,  text:"Bonito rincón, no lo conocía a pesar de vivir al lado.", censored:false},
+  /* ---- 10 · Micro a la barana ---- */
+  {id:41, cache:10, user:8,  stars:3, b:'d', k:18, signed:true,  text:"Nano de los crueles. Lo tenía delante y no lo veía. Al final era evidente.", censored:false},
+  {id:42, cache:10, user:2,  stars:4, b:'m', k:9,  signed:true,  text:"", censored:false},
+  {id:43, cache:10, user:6,  stars:3, b:'y', k:4,  signed:true,  text:"El mirador pequeño es mejor que el grande, y eso vale más que el escondite.", censored:false},
+  /* ---- 11 · El mirador dels Bunkers ---- */
+  {id:44, cache:11, user:9,  stars:5, b:'d', k:7,  signed:true,  text:"Recién puesto y ya es de los mejores de la zona. El camino de atrás no lo conocía y está mucho más tranquilo.", censored:false},
+  {id:45, cache:11, user:3,  stars:4, b:'d', k:19, signed:true,  text:"Buena idea alejarlo del tumulto. La pista es justa, ni fácil ni imposible.", censored:false},
+  {id:46, cache:11, user:5,  stars:5, b:'m', k:2,  signed:true,  text:"", censored:false}
+];
+
+/* ============================================================
+   ESTADO DE LA MAQUETA
+   ============================================================ */
+let LANG = 'es';
+let ROLE = 'user';                 /* 'user' | 'admin' — se cambia en Configuración */
+let current = 'home', stack = [];
+let saved = new Set();             /* escondites guardados */
+
+/* filtros y orden de Explorar. RF17: por cercanía es el orden por defecto. */
+let F = {q:'', cat:null, dmin:null, dmax:null, stars:null, sort:'near'};
+
+let currentCacheId = null, currentCatId = null;
+
+/* ============================================================
+   UTILIDADES
+   ============================================================ */
+const $  = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const esc = s => String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+function t(k, v){
+  let s = (I18N[LANG] && I18N[LANG][k]) !== undefined ? I18N[LANG][k] : (I18N.es[k] !== undefined ? I18N.es[k] : k);
+  if(v) for(const key in v) s = s.split('{'+key+'}').join(v[key]);
+  return s;
+}
+/* separador decimal según idioma: 4,3 en catalán y castellano; 4.3 en inglés */
+function fmt(n, dec=1){
+  const s = Number(n).toFixed(dec);
+  return t('dec')==='.' ? s : s.replace('.', ',');
+}
+function norm(s){
+  return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+}
+/* RF06 y RF13: filtro con comodines * y ?. Sin comodines, busca por fragmento. */
+function matches(pattern, text){
+  const p = norm(pattern).trim(), s = norm(text);
+  if(!p) return true;
+  if(p.indexOf('*')>=0 || p.indexOf('?')>=0){
+    const rx = new RegExp('^' + p.replace(/[.+^${}()|[\]\\]/g,'\\$&').replace(/\*/g,'.*').replace(/\?/g,'.') + '$');
+    return rx.test(s);
+  }
+  return s.indexOf(p) >= 0;
+}
+/* RF14 y RF17: distancia real entre dos coordenadas (Haversine), en metros */
+function dist(a, b){
+  const R = 6371000, rad = Math.PI/180;
+  const dLat = (b.lat-a.lat)*rad, dLng = (b.lng-a.lng)*rad;
+  const s = Math.sin(dLat/2)**2 + Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin(dLng/2)**2;
+  return Math.round(2*R*Math.asin(Math.sqrt(s)));
+}
+function distOf(c){ return dist(ME_POS, {lat:c.lat, lng:c.lng}); }
+function fdist(m){ return m < 1000 ? m + ' m' : fmt(m/1000, 1) + ' km'; }
+
+function dAgo(days){ const d = new Date(); d.setDate(d.getDate()-days); return d; }
+/* fecha real de un registro, a partir del periodo en que se colocó */
+function logDate(l){
+  const n = new Date();
+  if(l.b === 'd') return new Date(n.getFullYear(), n.getMonth(), n.getDate(), Math.max(0, n.getHours()-l.k), 10, 0);
+  if(l.b === 'm') return new Date(n.getFullYear(), n.getMonth(), Math.max(1, n.getDate()-l.k), 12, 0, 0);
+  return new Date(n.getFullYear(), Math.max(0, n.getMonth()-l.k), Math.min(n.getDate(), 28), 12, 0, 0);
+}
+function fdate(d){
+  const p = n => String(n).padStart(2,'0');
+  return p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear();
+}
+function rel(date){
+  const mins = Math.floor((Date.now()-date.getTime())/60000);
+  if(mins < 2)    return t('rel.now');
+  if(mins < 60)   return t('rel.min',{n:mins});
+  const h = Math.floor(mins/60);  if(h < 24) return t('rel.h',{n:h});
+  const d = Math.floor(h/24);     if(d === 1) return t('rel.d1');
+  if(d < 30) return t('rel.d',{n:d});
+  const mo = Math.floor(d/30);    if(mo === 1) return t('rel.mo1');
+  if(mo < 12) return t('rel.mo',{n:mo});
+  const y = Math.floor(d/365);    return y === 1 ? t('rel.y1') : t('rel.y',{n:y});
+}
+
+let _sid = 0;
+function stars(v, size=13){
+  let h = '<span class="stars">';
+  for(let i=1;i<=5;i++){
+    const f = Math.max(0, Math.min(1, v-(i-1))) * 100, id = 'st'+(_sid++);
+    h += '<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" aria-hidden="true">'
+       + '<defs><linearGradient id="'+id+'"><stop offset="'+f+'%" stop-color="#FFC247"/><stop offset="'+f+'%" stop-color="#2A362F"/></linearGradient></defs>'
+       + '<path fill="url(#'+id+')" d="M12 2.2l2.95 5.98 6.6.96-4.78 4.66 1.13 6.57L12 17.27l-5.9 3.1 1.13-6.57L2.45 9.14l6.6-.96z"/></svg>';
+  }
+  return h + '</span>';
+}
+function bigStar(size){
+  return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.2l2.95 5.98 6.6.96-4.78 4.66 1.13 6.57L12 17.27l-5.9 3.1 1.13-6.57L2.45 9.14l6.6-.96z"/></svg>';
+}
+function initials(name){
+  const p = String(name||'').trim().split(/\s+/);
+  return ((p[0]||'')[0]||'' ).toUpperCase() + ((p[1]||'')[0]||'').toUpperCase();
+}
+
+/* accesos a los datos */
+const userById  = id => USERS.find(u => u.id===id) || {id:0, name:'?', email:''};
+const catById   = id => CATS.find(c => c.id===id) || null;
+const cacheById = id => CACHES.find(c => c.id===id) || null;
+const me        = () => userById(ME_ID);
+const isAdmin   = () => ROLE === 'admin';
+const logsOf    = id => LOGS.filter(l => l.cache===id);
+const myLog     = id => LOGS.find(l => l.cache===id && l.user===ME_ID) || null;
+function avgOf(id){
+  const ls = logsOf(id);
+  if(!ls.length) return 0;
+  return ls.reduce((a,l) => a+l.stars, 0) / ls.length;
+}
+function cachesOfCat(id){ return CACHES.filter(c => c.cat===id); }
+/* puede editar o eliminar: su autor o el administrador (RF22, RF23) */
+const canEditCache = c => !!c && (c.author===ME_ID || isAdmin());
+
+function photo(cls, h, extra){
+  return '<div class="ph '+cls+'" data-lbl="foto" style="'+(h?'height:'+h+'px;':'')+(extra||'')+'"></div>';
+}
+function toast(msg){
+  const el = $('#toast');
+  $('#toastMsg').innerHTML = msg;
+  el.classList.add('on');
+  clearTimeout(window._tt);
+  window._tt = setTimeout(() => el.classList.remove('on'), 2600);
+}
+/* para usar desde un onclick: el texto se traduce al pulsar, así que
+   ningún apóstrofo del catalán o del inglés se cuela en el atributo */
+function toastK(k){ toast(t(k)); }
+
+/* ============================================================
+   HOJA INFERIOR (acciones, filtros, orden y confirmaciones)
+   ============================================================ */
+function openSheet(html){
+  $('#sheet').innerHTML = '<div class="grab"></div>' + html;
+  $('#sheet').classList.add('on');
+  $('#sheetbg').classList.add('on');
+}
+function closeSheet(){
+  $('#sheet').classList.remove('on');
+  $('#sheetbg').classList.remove('on');
+}
+let _confirmFn = null;
+function askConfirm(o){
+  _confirmFn = o.onOk;
+  openSheet(
+    '<h4>'+o.title+'</h4><p class="sh-sub">'+o.body+'</p>'
+    + '<div class="btnrow" style="margin-top:20px">'
+    +   '<button class="btn sec" onclick="closeSheet()">'+t('m.cancel')+'</button>'
+    +   '<button class="btn '+(o.danger?'danger':'')+'" onclick="runConfirm()">'+(o.ok||t('m.delete'))+'</button>'
+    + '</div>'
+  );
+}
+function runConfirm(){ const f=_confirmFn; _confirmFn=null; closeSheet(); if(f) f(); }
+function infoSheet(title, body){
+  openSheet('<h4>'+title+'</h4><p class="sh-sub">'+body+'</p>'
+    + '<button class="btn sec" style="margin-top:20px" onclick="closeSheet()">'+t('m.close')+'</button>');
+}
+
+/* ============================================================
+   NAVEGACIÓN
+   ============================================================ */
+const SCREENS = [
+  {id:'home',        name:"Inicio",                     tab:'home'},
+  {id:'explore',     name:"Explorar y filtrar",         tab:'explore'},
+  {id:'map',         name:"Mapa y radio",               tab:'map'},
+  {id:'cache',       name:"Ficha del escondite",        tab:null},
+  {id:'logform',     name:"Registrar hallazgo",         tab:null},
+  {id:'cacheform',   name:"Crear / editar escondite",   tab:null},
+  {id:'cats',        name:"Categorías",                 tab:null, group:"Categorías"},
+  {id:'cat',         name:"Ficha de categoría",         tab:null},
+  {id:'catform',     name:"Crear / editar categoría",   tab:null},
+  {id:'ranks',       name:"Rankings día / mes / año",   tab:'ranks', group:"Rankings"},
+  {id:'me',          name:"Mi perfil",                  tab:'me',  group:"Cuenta"},
+  {id:'profileform', name:"Editar perfil",              tab:null},
+  {id:'login',       name:"Iniciar sesión",             tab:null, group:"Acceso"},
+  {id:'signup',      name:"Crear cuenta",               tab:null},
+  {id:'recover',     name:"Recuperar contraseña",       tab:null},
+  {id:'config',      name:"Configuración",              tab:null, group:"Ajustes"}
+];
+const TABS = [
+  {id:'home',    key:'nav.home',    icon:'<path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/>'},
+  {id:'explore', key:'nav.explore', icon:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'},
+  {id:'map',     key:'nav.map',     icon:'<path d="M12 21s7-6.3 7-11a7 7 0 1 0-14 0c0 4.7 7 11 7 11z"/><circle cx="12" cy="10" r="2.4"/>'},
+  {id:'ranks',   key:'nav.ranks',   icon:'<path d="M8 4h8v5a4 4 0 0 1-8 0V4zM8 5H5v2a3 3 0 0 0 3 3M16 5h3v2a3 3 0 0 1-3 3M10 17h4M9 20h6M12 13v4"/>'},
+  {id:'me',      key:'nav.me',      icon:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/>'}
+];
+/* pantallas previas a entrar: sin barra inferior ni FAB */
+const AUTH = ['login','signup','recover'];
+/* pantallas donde el FAB no tiene sentido */
+const NO_FAB = ['logform','cacheform','catform','profileform','config','cats','ranks'];
+
+/* requisitos funcionales → pantalla donde se cumplen */
+const RFS = [
+  {k:'RF01', s:'login',       t:"Login"},
+  {k:'RF02', s:'signup',      t:"Registro"},
+  {k:'RF03', s:'recover',     t:"Recuperar contraseña"},
+  {k:'RF04', s:'catform',     t:"Crear categoría", adm:1},
+  {k:'RF05', s:'cats',        t:"Listar categorías"},
+  {k:'RF06', s:'cats',        t:"Filtrar categorías con * y ?"},
+  {k:'RF07', s:'cat',         t:"Ampliar información de categoría"},
+  {k:'RF08', s:'catform',     t:"Modificar categoría", adm:1},
+  {k:'RF09', s:'cats',        t:"Eliminar categoría sin escondites", adm:1},
+  {k:'RF10', s:'cacheform',   t:"Crear escondite con GPS manual o automático"},
+  {k:'RF11', s:'explore',     t:"Listar escondites"},
+  {k:'RF12', s:'cat',         t:"Filtrar escondites por categoría"},
+  {k:'RF13', s:'explore',     t:"Filtrar escondites por nombre"},
+  {k:'RF14', s:'explore',     t:"Filtrar por rango de distancia"},
+  {k:'RF15', s:'explore',     t:"Filtrar por número de estrellas"},
+  {k:'RF16', s:'explore',     t:"Ordenar por valoración"},
+  {k:'RF17', s:'explore',     t:"Ordenar por distancia (por defecto)"},
+  {k:'RF18', s:'explore',     t:"Ordenar por fecha de creación"},
+  {k:'RF19', s:'cache',       t:"Ampliar información, mapa y distancia"},
+  {k:'RF20', s:'logform',     t:"Crear valoración de 1 a 5"},
+  {k:'RF21', s:'cache',       t:"Ver valoración global e individuales"},
+  {k:'RF22', s:'cacheform',   t:"Modificar escondite (autor o admin)"},
+  {k:'RF23', s:'cache',       t:"Eliminar escondite (autor o admin)"},
+  {k:'RF24', s:'cache',       t:"Eliminar valoración", adm:1},
+  {k:'RF25', s:'cache',       t:"Censurar comentario", adm:1},
+  {k:'RF26', s:null,          t:"Iniciar aprendizaje (juego)", no:1},
+  {k:'RF27', s:'ranks',       t:"10 mejores puntuaciones del día"},
+  {k:'RF28', s:'ranks',       t:"10 mejores puntuaciones del mes"},
+  {k:'RF29', s:'ranks',       t:"10 mejores puntuaciones del año"},
+  {k:'RF30', s:'profileform', t:"Editar perfil de usuario"}
+];
+
+function go(id, push=true){
+  if(push && current !== id) stack.push(current);
+  current = id;
+  $$('.page').forEach(p => p.classList.toggle('on', p.id === 'p-'+id));
+  const sc = SCREENS.find(s => s.id===id) || {};
+  $$('#bnav button').forEach(b => b.setAttribute('aria-current', b.dataset.tab===sc.tab ? 'true' : 'false'));
+  $$('#screenNav button').forEach(b => b.setAttribute('aria-current', b.dataset.id===id ? 'true' : 'false'));
+  const isAuth = AUTH.indexOf(id) >= 0;
+  $('#bnav').style.display = isAuth ? 'none' : 'flex';
+  $('#fab').style.display  = (isAuth || NO_FAB.indexOf(id) >= 0) ? 'none' : 'grid';
+  $('#rolebar').classList.toggle('on', isAdmin() && !isAuth);
+  closeSheet();
+  const v = $('#p'+'-'+id+' .view'); if(v) v.scrollTop = 0;
+}
+function back(){
+  const prev = stack.pop() || 'home';
+  current = prev; go(prev, false);
+}
+function navTo(id){
+  stack = [];
+  /* el panel gris es una herramienta de revisión: si la pantalla es solo
+     de administrador, se cambia el rol para que se pueda ver, y se avisa */
+  if(id === 'catform' && !isAdmin()){ setRole('admin'); toast(t('cfg.rolebar')); }
+  if(id === 'cache')     { currentCacheId = 1; renderCache(); }
+  if(id === 'logform')   { openLogForm(1, true); return; }
+  if(id === 'cacheform') { openCacheForm(null, true); return; }
+  if(id === 'cat')       { currentCatId = 1; renderCat(); }
+  if(id === 'catform')   { openCatForm(null, true); return; }
+  if(id === 'profileform'){ openProfileForm(true); return; }
+  go(id, false);
+}
+
+/* ============================================================
+   PIEZAS REUTILIZABLES
+   ============================================================ */
+const ICON = {
+  back:  '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>',
+  close: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+  plus:  '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+  more:  '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg>',
+  search:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+  chev:  '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>',
+  pin:   '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 21s7-6.3 7-11a7 7 0 1 0-14 0c0 4.7 7 11 7 11z"/><circle cx="12" cy="10" r="2.4"/></svg>',
+  info:  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5M12 8h.01"/></svg>',
+  filter:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M6 12h12M10 18h4"/></svg>',
+  sort:  '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16l-3-3M17 20V4l3 3"/></svg>',
+  edit:  '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L20 8l-4-4L4 16v4z"/></svg>',
+  trash: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
+  eyeoff:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 3l18 18M10.6 10.7a2 2 0 0 0 2.8 2.8M6.1 6.3C3.9 7.7 2.5 9.8 2 12c1.3 3.6 5.2 6 10 6 1.5 0 2.9-.3 4.2-.8M17.9 17.7c2-1.4 3.4-3.4 4.1-5.7-1.3-3.6-5.2-6-10-6-.7 0-1.4.1-2 .2"/></svg>',
+  eye:   '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 12c1.3-3.6 5.2-6 10-6s8.7 2.4 10 6c-1.3 3.6-5.2 6-10 6s-8.7-2.4-10-6z"/><circle cx="12" cy="12" r="2.6"/></svg>',
+  check: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
+  gear:  '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 1 1-4 0v-.1A1.6 1.6 0 0 0 7.5 19.4a1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.6 1.6 0 0 0 3 15a1.6 1.6 0 0 0-1.5-1H1.4a2 2 0 1 1 0-4h.1A1.6 1.6 0 0 0 3 9a1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.6 1.6 0 0 0 9 3a1.6 1.6 0 0 0 1-1.5V1.4a2 2 0 1 1 4 0v.1A1.6 1.6 0 0 0 15 3a1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.6 1.6 0 0 0 21 9h.1a2 2 0 1 1 0 4H21a1.6 1.6 0 0 0-1.6 1z" transform="translate(1.1 1.1) scale(.9)"/></svg>',
+  maps:  '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4 10 14M19 14v5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
+  bulb:  '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.3.3.5.7.5 1.1v1h6v-1c0-.4.2-.8.5-1.1A6 6 0 0 0 12 3z"/></svg>',
+  book:  '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h10a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3V4zM17 7h3v13H7"/></svg>',
+  layers:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5zM3 13l9 5 9-5"/></svg>',
+  crosshair:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><path d="M12 2v3.5M12 18.5V22M2 12h3.5M18.5 12H22"/></svg>',
+  mail:  '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="m3 7 9 6.5L21 7"/></svg>',
+  trophy:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0V4zM8 5H5v2a3 3 0 0 0 3 3M16 5h3v2a3 3 0 0 1-3 3M10 17h4M9 20h6M12 13v4"/></svg>'
+};
+
+function appbar(title, opts){
+  opts = opts || {};
+  return '<div class="appbar">'
+    + (opts.noBack ? '' : '<button class="iconbtn" onclick="back()" title="'+t('a11y.back')+'">'+(opts.closeIcon?ICON.close:ICON.back)+'</button>')
+    + '<h2>'+title+(opts.sub?'<small>'+opts.sub+'</small>':'')+'</h2>'
+    + (opts.action || '')
+  + '</div>';
+}
+function sectionHead(title, link){
+  return '<div class="sect"><h3>'+title+'</h3>'+(link||'')+'</div>';
+}
+function emptyState(icon, title, body){
+  return '<div class="empty"><div class="ic">'+icon+'</div><h4>'+title+'</h4><p>'+body+'</p></div>';
+}
+function ratingLine(id, size){
+  const ls = logsOf(id), a = avgOf(id);
+  if(!ls.length) return '<span style="color:var(--muted);font-size:11px">'+t('c.ratings0')+'</span>';
+  return stars(a, size||12) + '<b>'+fmt(a,1)+'</b><span style="color:var(--muted)">('+ls.length+')</span>';
+}
+
+/* tarjeta horizontal de escondite */
+function ccard(c){
+  const ls = logsOf(c.id), a = avgOf(c.id);
+  return '<button class="ccard" onclick="openCache('+c.id+')">'
+    + '<div class="ph '+c.ph+'" data-lbl="foto">'
+    +   (myLog(c.id) ? '<span class="badge gr" style="position:absolute;top:8px;left:8px">'+ICON.check+' '+t('c.found')+'</span>' : '')
+    + '</div>'
+    + '<div class="body">'
+    +   '<div class="t">'+esc(c.title)+'</div>'
+    +   '<div class="m">'+(ls.length ? stars(a,11)+'<b>'+fmt(a,1)+'</b>' : '<span style="color:var(--muted)">'+t('c.ratings0')+'</span>')+'</div>'
+    +   '<div class="d">'+esc(catById(c.cat) ? catById(c.cat).name : '—')+' · '+fdist(distOf(c))+'</div>'
+    + '</div>'
+  + '</button>';
+}
+/* fila de lista de escondite */
+function crow(c, rank){
+  const ls = logsOf(c.id), a = avgOf(c.id), cat = catById(c.cat);
+  return '<button class="crow" onclick="openCache('+c.id+')">'
+    + (rank ? '<span class="rk">'+rank+'</span>' : '')
+    + '<div class="ph '+c.ph+'" data-lbl="foto"></div>'
+    + '<div class="mid">'
+    +   '<div class="t">'+esc(c.title)+(myLog(c.id)?' <span style="color:var(--green-bright)">'+ICON.check+'</span>':'')+'</div>'
+    +   '<div class="r">'+ratingLine(c.id, 11)+'</div>'
+    +   '<div class="s">'+esc(cat?cat.name:'—')+' · '+t('lbl.dif')+' '+fmt(c.dif,1)+' · '+t('size.'+c.size)+'</div>'
+    + '</div>'
+    + '<span class="dist">'+fdist(distOf(c))+'</span>'
+    + '<span class="chev">'+ICON.chev+'</span>'
+  + '</button>';
+}
+
+/* ============================================================
+   1 · INICIO
+   ============================================================ */
+function renderHome(){
+  const near = CACHES.slice().sort((a,b) => distOf(a)-distOf(b)).slice(0,6);
+  const newest = CACHES.slice().sort((a,b) => a.d-b.d).slice(0,4);
+  const found = LOGS.filter(l => l.user===ME_ID).length;
+  const hidden = CACHES.filter(c => c.author===ME_ID).length;
+  const thisMonth = LOGS.filter(l => l.user===ME_ID && inPeriod(logDate(l), 'month')).length;
+
+  $('#homeView').innerHTML =
+    '<div class="appbar" style="align-items:flex-start">'
+    + '<h2 style="font-size:19px">'+t('home.greet')+' '+esc(me().name)+''
+    +   '<small style="display:flex;align-items:center;gap:5px;margin-top:4px;color:var(--green-bright)">'+ICON.pin+' Gràcia, Barcelona</small>'
+    + '</h2>'
+    + '<button class="iconbtn" onclick="go(\'config\')" title="'+t('cfg.title')+'">'+ICON.gear+'</button>'
+    + '</div>'
+
+    + '<div class="pad"><div class="searchbar" onclick="go(\'explore\');setTimeout(function(){var e=document.getElementById(\'exq\');if(e)e.focus()},60)">'
+    +   ICON.search + '<input placeholder="'+t('home.searchPh')+'" readonly style="cursor:pointer">'
+    + '</div></div>'
+
+    + '<div class="pad" style="margin-top:14px"><div class="stats">'
+    +   '<div class="statb"><div class="n">'+found+'</div><div class="l">'+t('home.sFound')+'</div></div>'
+    +   '<div class="statb"><div class="n">'+hidden+'</div><div class="l">'+t('home.sHidden')+'</div></div>'
+    +   '<div class="statb"><div class="n">'+thisMonth+'</div><div class="l">'+t('home.sMonth')+'</div></div>'
+    + '</div></div>'
+
+    + '<div class="pad">'+sectionHead(t('home.cats'), '<a onclick="go(\'cats\')">'+t('home.seeAll')+'</a>')+'</div>'
+    + '<div class="chips">'
+    +   CATS.map(c => '<button class="chip" onclick="openCat('+c.id+')">'+esc(c.name)+'</button>').join('')
+    + '</div>'
+
+    + '<div class="pad">'+sectionHead(t('home.near'), '<a onclick="go(\'map\')">'+t('home.seeMap')+'</a>')+'</div>'
+    + '<div class="hcar">'+near.map(ccard).join('')+'</div>'
+
+    + '<div class="pad" style="margin-top:22px">'
+    +   '<div class="card" style="background:linear-gradient(135deg,rgba(22,163,74,.22),rgba(10,92,43,.14));border-color:rgba(22,163,74,.3)">'
+    +     '<div style="display:flex;align-items:center;gap:12px">'
+    +       '<div style="width:40px;height:40px;flex:0 0 40px;border-radius:13px;background:var(--green-tint-2);display:grid;place-items:center;color:var(--green-bright)">'+ICON.trophy+'</div>'
+    +       '<div style="flex:1;min-width:0">'
+    +         '<div style="font-size:14px;font-weight:660">'+t('home.rankT')+'</div>'
+    +         '<div style="font-size:11.5px;color:var(--text-2);margin-top:4px;line-height:1.45">'+t('home.rankS')+'</div>'
+    +       '</div>'
+    +     '</div>'
+    +     '<button class="btn sm" style="margin-top:13px" onclick="openRanks(\'day\')">'+t('home.rankGo')+'</button>'
+    +   '</div>'
+    + '</div>'
+
+    + '<div class="pad">'+sectionHead(t('home.newest'), '<a onclick="go(\'explore\');setSort(\'new\')">'+t('home.seeAll')+'</a>')+'</div>'
+    + '<div class="pad">'+newest.map(c => crow(c)).join('')+'</div>'
+
+    + '<div style="margin-top:20px">'
+    +   '<div class="note-in">'+ICON.info+'<span>'+t('cf.store')+'</span></div>'
+    + '</div>';
+}
+
+/* ============================================================
+   2 · EXPLORAR — RF11 a RF18
+   ============================================================ */
+function filtered(){
+  let out = CACHES.filter(c => {
+    if(!matches(F.q, c.title)) return false;                               /* RF13 */
+    if(F.cat && c.cat !== F.cat) return false;                             /* RF12 */
+    const d = distOf(c);
+    if(F.dmin != null && d < F.dmin) return false;                         /* RF14 */
+    if(F.dmax != null && d > F.dmax) return false;                         /* RF14 */
+    if(F.stars != null && avgOf(c.id) < F.stars) return false;             /* RF15 */
+    return true;
+  });
+  const by = {
+    near:  (a,b) => distOf(a)-distOf(b),                                   /* RF17, por defecto */
+    far:   (a,b) => distOf(b)-distOf(a),                                   /* RF17 */
+    best:  (a,b) => avgOf(b.id)-avgOf(a.id) || distOf(a)-distOf(b),        /* RF16 */
+    worst: (a,b) => avgOf(a.id)-avgOf(b.id) || distOf(a)-distOf(b),        /* RF16 */
+    new:   (a,b) => a.d-b.d                                               /* RF18 */
+  };
+  return out.sort(by[F.sort] || by.near);
+}
+function activeChips(){
+  const out = [];
+  if(F.cat)        out.push(['cat',  esc(catById(F.cat).name)]);
+  if(F.dmin!=null || F.dmax!=null){
+    out.push(['dist', t('f.range',{a: F.dmin!=null?fdist(F.dmin):'0', b: F.dmax!=null?fdist(F.dmax):'∞'})]);
+  }
+  if(F.stars!=null) out.push(['stars', F.stars + ' ★ ' + t('f.starsN',{n:''}).trim()]);
+  return out;
+}
+function clearFilter(k){
+  if(k==='cat') F.cat=null;
+  if(k==='dist'){ F.dmin=null; F.dmax=null; }
+  if(k==='stars') F.stars=null;
+  renderExplore();
+}
+function clearAllFilters(){ F = {q:F.q, cat:null, dmin:null, dmax:null, stars:null, sort:'near'}; renderExplore(); }
+function setSort(s){ F.sort = s; closeSheet(); renderExplore(); go('explore'); }
+
+function renderExplore(){
+  const list = filtered(), chips = activeChips();
+  $('#exploreView').innerHTML =
+    appbar(t('ex.title'), {noBack:true,
+      action:'<button class="iconbtn" onclick="openFilterSheet()" title="'+t('a11y.filter')+'">'+ICON.filter+'</button>'})
+    + '<div class="pad"><div class="searchbar">'
+    +   ICON.search
+    +   '<input id="exq" value="'+esc(F.q)+'" placeholder="'+t('ex.ph')+'" autocomplete="off" oninput="F.q=this.value;renderExplore();restoreFocus()">'
+    +   (F.q ? '<button class="iconbtn" style="width:22px;height:22px;flex:0 0 22px;background:var(--surface-3)" onclick="F.q=\'\';renderExplore()" title="'+t('a11y.clear')+'">'+ICON.close+'</button>' : '')
+    + '</div></div>'
+    + '<div class="note-in" style="margin-top:11px">'+ICON.info+'<span>'+t('ex.wild')+'</span></div>'
+
+    + '<div class="pad" style="display:flex;align-items:center;gap:10px;margin-top:15px">'
+    +   '<span style="flex:1;font-size:12px;color:var(--muted)">'+(list.length===1?t('ex.n1'):t('ex.n',{n:list.length}))+'</span>'
+    +   '<button class="chip" onclick="openSortSheet()">'+ICON.sort+' '+t('sort.'+F.sort)+'</button>'
+    + '</div>'
+
+    + (chips.length
+        ? '<div class="chips" style="margin-top:11px">'
+          + chips.map(c => '<button class="chip on" onclick="clearFilter(\''+c[0]+'\')">'+c[1]+'<span class="x">×</span></button>').join('')
+          + '<button class="chip" onclick="clearAllFilters()">'+t('ex.clear')+'</button>'
+          + '</div>'
+        : '')
+
+    + (list.length
+        ? '<div class="pad" style="margin-top:14px">'+list.map(c => crow(c)).join('')+'</div>'
+        : emptyState(ICON.search, t('ex.emptyT'), t('ex.emptyB')));
+}
+function restoreFocus(){
+  const e = $('#exq');
+  if(e){ e.focus(); e.setSelectionRange(e.value.length, e.value.length); }
+}
+
+function openFilterSheet(){
+  const D = [[null,null],[0,500],[500,2000],[2000,null]];
+  openSheet(
+    '<h4>'+t('f.title')+'</h4><p class="sh-sub">'+t('f.sub')+'</p>'
+    + '<div class="grp"><div class="gl">'+t('f.cat')+'</div><div class="chips">'
+    +   '<button class="chip '+(F.cat===null?'on':'')+'" onclick="F.cat=null;openFilterSheet()">'+t('f.catAll')+'</button>'
+    +   CATS.map(c => '<button class="chip '+(F.cat===c.id?'on':'')+'" onclick="F.cat='+c.id+';openFilterSheet()">'+esc(c.name)+'</button>').join('')
+    + '</div></div>'
+
+    + '<div class="grp"><div class="gl">'+t('f.dist')+'</div>'
+    +   '<div style="display:flex;gap:10px">'
+    +     '<div class="field" style="flex:1;margin-top:0"><label>'+t('f.min')+' (m)</label><div class="box">'
+    +       '<input id="fdmin" type="number" min="0" step="50" value="'+(F.dmin!=null?F.dmin:'')+'" placeholder="0"></div></div>'
+    +     '<div class="field" style="flex:1;margin-top:0"><label>'+t('f.max')+' (m)</label><div class="box">'
+    +       '<input id="fdmax" type="number" min="0" step="50" value="'+(F.dmax!=null?F.dmax:'')+'" placeholder="∞"></div></div>'
+    +   '</div>'
+    +   '<div class="chips" style="margin-top:11px">'
+    +     D.map(d => '<button class="chip '+(F.dmin===d[0]&&F.dmax===d[1]?'on':'')+'" onclick="F.dmin='+(d[0]===null?'null':d[0])+';F.dmax='+(d[1]===null?'null':d[1])+';openFilterSheet()">'
+    +       (d[0]===null && d[1]===null ? t('f.catAll')
+            : t('f.range',{a:d[0]!=null?fdist(d[0]):'0', b:d[1]!=null?fdist(d[1]):'∞'})) + '</button>').join('')
+    +   '</div>'
+    + '</div>'
+
+    + '<div class="grp"><div class="gl">'+t('f.stars')+'</div><div class="chips">'
+    +   '<button class="chip '+(F.stars===null?'on':'')+'" onclick="F.stars=null;openFilterSheet()">'+t('f.starsAll')+'</button>'
+    +   [5,4,3,2,1].map(n => '<button class="chip '+(F.stars===n?'on':'')+'" onclick="F.stars='+n+';openFilterSheet()">'+n+' ★ '+t('f.starsN',{n:''}).replace(/^\s*/,'')+'</button>').join('')
+    + '</div></div>'
+
+    + '<div class="btnrow" style="margin-top:22px">'
+    +   '<button class="btn sec" onclick="clearAllFilters();closeSheet()">'+t('f.reset')+'</button>'
+    +   '<button class="btn" onclick="applyFilterSheet()">'+t('f.apply')+'</button>'
+    + '</div>'
+  );
+}
+function applyFilterSheet(){
+  const a = $('#fdmin').value.trim(), b = $('#fdmax').value.trim();
+  F.dmin = a === '' ? null : Math.max(0, parseInt(a,10) || 0);
+  F.dmax = b === '' ? null : Math.max(0, parseInt(b,10) || 0);
+  if(F.dmin != null && F.dmax != null && F.dmin > F.dmax){ const x=F.dmin; F.dmin=F.dmax; F.dmax=x; }
+  closeSheet(); renderExplore();
+}
+function openSortSheet(){
+  const O = [['near',1],['far',0],['best',0],['worst',0],['new',0]];
+  openSheet('<h4>'+t('ex.sort')+'</h4><p class="sh-sub">'+t('f.sub')+'</p>'
+    + '<div class="opts" style="margin-top:14px">'
+    + O.map(o => '<button class="optrow '+(F.sort===o[0]?'on':'')+'" onclick="setSort(\''+o[0]+'\')">'
+        + '<div class="mid"><div class="t">'+t('sort.'+o[0])+'</div>'
+        + (o[1] ? '<div class="s">'+t('sort.byDefault')+'</div>' : '') + '</div>'
+        + '<span class="ra"></span></button>').join('')
+    + '</div>');
+}
+
+/* ============================================================
+   3 · MAPA — RF17 y RF14 en forma de radio
+   ============================================================ */
+const MB = {lat0:41.448, lat1:41.384, lng0:2.128, lng1:2.176};
+const mx = lng => (lng-MB.lng0)/(MB.lng1-MB.lng0)*100;
+const my = lat => (MB.lat0-lat)/(MB.lat0-MB.lat1)*100;
+const PX_M_X = 393/((MB.lng1-MB.lng0)*111320*Math.cos(41.4*Math.PI/180));
+const PX_M_Y = 822/((MB.lat0-MB.lat1)*110574);
+let mapRadius = 500;
+
+function mapDecor(){
+  let h = '';
+  const streetsH = [8,19,29,38,47,56,64,73,82,91];
+  const streetsV = [9,20,31,42,53,64,75,86];
+  streetsH.forEach(p => h += '<div class="st" style="left:0;right:0;top:'+p+'%;height:3px"></div>');
+  streetsV.forEach(p => h += '<div class="st" style="top:0;bottom:0;left:'+p+'%;width:3px"></div>');
+  for(let r=0;r<10;r++) for(let c=0;c<8;c++){
+    if((r*7+c*3) % 5 === 0) continue;
+    h += '<div class="blk" style="left:'+(streetsV[c]+1.2)+'%;top:'+(streetsH[r]+1.1)+'%;width:9%;height:7.6%"></div>';
+  }
+  h += '<div class="pk" style="left:4%;top:12%;width:26%;height:15%"></div>';
+  h += '<div class="pk" style="left:52%;top:4%;width:30%;height:11%"></div>';
+  h += '<div class="pk" style="left:62%;top:30%;width:22%;height:9%"></div>';
+  h += '<div class="wtr" style="left:0;top:86%;width:32%;height:8%"></div>';
+  return h;
+}
+function renderMap(){
+  const R = mapRadius;
+  const inR = CACHES.filter(c => R === null || distOf(c) <= R).sort((a,b) => distOf(a)-distOf(b));
+  const label = R === null ? t('f.catAll') : fdist(R);
+
+  $('#p-map').innerHTML =
+    '<div style="position:absolute;inset:var(--top) 0 0;overflow:hidden">'
+    + '<div class="mapcanvas">' + mapDecor()
+    +   (R !== null
+          ? '<div class="radius" style="left:'+mx(ME_POS.lng)+'%;top:'+my(ME_POS.lat)+'%;width:'+(2*R*PX_M_X)+'px;height:'+(2*R*PX_M_Y)+'px"></div>'
+          : '')
+    +   '<div class="medot" style="left:'+mx(ME_POS.lng)+'%;top:'+my(ME_POS.lat)+'%"><div class="halo"></div><div class="c"></div></div>'
+    +   inR.map(c => {
+          const a = avgOf(c.id), f = myLog(c.id) ? ' found' : '';
+          return '<button class="pin'+f+'" style="left:'+mx(c.lng)+'%;top:'+my(c.lat)+'%" onclick="openCache('+c.id+')" title="'+esc(c.title)+'">'
+            + '<span class="lbl">'+(a ? fmt(a,1) : '–')+'</span>'
+            + '<svg width="26" height="34" viewBox="0 0 26 34" fill="none" aria-hidden="true">'
+            +   '<path d="M13 33S25 20.5 25 13A12 12 0 1 0 1 13c0 7.5 12 20 12 20z" fill="#16A34A" stroke="#2EE06A" stroke-width="1.5"/>'
+            +   '<circle cx="13" cy="13" r="4.4" fill="#06090A" fill-opacity=".55"/>'
+            + '</svg></button>';
+        }).join('')
+    + '</div>'
+
+    + '<div class="maptools">'
+    +   '<button class="iconbtn" onclick="openRadiusSheet()" title="'+t('a11y.layers')+'">'+ICON.layers+'</button>'
+    +   '<button class="iconbtn" onclick="openFilterSheet()" title="'+t('a11y.filter')+'">'+ICON.filter+'</button>'
+    +   '<button class="iconbtn" onclick="toastK(\'map.center\')" title="'+t('map.center')+'">'+ICON.crosshair+'</button>'
+    + '</div>'
+
+    + '<div class="msheet">'
+    +   '<div class="grab"></div>'
+    +   '<div class="ttl">'+(inR.length===1?t('ex.n1'):t('ex.n',{n:inR.length}))+' <small>· '+label+'</small></div>'
+    +   (inR.length
+          ? '<div class="hcar">'+inR.map(ccard).join('')+'</div>'
+          : '<div style="padding:4px 18px 10px;font-size:12px;color:var(--muted);line-height:1.5">'+t('ex.emptyB')+'</div>')
+    + '</div>'
+    + '</div>';
+}
+function openRadiusSheet(){
+  const R = [500,1000,3000,null];
+  openSheet('<h4>'+t('f.dist')+'</h4><p class="sh-sub">'+t('f.sub')+'</p>'
+    + '<div class="opts" style="margin-top:14px">'
+    + R.map(r => '<button class="optrow '+(mapRadius===r?'on':'')+'" onclick="mapRadius='+(r===null?'null':r)+';closeSheet();renderMap()">'
+        + '<div class="mid"><div class="t">'+(r===null?t('f.catAll'):fdist(r))+'</div>'
+        + '<div class="s">'+CACHES.filter(c => r===null || distOf(c)<=r).length+' '+t('ex.n',{n:''}).trim()+'</div></div>'
+        + '<span class="ra"></span></button>').join('')
+    + '</div>');
+}
+
+/* ============================================================
+   4 · FICHA DEL ESCONDITE — RF19, RF21, RF23, RF24, RF25
+   ============================================================ */
+let hintOpen = false;
+
+function openCache(id){ currentCacheId = id; hintOpen = false; renderCache(); go('cache'); }
+
+function mapsUrl(c){
+  return 'https://www.google.com/maps/search/?api=1&query=' + c.lat + ',' + c.lng;
+}
+/* mini mapa: la dirección entre tú y el escondite es correcta;
+   la separación en pantalla es indicativa, la distancia real va escrita */
+function miniMap(c){
+  const dLng = ME_POS.lng - c.lng, dLat = ME_POS.lat - c.lat;
+  const len = Math.sqrt(dLng*dLng + dLat*dLat) || 1;
+  const k = Math.min(1, Math.sqrt(distOf(c)/2500));
+  const vx = dLng/len*k, vy = -dLat/len*k;
+  const px = 50 + vx*31, py = 40 + vy*34;
+  return '<div class="minimap" onclick="window.open(\''+mapsUrl(c)+'\',\'_blank\')">'
+    + '<div class="mapcanvas">' + mapDecor()
+    +   '<svg style="position:absolute;inset:0;width:100%;height:100%;z-index:1" aria-hidden="true">'
+    +     '<line x1="50%" y1="40%" x2="'+px+'%" y2="'+py+'%" stroke="#2EE06A" stroke-opacity=".55" stroke-width="1.5" stroke-dasharray="5 4"/>'
+    +   '</svg>'
+    +   '<div class="medot" style="left:'+px+'%;top:'+py+'%"><div class="halo"></div><div class="c"></div></div>'
+    +   '<div class="pin" style="left:50%;top:40%"><svg width="26" height="34" viewBox="0 0 26 34" fill="none" aria-hidden="true">'
+    +     '<path d="M13 33S25 20.5 25 13A12 12 0 1 0 1 13c0 7.5 12 20 12 20z" fill="#16A34A" stroke="#2EE06A" stroke-width="1.5"/>'
+    +     '<circle cx="13" cy="13" r="4.4" fill="#06090A" fill-opacity=".55"/></svg></div>'
+    +   '<span class="badge dk" style="position:absolute;left:10px;bottom:10px;z-index:5">'+ICON.pin+' '+fdist(distOf(c))+'</span>'
+    + '</div></div>';
+}
+/* desglose de 5 a 1 estrellas (RF21) */
+function breakdown(id){
+  const ls = logsOf(id), n = ls.length, a = avgOf(id);
+  let bars = '';
+  for(let s=5;s>=1;s--){
+    const k = ls.filter(l => l.stars===s).length;
+    const p = n ? Math.round(k/n*100) : 0;
+    bars += '<div class="bar"><span class="k">'+s+'</span>'
+      + '<span class="tr"><span class="fl" style="width:'+p+'%"></span></span>'
+      + '<span class="p">'+p+'% · '+k+'</span></div>';
+  }
+  return '<div class="card"><div class="brk">'
+    + '<div class="big"><div class="n">'+(n?fmt(a,1):'–')+'</div>'
+    +   '<div style="margin-top:7px">'+stars(a,13)+'</div>'
+    +   '<div class="c">'+(n===0?t('c.ratings0'):n===1?t('c.ratings1'):t('c.ratings',{n:n}))+'</div></div>'
+    + '<div class="bars">'+bars+'</div>'
+  + '</div></div>';
+}
+/* una valoración individual (RF21) con las acciones de admin (RF24, RF25) */
+function logCard(l){
+  const u = userById(l.user), mine = l.user===ME_ID;
+  let body;
+  if(l.censored)      body = '<div class="cens">'+t('lg.censored')+'</div>';
+  else if(l.text)     body = '<div class="tx">'+esc(l.text)+'</div>';
+  else                body = '';
+  let acts = '';
+  if(mine){
+    acts = '<button class="tinybtn" onclick="openLogForm('+l.cache+')">'+t('lg.editMine')+'</button>'
+         + '<button class="tinybtn danger" onclick="askDelMyLog('+l.id+')">'+t('lg.delMine')+'</button>';
+  } else {
+    acts = '<button class="tinybtn" onclick="toastK(\'lg.usefulToast\')">'+t('lg.useful')+'</button>'
+         + '<button class="tinybtn" onclick="toastK(\'lg.reportToast\')">'+t('lg.report')+'</button>';
+  }
+  if(isAdmin()){
+    if(l.text && !l.censored)
+      acts += '<button class="tinybtn danger" onclick="askCensor('+l.id+')">'+t('lg.censor')+'</button>';
+    acts += '<button class="tinybtn danger" onclick="askDelLog('+l.id+')">'+t('lg.del')+'</button>';
+  }
+  return '<div class="logc">'
+    + '<div class="hd">'
+    +   '<div class="av">'+initials(u.name)+'</div>'
+    +   '<div class="who"><div class="n">'+esc(u.name)+(mine?' · '+t('m.you'):'')+'</div>'
+    +     '<div class="w">'+rel(logDate(l))+(l.signed?' · '+t('lg.signedBadge'):'')+'</div></div>'
+    +   '<div>'+stars(l.stars,13)+'</div>'
+    + '</div>'
+    + body
+    + '<div class="acts">'+acts+'</div>'
+  + '</div>';
+}
+
+function renderCache(){
+  const c = cacheById(currentCacheId);
+  if(!c){ go('explore'); return; }
+  const cat = catById(c.cat), au = userById(c.author), ls = logsOf(c.id);
+  const ordered = ls.slice().sort((a,b) => logDate(b)-logDate(a));            /* RF21: de más reciente a más antigua */
+  const mine = myLog(c.id);
+
+  $('#cacheView').innerHTML =
+    '<div class="hero">'
+    + '<div class="ph '+c.ph+'" data-lbl="foto del escondite"></div><div class="shade"></div>'
+    + '<div class="top">'
+    +   '<button class="iconbtn" onclick="back()" title="'+t('a11y.back')+'">'+ICON.back+'</button>'
+    +   '<span class="sp"></span>'
+    +   '<button class="iconbtn" onclick="toggleSave('+c.id+')" title="'+t('c.save')+'">'
+    +     '<svg width="17" height="17" viewBox="0 0 24 24" fill="'+(saved.has(c.id)?'currentColor':'none')+'" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21V3z"/></svg></button>'
+    +   '<button class="iconbtn" onclick="toastK(\'c.linkCopied\')" title="'+t('c.share')+'">'
+    +     '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M12 15V3M8 7l4-4 4 4"/></svg></button>'
+    +   (canEditCache(c)
+          ? '<button class="iconbtn" onclick="openCacheActions('+c.id+')" title="'+t('a11y.more')+'">'+ICON.more+'</button>'
+          : '')
+    + '</div>'
+    + '<div class="info">'
+    +   '<div class="bdgs">'
+    +     '<span class="badge gr">'+esc(cat?cat.name:'—')+'</span>'
+    +     '<span class="badge">'+t('lbl.size')+' · '+t('size.'+c.size)+'</span>'
+    +     (mine ? '<span class="badge gr">'+ICON.check+' '+t('c.found')+'</span>' : '')
+    +   '</div>'
+    +   '<h1>'+esc(c.title)+'</h1>'
+    +   '<div class="sub">'+esc(au.name)+' · '+t('c.distOf',{d:fdist(distOf(c))})+'</div>'
+    + '</div>'
+    + '</div>'
+
+    + '<div class="pad">'
+    +   '<button class="btn" onclick="openLogForm('+c.id+')">'
+    +     (mine ? ICON.edit + t('c.logAgain') : bigStar(18) + t('c.logIt')) + '</button>'
+
+    +   '<div style="margin-top:18px">'+breakdown(c.id)+'</div>'
+
+    +   '<div class="kv" style="margin-top:14px">'
+    +     '<div class="i"><div class="l">'+t('lbl.dif')+'</div><div class="v">'+fmt(c.dif,1)+' / 5</div></div>'
+    +     '<div class="i"><div class="l">'+t('lbl.terr')+'</div><div class="v">'+fmt(c.terr,1)+' / 5</div></div>'
+    +     '<div class="i"><div class="l">'+t('m.author')+'</div><div class="v">'+esc(au.name)+'</div></div>'
+    +     '<div class="i"><div class="l">'+t('m.created')+'</div><div class="v">'+fdate(dAgo(c.d))+'</div></div>'
+    +   '</div>'
+
+    +   '<p style="font-size:13.5px;color:var(--text-2);line-height:1.65;margin-top:16px">'+esc(c.desc)+'</p>'
+
+    +   '<div class="card" style="margin-top:16px">'
+    +     '<div style="display:flex;align-items:center;gap:9px">'
+    +       '<span style="color:var(--gold);display:flex">'+ICON.bulb+'</span>'
+    +       '<b style="flex:1;font-size:13px;font-weight:650">'+t('c.hint')+'</b>'
+    +       '<button class="tinybtn" onclick="hintOpen=!hintOpen;renderCache()">'+(hintOpen?t('c.hintHide'):t('c.hintShow'))+'</button>'
+    +     '</div>'
+    +     (hintOpen
+            ? '<div style="font-size:13px;color:var(--text-2);line-height:1.6;margin-top:11px">'+esc(c.hint)+'</div>'
+            : '<div style="font-size:11.5px;color:var(--muted);line-height:1.5;margin-top:9px">'+t('c.hintSpoil')+'</div>')
+    +   '</div>'
+
+    +   sectionHead(t('c.where'))
+    +   miniMap(c)
+    +   '<div style="margin-top:10px"><button class="linkrow" onclick="window.open(\''+mapsUrl(c)+'\',\'_blank\')">'
+    +     '<span style="color:var(--green-bright);display:flex">'+ICON.maps+'</span>'
+    +     '<div class="mid"><div class="t">'+t('c.openMaps')+'</div>'
+    +       '<div class="s">'+t('c.coords')+': '+c.lat.toFixed(4)+', '+c.lng.toFixed(4)+'</div></div>'
+    +     ICON.chev + '</button></div>'
+
+    +   sectionHead((ls.length===0?t('c.logs'):t('c.logs')+' · '+ls.length))
+    +   (ordered.length
+          ? ordered.map(logCard).join('')
+          : emptyState(ICON.book, t('c.noLogsT'), t('c.noLogsB')))
+    + '</div>';
+}
+function toggleSave(id){
+  if(saved.has(id)) saved.delete(id); else { saved.add(id); toast(t('c.saved')); }
+  renderCache();
+}
+/* RF22 y RF23: solo el autor del escondite y el administrador */
+function openCacheActions(id){
+  const c = cacheById(id), n = logsOf(id).length;
+  openSheet('<h4>'+t('m.actions')+'</h4><p class="sh-sub">'+esc(c.title)+'</p>'
+    + '<div style="margin-top:12px">'
+    +   '<button class="actrow" onclick="closeSheet();openCacheForm('+id+')">'+ICON.edit
+    +     '<span class="mid">'+t('c.edit')+'<span class="s">'+t('c.editS')+'</span></span></button>'
+    +   '<button class="actrow danger" onclick="askDelCache('+id+')">'+ICON.trash
+    +     '<span class="mid">'+t('c.del')+'<span class="s">'+t('c.delS')+'</span></span></button>'
+    + '</div>');
+}
+function askDelCache(id){
+  const c = cacheById(id);
+  askConfirm({
+    title: t('c.delQ',{t:esc(c.title)}),
+    body:  t('c.delB',{n:logsOf(id).length}),
+    danger:true, ok:t('m.delete'),
+    onOk: function(){
+      LOGS = LOGS.filter(l => l.cache !== id);
+      CACHES = CACHES.filter(x => x.id !== id);
+      currentCacheId = null;
+      toast(t('c.deleted'));
+      renderAll(); go('explore', false); stack = [];
+    }
+  });
+}
+/* RF24: solo el administrador puede eliminar una valoración entera */
+function askDelLog(id){
+  const l = LOGS.find(x => x.id===id), u = userById(l.user);
+  askConfirm({
+    title:t('lg.delQ'), body:t('lg.delB',{u:esc(u.name)}), danger:true, ok:t('m.delete'),
+    onOk:function(){ LOGS = LOGS.filter(x => x.id!==id); toast(t('lg.delOk')); renderAll(); }
+  });
+}
+/* RF25: solo el administrador, y solo el comentario: la valoración se queda */
+function askCensor(id){
+  const l = LOGS.find(x => x.id===id), u = userById(l.user);
+  askConfirm({
+    title:t('lg.censorQ'), body:t('lg.censorB',{u:esc(u.name), s:l.stars}), danger:true, ok:t('lg.censor'),
+    onOk:function(){ l.censored = true; toast(t('lg.censorOk')); renderAll(); }
+  });
+}
+function askDelMyLog(id){
+  const l = LOGS.find(x => x.id===id);
+  askConfirm({
+    title:t('lg.delQ'), body:t('lg.delB',{u:t('m.you')}), danger:true, ok:t('m.delete'),
+    onOk:function(){ LOGS = LOGS.filter(x => x.id!==id); toast(t('lg.delOk')); renderAll(); }
+  });
+}
+
+/* ============================================================
+   5 · REGISTRAR HALLAZGO — RF20
+   El registro y la valoración son el mismo gesto: estrellas
+   obligatorias, comentario opcional, autor y fecha automáticos.
+   ============================================================ */
+let LF = {cache:null, stars:0, text:'', signed:true, editing:null};
+
+function openLogForm(cacheId, silent){
+  const prev = myLog(cacheId);
+  LF = {
+    cache: cacheId,
+    stars: prev ? prev.stars : 0,
+    text:  prev && !prev.censored ? prev.text : '',
+    signed: prev ? prev.signed : true,
+    editing: prev ? prev.id : null
+  };
+  renderLogForm();
+  go('logform', !silent);
+}
+function renderLogForm(){
+  const c = cacheById(LF.cache);
+  if(!c){ go('explore'); return; }
+  const lbl = LF.stars ? t('lf.s'+LF.stars) : t('lf.tapStar');
+
+  $('#logFormView').innerHTML =
+    appbar(t('lf.title'), {closeIcon:true})
+    + '<div class="pad">'
+    +   '<div class="card" style="display:flex;align-items:center;gap:12px;padding:11px 12px">'
+    +     '<div class="ph '+c.ph+'" data-lbl="foto" style="width:50px;height:50px;flex:0 0 50px;border-radius:11px"></div>'
+    +     '<div style="flex:1;min-width:0">'
+    +       '<div style="font-size:13.5px;font-weight:640;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(c.title)+'</div>'
+    +       '<div style="font-size:11.5px;color:var(--muted);margin-top:4px">'+esc(catById(c.cat).name)+' · '+fdist(distOf(c))+'</div>'
+    +     '</div>'
+    +     '<button class="tinybtn" onclick="openCachePicker()">'+t('lf.change')+'</button>'
+    +   '</div>'
+
+    +   '<div style="text-align:center;margin-top:24px">'
+    +     '<div style="font-size:16px;font-weight:660;letter-spacing:-.015em">'+t('lf.q')+'</div>'
+    +     '<div class="bigstars">'
+    +       [1,2,3,4,5].map(n => '<button class="'+(LF.stars>=n?'on':'')+'" onclick="LF.stars='+n+';renderLogForm()" aria-label="'+n+'">'+bigStar(36)+'</button>').join('')
+    +     '</div>'
+    +     '<div style="font-size:12.5px;color:'+(LF.stars?'var(--green-bright)':'var(--muted)')+';font-weight:'+(LF.stars?'650':'400')+'">'+lbl+'</div>'
+    +   '</div>'
+
+    +   '<div class="chk '+(LF.signed?'on':'')+'" onclick="LF.signed=!LF.signed;renderLogForm()" style="margin-top:22px">'
+    +     '<span class="bx">'+ICON.check+'</span>'
+    +     '<span><b style="color:var(--text);font-weight:620">'+t('lf.signed')+'</b><br>'
+    +       '<span style="font-size:11.5px;color:var(--muted)">'+t('lf.signedS')+'</span></span>'
+    +   '</div>'
+
+    +   '<div class="field">'
+    +     '<label>'+t('lf.comment')+' <span style="color:var(--muted);font-weight:400">· '+t('m.optional')+'</span></label>'
+    +     '<div class="box"><textarea rows="4" maxlength="500" placeholder="'+t('lf.commentPh')+'" '
+    +       'oninput="LF.text=this.value;document.getElementById(\'lfc\').textContent=this.value.length+\'/500\'">'+esc(LF.text)+'</textarea></div>'
+    +     '<div class="counter" id="lfc">'+LF.text.length+'/500</div>'
+    +   '</div>'
+
+    +   '<div class="field"><label>'+t('lf.photos')+' <span style="color:var(--muted);font-weight:400">· '+t('m.optional')+'</span></label>'
+    +     '<button class="addph" onclick="infoSheet(t(\'lf.photos\'),t(\'cf.store\'))"><span class="in">'+ICON.plus+t('lf.add')+'</span></button>'
+    +   '</div>'
+
+    +   '<button class="btn" style="margin-top:22px" '+(LF.stars?'':'disabled')+' onclick="submitLog()">'
+    +     (LF.editing ? t('lf.update') : t('lf.publish')) + '</button>'
+    +   '<p class="legal">'+t('lf.legal')+'</p>'
+    + '</div>';
+}
+function openCachePicker(){
+  const near = CACHES.slice().sort((a,b) => distOf(a)-distOf(b)).slice(0,8);
+  openSheet('<h4>'+t('lf.change')+'</h4><p class="sh-sub">'+t('sort.near')+'</p>'
+    + '<div style="margin-top:10px">'
+    + near.map(c => '<button class="crow" onclick="closeSheet();LF.cache='+c.id+';LF.editing=(myLog('+c.id+')||{}).id||null;renderLogForm()">'
+        + '<div class="ph '+c.ph+'" data-lbl="foto"></div>'
+        + '<div class="mid"><div class="t">'+esc(c.title)+'</div><div class="s">'+esc(catById(c.cat).name)+'</div></div>'
+        + '<span class="dist">'+fdist(distOf(c))+'</span></button>').join('')
+    + '</div>');
+}
+function submitLog(){
+  if(!LF.stars) return;
+  if(LF.editing){
+    const l = LOGS.find(x => x.id===LF.editing);
+    l.stars = LF.stars; l.text = LF.text.trim(); l.signed = LF.signed; l.censored = false; l.b = 'd'; l.k = 0;
+    toast(t('lf.updated'));
+  } else {
+    LOGS.push({
+      id: Math.max(0, ...LOGS.map(l => l.id)) + 1,
+      cache: LF.cache, user: ME_ID, stars: LF.stars,
+      b:'d', k:0, signed: LF.signed, text: LF.text.trim(), censored: false
+    });
+    toast(t('lf.done'));
+  }
+  currentCacheId = LF.cache;
+  renderAll();
+  stack = stack.filter(s => s !== 'logform');
+  go('cache', false);
+}
+
+/* ============================================================
+   6 · CREAR Y EDITAR ESCONDITE — RF10, RF22
+   ============================================================ */
+let CF = {};
+
+function openCacheForm(id, silent){
+  const c = id ? cacheById(id) : null;
+  if(c && !canEditCache(c)){ toast(t('c.onlyOwner')); return; }
+  CF = c
+    ? {id:c.id, title:c.title, desc:c.desc, hint:c.hint, cat:c.cat, size:c.size,
+       dif:c.dif, terr:c.terr, lat:String(c.lat), lng:String(c.lng), ph:c.ph,
+       mode:'manual', acc:null, author:c.author, d:c.d}
+    : {id:null, title:'', desc:'', hint:'', cat:null, size:'small',
+       dif:2, terr:1.5, lat:'', lng:'', ph:'g'+(1+Math.floor(Math.random()*8)),
+       mode:'auto', acc:null, author:ME_ID, d:0};
+  renderCacheForm();
+  go('cacheform', !silent);
+}
+function cfErrors(){
+  const e = {};
+  if(!CF.title.trim()) e.title = true;
+  if(!CF.cat) e.cat = true;
+  const la = parseFloat(CF.lat), ln = parseFloat(CF.lng);
+  if(isNaN(la) || la < -90  || la > 90)  e.lat = true;
+  if(isNaN(ln) || ln < -180 || ln > 180) e.lng = true;
+  return e;
+}
+function renderCacheForm(){
+  const edit = !!CF.id, e = cfErrors(), ok = !Object.keys(e).length;
+  const SIZES = ['nano','micro','small','regular'];
+
+  $('#cacheFormView').innerHTML =
+    appbar(edit ? t('cf.edit') : t('cf.new'))
+    + '<div class="pad">'
+    +   '<div class="field" style="margin-top:0"><label>'+t('cf.photo')+'</label>'
+    +     (edit
+          ? '<div class="ph '+CF.ph+'" data-lbl="foto" style="height:150px;border-radius:14px"></div>'
+            + '<button class="btn sec sm" style="margin-top:9px" onclick="infoSheet(t(\'cf.photo\'),t(\'cf.store\'))">'+t('pf.change')+'</button>'
+          : '<button class="addph" onclick="infoSheet(t(\'cf.photo\'),t(\'cf.store\'))"><span class="in">'+ICON.plus+t('lf.add')+'</span></button>')
+    +     '<div class="hint">'+t('cf.photoS')+'</div>'
+    +   '</div>'
+    +   '<div class="note-in" style="margin:12px 0 0">'+ICON.info+'<span>'+t('cf.store')+'</span></div>'
+
+    +   '<div class="field'+(CF.title.trim()?'':'')+'"><label>'+t('cf.title')+' <span style="color:var(--muted);font-weight:400">· '+t('m.required')+'</span></label>'
+    +     '<div class="box"><input value="'+esc(CF.title)+'" maxlength="70" placeholder="'+t('cf.titlePh')+'" oninput="CF.title=this.value;refreshCfBtn()"></div></div>'
+
+    +   '<div class="field"><label>'+t('cf.cat')+' <span style="color:var(--muted);font-weight:400">· '+t('m.required')+'</span></label>'
+    +     '<div class="chips" style="padding:0">'
+    +       CATS.map(c => '<button class="chip '+(CF.cat===c.id?'on':'')+'" onclick="CF.cat='+c.id+';renderCacheForm()">'+esc(c.name)+'</button>').join('')
+    +     '</div></div>'
+
+    +   '<div class="field"><label>'+t('cf.desc')+'</label>'
+    +     '<div class="box"><textarea rows="3" maxlength="400" placeholder="'+t('cf.descPh')+'" oninput="CF.desc=this.value">'+esc(CF.desc)+'</textarea></div></div>'
+
+    +   '<div class="field"><label>'+t('cf.hint')+'</label>'
+    +     '<div class="box">'+ICON.bulb+'<input value="'+esc(CF.hint)+'" maxlength="140" placeholder="'+t('cf.hintPh')+'" oninput="CF.hint=this.value"></div></div>'
+
+    /* ---- RF10: GPS manual o automático ---- */
+    +   '<div class="field"><label>'+t('cf.gps')+' <span style="color:var(--muted);font-weight:400">· '+t('m.required')+'</span></label>'
+    +     '<div class="opts">'
+    +       '<button class="optrow '+(CF.mode==='auto'?'on':'')+'" onclick="CF.mode=\'auto\';renderCacheForm()">'
+    +         '<div class="mid"><div class="t">'+t('cf.gpsAuto')+'</div><div class="s">'+t('cf.gpsAutoS')+'</div></div><span class="ra"></span></button>'
+    +       '<button class="optrow '+(CF.mode==='manual'?'on':'')+'" onclick="CF.mode=\'manual\';CF.acc=null;renderCacheForm()">'
+    +         '<div class="mid"><div class="t">'+t('cf.gpsManual')+'</div><div class="s">'+t('cf.gpsManualS')+'</div></div><span class="ra"></span></button>'
+    +     '</div>'
+    +   '</div>'
+
+    +   (CF.mode==='auto'
+        ? '<div style="margin-top:13px">'
+          + '<button class="btn sec" onclick="readGps()">'+ICON.crosshair+t('cf.read')+'</button>'
+          + (CF.acc
+              ? '<div class="card" style="margin-top:11px">'
+                + '<div style="display:flex;gap:10px;align-items:center">'
+                +   '<span style="color:var(--blue);display:flex">'+ICON.crosshair+'</span>'
+                +   '<div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:620;font-variant-numeric:tabular-nums">'+CF.lat+', '+CF.lng+'</div>'
+                +     '<div style="font-size:11px;color:var(--muted);margin-top:3px">'+t('cf.acc',{n:CF.acc})+'</div></div>'
+                + '</div></div>'
+              : '<div class="hint" style="margin-top:9px">'+t('cf.gpsAutoS')+'</div>')
+          + '</div>'
+        : '<div style="display:flex;gap:10px">'
+          + '<div class="field'+(e.lat?' bad':'')+'" style="flex:1"><label>'+t('cf.lat')+'</label>'
+          +   '<div class="box"><input value="'+esc(CF.lat)+'" inputmode="decimal" placeholder="41.4036" oninput="CF.lat=this.value;renderCacheForm()"></div>'
+          +   (e.lat && CF.lat!=='' ? '<div class="err">'+t('cf.badLat')+'</div>' : '')+'</div>'
+          + '<div class="field'+(e.lng?' bad':'')+'" style="flex:1"><label>'+t('cf.lng')+'</label>'
+          +   '<div class="box"><input value="'+esc(CF.lng)+'" inputmode="decimal" placeholder="2.1565" oninput="CF.lng=this.value;renderCacheForm()"></div>'
+          +   (e.lng && CF.lng!=='' ? '<div class="err">'+t('cf.badLng')+'</div>' : '')+'</div>'
+          + '</div>')
+
+    +   '<div class="field"><label>'+t('lbl.size')+'</label><div class="chips" style="padding:0">'
+    +     SIZES.map(s => '<button class="chip '+(CF.size===s?'on':'')+'" onclick="CF.size=\''+s+'\';renderCacheForm()">'+t('size.'+s)+'</button>').join('')
+    +   '</div></div>'
+
+    +   '<div style="display:flex;gap:10px">'
+    +     '<div class="field" style="flex:1"><label>'+t('lbl.dif')+' (1–5)</label>'
+    +       '<div class="box"><input type="number" min="1" max="5" step="0.5" value="'+CF.dif+'" oninput="CF.dif=parseFloat(this.value)||1"></div></div>'
+    +     '<div class="field" style="flex:1"><label>'+t('lbl.terr')+' (1–5)</label>'
+    +       '<div class="box"><input type="number" min="1" max="5" step="0.5" value="'+CF.terr+'" oninput="CF.terr=parseFloat(this.value)||1"></div></div>'
+    +   '</div>'
+
+    /* ---- RF22: el autor, la fecha y las valoraciones no se tocan ---- */
+    +   (edit
+        ? '<div class="kv" style="margin-top:18px">'
+          + '<div class="i"><div class="l">'+t('m.author')+'</div><div class="v">'+esc(userById(CF.author).name)+'</div></div>'
+          + '<div class="i"><div class="l">'+t('m.created')+'</div><div class="v">'+fdate(dAgo(CF.d))+'</div></div>'
+          + '</div>'
+          + '<div class="note-in" style="margin:11px 0 0">'+ICON.info+'<span>'+t('cf.locked')+'</span></div>'
+        : '')
+
+    +   '<button class="btn" id="cfBtn" style="margin-top:22px" '+(ok?'':'disabled')+' onclick="submitCacheForm()">'
+    +     (edit ? t('cf.save') : t('cf.create')) + '</button>'
+    + '</div>';
+}
+function refreshCfBtn(){
+  const ok = !Object.keys(cfErrors()).length, b = $('#cfBtn');
+  if(b) b.disabled = !ok;
+}
+/* lectura simulada del GPS: la posición del móvil más un error de unos metros */
+function readGps(){
+  toast(t('cf.reading'));
+  setTimeout(function(){
+    const jitter = () => (Math.random()-0.5)/5000;
+    CF.lat = (ME_POS.lat + jitter()).toFixed(5);
+    CF.lng = (ME_POS.lng + jitter()).toFixed(5);
+    CF.acc = 3 + Math.floor(Math.random()*7);
+    renderCacheForm();
+  }, 650);
+}
+function submitCacheForm(){
+  if(Object.keys(cfErrors()).length) return;
+  const lat = parseFloat(CF.lat), lng = parseFloat(CF.lng);
+  if(CF.id){
+    const c = cacheById(CF.id);
+    c.title = CF.title.trim(); c.desc = CF.desc.trim(); c.hint = CF.hint.trim();
+    c.cat = CF.cat; c.size = CF.size; c.dif = CF.dif; c.terr = CF.terr;
+    c.lat = lat; c.lng = lng;
+    currentCacheId = c.id;
+    toast(t('cf.savedOk'));
+  } else {
+    const id = Math.max(0, ...CACHES.map(c => c.id)) + 1;
+    CACHES.push({id:id, cat:CF.cat, ph:CF.ph, title:CF.title.trim(), author:ME_ID, d:0,
+                 lat:lat, lng:lng, size:CF.size, dif:CF.dif, terr:CF.terr,
+                 desc:CF.desc.trim(), hint:CF.hint.trim()});
+    currentCacheId = id;
+    toast(t('cf.createdOk'));
+  }
+  renderAll();
+  stack = stack.filter(s => s !== 'cacheform');
+  go('cache', false);
+}
+
+/* ============================================================
+   7 · CATEGORÍAS — RF04 a RF09, RF12
+   ============================================================ */
+let catQ = '';
+const PHS = ['g1','g2','g3','g4','g5','g6','g7','g8'];
+
+function renderCats(){
+  /* RF06: filtro por nombre con comodines * y ?, ordenado por nombre */
+  const list = CATS.filter(c => matches(catQ, c.name))
+                   .sort((a,b) => a.name.localeCompare(b.name, 'ca'));
+  $('#catsView').innerHTML =
+    appbar(t('cat.title'), {
+      sub: list.length===1 ? t('cat.n1') : t('cat.n',{n:list.length}),
+      action: isAdmin()
+        ? '<button class="iconbtn" onclick="openCatForm(null)" title="'+t('cat.new')+'">'+ICON.plus+'</button>'
+        : ''
+    })
+    + '<div class="pad"><div class="searchbar">'
+    +   ICON.search
+    +   '<input id="catq" value="'+esc(catQ)+'" placeholder="'+t('cat.ph')+'" autocomplete="off" oninput="catQ=this.value;renderCats();restoreCatFocus()">'
+    +   (catQ ? '<button class="iconbtn" style="width:22px;height:22px;flex:0 0 22px;background:var(--surface-3)" onclick="catQ=\'\';renderCats()" title="'+t('a11y.clear')+'">'+ICON.close+'</button>' : '')
+    + '</div></div>'
+    + '<div class="note-in" style="margin-top:11px">'+ICON.info+'<span>'+t('cat.wild')+'</span></div>'
+    + (isAdmin() ? '' : '<div class="note-in" style="margin-top:9px">'+ICON.info+'<span>'+t('cat.adminOnly')+'</span></div>')
+    + (list.length
+        ? '<div class="pad" style="margin-top:15px">' + list.map(c => {
+            const n = cachesOfCat(c.id).length;
+            return '<button class="crow" onclick="openCat('+c.id+')">'
+              + '<div class="ph '+c.ph+'" data-lbl="imagen"></div>'
+              + '<div class="mid"><div class="t">'+esc(c.name)+'</div>'
+              +   '<div class="s" style="margin-top:5px">'+(n===0?t('cat.items0'):n===1?t('cat.items1'):t('cat.items',{n:n}))+'</div></div>'
+              + '<span class="chev">'+ICON.chev+'</span></button>';
+          }).join('') + '</div>'
+        : emptyState(ICON.search, t('cat.emptyT'), t('cat.emptyB',{q:esc(catQ)})));
+}
+function restoreCatFocus(){
+  const e = $('#catq');
+  if(e){ e.focus(); e.setSelectionRange(e.value.length, e.value.length); }
+}
+
+/* RF07 + RF12 */
+function openCat(id){ currentCatId = id; renderCat(); go('cat'); }
+function renderCat(){
+  const c = catById(currentCatId);
+  if(!c){ go('cats'); return; }
+  const list = cachesOfCat(c.id).sort((a,b) => distOf(a)-distOf(b));
+  $('#catView').innerHTML =
+    '<div class="hero" style="height:208px">'
+    + '<div class="ph '+c.ph+'" data-lbl="imagen de la categoría"></div><div class="shade"></div>'
+    + '<div class="top">'
+    +   '<button class="iconbtn" onclick="back()" title="'+t('a11y.back')+'">'+ICON.back+'</button>'
+    +   '<span class="sp"></span>'
+    +   (isAdmin() ? '<button class="iconbtn" onclick="openCatActions('+c.id+')" title="'+t('a11y.more')+'">'+ICON.more+'</button>' : '')
+    + '</div>'
+    + '<div class="info">'
+    +   '<div class="bdgs"><span class="badge gr">'+(list.length===0?t('cat.items0'):list.length===1?t('cat.items1'):t('cat.items',{n:list.length}))+'</span></div>'
+    +   '<h1>'+esc(c.name)+'</h1>'
+    + '</div></div>'
+
+    + '<div class="pad">'
+    +   '<p style="font-size:13.5px;color:var(--text-2);line-height:1.68">'+esc(c.desc)+'</p>'
+    +   (list.length
+        ? sectionHead(t('cat.theseItems'), '<a onclick="F.cat='+c.id+';renderExplore();go(\'explore\')">'+t('ex.filters')+'</a>')
+          + list.map(x => crow(x)).join('')
+        : emptyState(ICON.pin, t('cat.items0'), t('me.noCachesB')))
+    + '</div>';
+}
+/* RF08 y RF09: solo el administrador. Y solo se elimina si está vacía. */
+function openCatActions(id){
+  const c = catById(id), n = cachesOfCat(id).length;
+  openSheet('<h4>'+t('m.actions')+'</h4><p class="sh-sub">'+esc(c.name)+'</p>'
+    + '<div style="margin-top:12px">'
+    +   '<button class="actrow" onclick="closeSheet();openCatForm('+id+')">'+ICON.edit
+    +     '<span class="mid">'+t('cat.edit')+'</span></button>'
+    +   '<button class="actrow danger" '+(n?'disabled':'')+' onclick="askDelCat('+id+')">'+ICON.trash
+    +     '<span class="mid">'+t('cat.del')
+    +       '<span class="s">'+(n ? t('cat.delBlocked',{t:esc(c.name), n:n}) : t('cat.delB'))+'</span></span></button>'
+    + '</div>');
+}
+function askDelCat(id){
+  const c = catById(id), n = cachesOfCat(id).length;
+  if(n){ infoSheet(t('cat.delBlockedT'), t('cat.delBlocked',{t:esc(c.name), n:n})); return; }
+  askConfirm({
+    title:t('cat.delQ',{t:esc(c.name)}), body:t('cat.delB'), danger:true, ok:t('m.delete'),
+    onOk:function(){
+      CATS = CATS.filter(x => x.id!==id);
+      if(F.cat===id) F.cat = null;
+      currentCatId = null;
+      toast(t('cat.deleted'));
+      renderAll(); stack = []; go('cats', false);
+    }
+  });
+}
+
+/* RF04 y RF08 */
+let CT = {};
+function openCatForm(id, silent){
+  if(!isAdmin()){ infoSheet(t('cat.title'), t('cat.adminOnly')); return; }
+  const c = id ? catById(id) : null;
+  CT = c ? {id:c.id, name:c.name, desc:c.desc, ph:c.ph}
+         : {id:null, name:'', desc:'', ph:'g1'};
+  renderCatForm();
+  go('catform', !silent);
+}
+function renderCatForm(){
+  const edit = !!CT.id, ok = CT.name.trim().length > 0 && CT.desc.trim().length > 0;
+  $('#catFormView').innerHTML =
+    appbar(edit ? t('cat.edit') : t('cat.new'))
+    + '<div class="pad">'
+    +   '<div class="field" style="margin-top:0"><label>'+t('cat.img')+' <span style="color:var(--muted);font-weight:400">· '+t('m.required')+'</span></label>'
+    +     '<div class="ph '+CT.ph+'" data-lbl="imagen" style="height:132px;border-radius:14px"></div>'
+    +     '<div class="phgrid" style="grid-template-columns:repeat(4,1fr)">'
+    +       PHS.map(p => '<button style="padding:0;border:1.5px solid '+(CT.ph===p?'var(--green)':'transparent')+';border-radius:12px;background:none;cursor:pointer" onclick="CT.ph=\''+p+'\';renderCatForm()">'
+    +         '<div class="ph '+p+'" style="height:44px;border-radius:10px"></div></button>').join('')
+    +     '</div>'
+    +     '<div class="hint">'+t('cf.store')+'</div>'
+    +   '</div>'
+
+    +   '<div class="field"><label>'+t('cat.name')+' <span style="color:var(--muted);font-weight:400">· '+t('m.required')+'</span></label>'
+    +     '<div class="box"><input value="'+esc(CT.name)+'" maxlength="40" placeholder="'+t('cat.namePh')+'" oninput="CT.name=this.value;refreshCtBtn()"></div></div>'
+
+    +   '<div class="field"><label>'+t('cat.desc')+' <span style="color:var(--muted);font-weight:400">· '+t('m.required')+'</span></label>'
+    +     '<div class="box"><textarea rows="5" maxlength="400" placeholder="'+t('cat.descPh')+'" oninput="CT.desc=this.value;refreshCtBtn()">'+esc(CT.desc)+'</textarea></div></div>'
+
+    +   '<button class="btn" id="ctBtn" style="margin-top:22px" '+(ok?'':'disabled')+' onclick="submitCatForm()">'
+    +     (edit ? t('cat.save') : t('cat.create')) + '</button>'
+    + '</div>';
+}
+function refreshCtBtn(){
+  const b = $('#ctBtn');
+  if(b) b.disabled = !(CT.name.trim() && CT.desc.trim());
+}
+function submitCatForm(){
+  if(!CT.name.trim() || !CT.desc.trim()) return;
+  if(CT.id){
+    const c = catById(CT.id);
+    c.name = CT.name.trim(); c.desc = CT.desc.trim(); c.ph = CT.ph;
+    currentCatId = c.id;
+    toast(t('cat.savedOk'));
+  } else {
+    const id = Math.max(0, ...CATS.map(c => c.id)) + 1;
+    CATS.push({id:id, name:CT.name.trim(), desc:CT.desc.trim(), ph:CT.ph});
+    currentCatId = id;
+    toast(t('cat.createdOk'));
+  }
+  renderAll();
+  stack = stack.filter(s => s !== 'catform');
+  go('cat', false);
+}
+
+
+/* ============================================================
+   RANKINGS — RF27, RF28, RF29
+   La puntuación de un usuario en un periodo es el número de
+   escondites que ha encontrado en ese periodo. Una sola entrada
+   por autor, ordenada por puntos y, al empatar, por nombre.
+   ============================================================ */
+let rankTab = 'day';
+
+function inPeriod(date, period){
+  const n = new Date();
+  if(period === 'day')   return date.toDateString() === n.toDateString();
+  if(period === 'month') return date.getMonth() === n.getMonth() && date.getFullYear() === n.getFullYear();
+  return date.getFullYear() === n.getFullYear();
+}
+function ranking(period){
+  const acc = {};
+  LOGS.forEach(function(l){
+    const d = logDate(l);
+    if(!inPeriod(d, period)) return;
+    if(!acc[l.user]) acc[l.user] = {user:l.user, pts:0, last:d};
+    acc[l.user].pts++;
+    if(d > acc[l.user].last) acc[l.user].last = d;
+  });
+  return Object.keys(acc).map(k => acc[k]).sort(function(a,b){
+    return b.pts - a.pts || userById(a.user).name.localeCompare(userById(b.user).name, 'ca');
+  }).slice(0,10);
+}
+function ptsLabel(n){ return n === 1 ? t('rk.find1') : t('rk.finds',{n:n}); }
+
+function rankList(rows){
+  if(!rows.length) return emptyState(ICON.trophy, t('rk.emptyT'), t('rk.emptyB'));
+  return rows.map(function(r,i){
+    const u = userById(r.user);
+    return '<div class="rrow'+(i===0?' top1':'')+(r.user===ME_ID?' me':'')+'">'
+      + '<span class="rk">'+(i+1)+'</span>'
+      + '<div class="av" style="width:32px;height:32px;flex:0 0 32px;font-size:11.5px">'+initials(u.name)+'</div>'
+      + '<div class="mid"><div class="n">'+esc(u.name)+(r.user===ME_ID?' · '+t('m.you'):'')+'</div>'
+      +   '<div class="w">'+t('rk.lastFind')+' '+rel(r.last)+'</div></div>'
+      + '<span class="pts">'+r.pts+'</span>'
+    + '</div>';
+  }).join('');
+}
+function openRanks(tab){ rankTab = tab || 'day'; renderRanks(); go('ranks'); }
+function setRankTab(tab){ rankTab = tab; renderRanks(); }
+function renderRanks(){
+  const rows = ranking(rankTab);
+  const pos = rows.findIndex(r => r.user===ME_ID) + 1;
+  $('#ranksView').innerHTML =
+    appbar(t('rk.title'), {noBack:true, sub:t('rk.sub.'+rankTab)})
+    + '<div class="pad">'
+    +   '<div class="segs">'
+    +     ['day','month','year'].map(k => '<button class="'+(rankTab===k?'on':'')+'" onclick="setRankTab(\''+k+'\')">'+t('rk.'+k)+'</button>').join('')
+    +   '</div>'
+    +   '<div class="note-in" style="margin:13px 0 0">'+ICON.info+'<span>'+t('rk.note')+'</span></div>'
+    +   (rows.length >= 3
+        ? '<div class="podium">'
+          + [1,0,2].map(function(i){
+              const r = rows[i]; if(!r) return '<div class="pod"></div>';
+              const u = userById(r.user);
+              const cls = i===0 ? 'pod first' : (i===2 ? 'pod third' : 'pod');
+              return '<div class="'+cls+'">'
+                + '<div class="ph g'+((i%3)+1)+'" data-lbl=""><span class="med">'+(i+1)+'</span>'
+                +   '<div class="av" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:34px;height:34px;flex:0 0 34px;font-size:12px">'+initials(u.name)+'</div></div>'
+                + '<div class="n">'+esc(u.name)+'</div><div class="v">'+ptsLabel(r.pts)+'</div></div>';
+            }).join('')
+          + '</div>'
+        : '')
+    +   '<div style="margin-top:18px">'+rankList(rows)+'</div>'
+    +   '<div class="card" style="margin-top:14px;text-align:center;font-size:13px;font-weight:620;color:'+(pos?'var(--green-bright)':'var(--muted)')+'">'
+    +     (pos ? t('rk.yourPos',{n:pos}) : t('rk.noPos'))+'</div>'
+    + '</div>';
+}
+
+/* ============================================================
+   14 · MI PERFIL
+   ============================================================ */
+let meTab = 'logs';
+
+function myFinds(){ return LOGS.filter(l => l.user===ME_ID).sort((a,b) => logDate(b)-logDate(a)); }
+function myCaches(){ return CACHES.filter(c => c.author===ME_ID).sort((a,b) => a.d-b.d); }
+function myLevel(){
+  const n = myFinds().length, lvl = Math.floor(n/3) + 1;
+  return {n:n, lvl:lvl, next:lvl*3, left:lvl*3 - n};
+}
+function renderMe(){
+  const u = me(), L = myLevel(), finds = myFinds(), mine = myCaches();
+  const avgGiven = finds.length ? finds.reduce((a,l) => a+l.stars, 0)/finds.length : 0;
+
+  $('#meView').innerHTML =
+    appbar(t('me.title'), {noBack:true,
+      action:'<button class="iconbtn" onclick="go(\'config\')" title="'+t('cfg.title')+'">'+ICON.gear+'</button>'})
+    + '<div class="pad">'
+    +   '<div style="display:flex;align-items:center;gap:14px">'
+    +     '<div class="av lg">'+initials(u.name)+'</div>'
+    +     '<div style="flex:1;min-width:0">'
+    +       '<div style="font-size:19px;font-weight:700;letter-spacing:-.02em">'+esc(u.name)+'</div>'
+    +       '<div style="font-size:11.5px;color:var(--muted);margin-top:4px">'+t('me.since',{d:u.since})+'</div>'
+    +       '<div style="margin-top:8px"><span class="badge gr">'+t('me.level',{n:L.lvl})+' · '+t('me.levelName')+'</span>'
+    +         (isAdmin() ? ' <span class="badge rd">'+t('m.admin')+'</span>' : '')+'</div>'
+    +     '</div>'
+    +   '</div>'
+
+    +   '<div class="stats" style="margin-top:18px">'
+    +     '<div class="statb"><div class="n">'+finds.length+'</div><div class="l">'+t('me.found')+'</div></div>'
+    +     '<div class="statb"><div class="n">'+mine.length+'</div><div class="l">'+t('me.hidden')+'</div></div>'
+    +     '<div class="statb"><div class="n">'+(finds.length?fmt(avgGiven,1):'–')+'</div><div class="l">'+t('me.avg')+'</div></div>'
+    +   '</div>'
+
+    +   '<div class="card" style="margin-top:12px;background:linear-gradient(135deg,rgba(22,163,74,.22),rgba(10,92,43,.1));border-color:rgba(22,163,74,.3)">'
+    +     '<div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px">'
+    +       '<span style="font-size:13px;font-weight:620">'+t('me.levelT',{n:L.left, l:L.lvl+1})+'</span>'
+    +       '<span style="font-size:11.5px;color:var(--text-2);font-variant-numeric:tabular-nums">'+L.n+'/'+L.next+'</span>'
+    +     '</div>'
+    +     '<div class="prog" style="margin-top:11px"><div class="fl" style="width:'+Math.round(L.n/L.next*100)+'%"></div></div>'
+    +   '</div>'
+
+    +   '<div class="btnrow" style="margin-top:12px">'
+    +     '<button class="btn sec" onclick="openProfileForm()">'+ICON.edit+t('me.edit')+'</button>'
+    +   '</div>'
+
+    +   '<div class="segs" style="margin-top:18px">'
+    +     '<button class="'+(meTab==='logs'?'on':'')+'" onclick="meTab=\'logs\';renderMe()">'+t('me.myLogs')+' ('+finds.length+')</button>'
+    +     '<button class="'+(meTab==='caches'?'on':'')+'" onclick="meTab=\'caches\';renderMe()">'+t('me.myCaches')+' ('+mine.length+')</button>'
+    +   '</div>'
+
+    +   (meTab==='logs'
+        ? (finds.length
+            ? '<div style="margin-top:14px">' + finds.map(function(l){
+                const c = cacheById(l.cache);
+                return '<div class="logc" style="cursor:pointer" onclick="openCache('+l.cache+')">'
+                  + '<div class="hd">'
+                  +   '<div class="ph '+c.ph+'" data-lbl="" style="width:38px;height:38px;flex:0 0 38px;border-radius:11px"></div>'
+                  +   '<div class="who"><div class="n">'+esc(c.title)+'</div><div class="w">'+rel(logDate(l))+(l.signed?' · '+t('lg.signedBadge'):'')+'</div></div>'
+                  +   '<div>'+stars(l.stars,13)+'</div>'
+                  + '</div>'
+                  + (l.censored ? '<div class="cens">'+t('lg.censored')+'</div>' : (l.text?'<div class="tx">'+esc(l.text)+'</div>':''))
+                + '</div>';
+              }).join('') + '</div>'
+            : emptyState(ICON.book, t('me.noLogsT'), t('me.noLogsB')))
+        : (mine.length
+            ? '<div style="margin-top:14px">'+mine.map(c => crow(c)).join('')+'</div>'
+            : emptyState(ICON.pin, t('me.noCachesT'), t('me.noCachesB'))))
+
+    +   '<div class="hr"></div>'
+    +   '<button class="btn out" onclick="go(\'login\')">'+t('me.logout')+'</button>'
+    + '</div>';
+}
+
+/* ============================================================
+   15 · EDITAR PERFIL — RF30
+   ============================================================ */
+let PF = {};
+function openProfileForm(silent){
+  const u = me();
+  PF = {name:u.name, email:u.email, bio:u.bio};
+  renderProfileForm();
+  go('profileform', !silent);
+}
+function pfErrors(){
+  const e = {};
+  if(!PF.name.trim()) e.name = true;
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(PF.email.trim())) e.email = true;
+  return e;
+}
+function renderProfileForm(){
+  const e = pfErrors(), ok = !Object.keys(e).length;
+  $('#profileFormView').innerHTML =
+    appbar(t('pf.title'))
+    + '<div class="pad">'
+    +   '<div style="display:flex;align-items:center;gap:14px;margin-top:4px">'
+    +     '<div class="av lg">'+initials(PF.name)+'</div>'
+    +     '<div><div style="font-size:12px;font-weight:600;color:var(--text-2)">'+t('pf.avatar')+'</div>'
+    +       '<button class="tinybtn" style="margin-top:8px" onclick="infoSheet(t(\'pf.avatar\'),t(\'cf.store\'))">'+t('pf.change')+'</button></div>'
+    +   '</div>'
+
+    +   '<div class="field'+(e.name && PF.name!==''?' bad':'')+'"><label>'+t('pf.name')+'</label>'
+    +     '<div class="box"><input value="'+esc(PF.name)+'" maxlength="40" oninput="PF.name=this.value;refreshPfBtn()"></div>'
+    +     '<div class="hint">'+t('pf.nameHint')+'</div>'
+    +     (e.name ? '<div class="err">'+t('pf.needName')+'</div>' : '')+'</div>'
+
+    +   '<div class="field'+(e.email && PF.email!==''?' bad':'')+'"><label>'+t('pf.email')+'</label>'
+    +     '<div class="box"><input type="email" value="'+esc(PF.email)+'" oninput="PF.email=this.value;renderProfileForm()"></div>'
+    +     '<div class="hint">'+t('pf.emailHint')+'</div>'
+    +     (e.email && PF.email!=='' ? '<div class="err">'+t('pf.badEmail')+'</div>' : '')+'</div>'
+
+    +   '<div class="field"><label>'+t('pf.bio')+' <span style="color:var(--muted);font-weight:400">· '+t('m.optional')+'</span></label>'
+    +     '<div class="box"><textarea rows="3" maxlength="160" placeholder="'+t('pf.bioPh')+'" oninput="PF.bio=this.value">'+esc(PF.bio)+'</textarea></div></div>'
+
+    +   '<div style="margin-top:16px"><button class="linkrow" onclick="go(\'recover\')">'
+    +     '<span style="color:var(--green-bright);display:flex">'+ICON.mail+'</span>'
+    +     '<div class="mid"><div class="t">'+t('pf.pass')+'</div><div class="s">'+t('pf.passS')+'</div></div>'
+    +     ICON.chev+'</button></div>'
+
+    +   '<button class="btn" id="pfBtn" style="margin-top:22px" '+(ok?'':'disabled')+' onclick="submitProfile()">'+t('pf.save')+'</button>'
+    + '</div>';
+}
+function refreshPfBtn(){
+  const b = $('#pfBtn');
+  if(b) b.disabled = !!Object.keys(pfErrors()).length;
+}
+function submitProfile(){
+  if(Object.keys(pfErrors()).length) return;
+  const u = me();
+  u.name = PF.name.trim(); u.email = PF.email.trim(); u.bio = PF.bio.trim();
+  toast(t('pf.savedOk'));
+  renderAll();
+  stack = stack.filter(s => s !== 'profileform');
+  go('me', false);
+}
+
+/* ============================================================
+   16, 17, 18 · ACCESO — RF01, RF02, RF03
+   Sin barra inferior ni FAB. No autentica nada: navega y avisa.
+   ============================================================ */
+let pwShow = {};
+function togglePw(k){
+  pwShow[k] = !pwShow[k];
+  if(current === 'signup') renderSignup(); else renderLogin();
+}
+function pwField(label, key, ph, hint, val){
+  return '<div class="field"><label>'+label+'</label>'
+    + '<div class="box">'
+    +   '<input id="'+key+'" value="'+esc(val||'')+'" type="'+(pwShow[key]?'text':'password')+'" placeholder="'+ph+'" oninput="suSync()">'
+    +   '<button class="iconbtn ghost" style="width:24px;height:24px;flex:0 0 24px" onclick="togglePw(\''+key+'\')" title="'+t('au.show')+'">'
+    +     (pwShow[key]?ICON.eyeoff:ICON.eye)+'</button>'
+    + '</div>'
+    + (hint ? '<div class="hint">'+hint+'</div>' : '')
+  + '</div>';
+}
+function renderLogin(){
+  $('#loginView').innerHTML =
+    '<div class="pad" style="padding-top:72px">'
+    + '<div class="logo">Rastr<span>e</span></div>'
+    + '<p class="tagline">'+t('au.tag')+'</p>'
+    + '<div style="margin-top:30px">'
+    +   '<div class="field"><label>'+t('au.email')+'</label><div class="box">'
+    +     '<input type="email" value="aleix@rastre.app" placeholder="'+t('au.emailPh')+'"></div></div>'
+    +   pwField(t('au.pass'), 'lgpw', t('au.passPh'))
+    +   '<div class="right"><a class="lnk" style="font-size:12px" onclick="go(\'recover\')">'+t('au.forgot')+'</a></div>'
+    +   '<button class="btn" style="margin-top:18px" onclick="fakeLogin()">'+t('au.login')+'</button>'
+    +   '<div class="sep">'+t('au.or')+'</div>'
+    +   '<button class="btn out" onclick="go(\'signup\')">'+t('au.create')+'</button>'
+    +   '<p class="legal">'+t('au.mock')+'</p>'
+    + '</div></div>';
+}
+function fakeLogin(){ toast(t('au.loginToast')); stack = []; go('home', false); }
+
+let SU = {name:'', email:'', pass:'', pass2:'', terms:false};
+function suSync(){
+  const n = $('#suname'), e = $('#suemail'), p = $('#supw'), p2 = $('#supw2');
+  if(n) SU.name = n.value;
+  if(e) SU.email = e.value;
+  if(p) SU.pass = p.value;
+  if(p2) SU.pass2 = p2.value;
+  const mismatch = SU.pass2 && SU.pass !== SU.pass2;
+  const msg = $('#sumismatch');
+  if(msg) msg.style.display = mismatch ? 'block' : 'none';
+  const b = $('#suBtn');
+  if(b) b.disabled = !(SU.name && SU.email && SU.pass && SU.pass.length >= 8 && SU.pass === SU.pass2 && SU.terms);
+}
+function renderSignup(){
+  $('#signupView').innerHTML =
+    appbar(t('su.title'))
+    + '<div class="pad">'
+    +   '<div class="field" style="margin-top:4px"><label>'+t('su.name')+'</label><div class="box">'
+    +     '<input id="suname" value="'+esc(SU.name)+'" maxlength="40" oninput="suSync()"></div>'
+    +     '<div class="hint">'+t('su.nameHint')+'</div></div>'
+    +   '<div class="field"><label>'+t('au.email')+'</label><div class="box">'
+    +     '<input id="suemail" type="email" value="'+esc(SU.email)+'" placeholder="'+t('au.emailPh')+'" oninput="suSync()"></div></div>'
+    +   pwField(t('au.pass'), 'supw', t('au.passPh'), t('su.passHint'), SU.pass)
+    +   pwField(t('su.pass2'), 'supw2', t('au.passPh'), '', SU.pass2)
+    +   '<div class="err" id="sumismatch" style="display:none;margin-top:-6px">'+t('su.mismatch')+'</div>'
+    +   '<div class="chk '+(SU.terms?'on':'')+'" onclick="SU.terms=!SU.terms;renderSignup();suSync()">'
+    +     '<span class="bx">'+ICON.check+'</span><span>'+t('su.terms')+'</span></div>'
+    +   '<button class="btn" id="suBtn" style="margin-top:22px" disabled onclick="fakeSignup()">'+t('su.go')+'</button>'
+    +   '<p class="legal">'+t('au.mock')+'</p>'
+    + '</div>';
+  setTimeout(suSync, 0);
+}
+function fakeSignup(){ toast(t('su.toast')); stack = []; go('home', false); }
+
+let RC = {email:'aleix@rastre.app', sent:false};
+function renderRecover(){
+  $('#recoverView').innerHTML =
+    appbar(t('rc.title'))
+    + '<div class="pad">'
+    + (RC.sent
+      ? '<div style="text-align:center;padding-top:34px">'
+        + '<div style="width:64px;height:64px;margin:0 auto;border-radius:99px;background:var(--green-tint);display:grid;place-items:center;color:var(--green-bright)">'+ICON.mail+'</div>'
+        + '<div style="font-size:19px;font-weight:700;letter-spacing:-.02em;margin-top:18px">'+t('rc.sentT')+'</div>'
+        + '<p style="font-size:13px;color:var(--text-2);line-height:1.6;margin-top:10px">'+t('rc.sentB',{e:esc(RC.email)})+'</p>'
+        + '<button class="btn sec" style="margin-top:26px" onclick="RC.sent=false;go(\'login\')">'+t('rc.back')+'</button>'
+        + '</div>'
+      : '<div style="padding-top:12px">'
+        + '<div style="font-size:21px;font-weight:700;letter-spacing:-.025em;line-height:1.25">'+t('rc.h')+'</div>'
+        + '<p style="font-size:13px;color:var(--text-2);line-height:1.6;margin-top:10px">'+t('rc.b')+'</p>'
+        + '<div class="field"><label>'+t('au.email')+'</label><div class="box">'
+        +   '<input id="rcmail" type="email" value="'+esc(RC.email)+'" placeholder="'+t('au.emailPh')+'" oninput="RC.email=this.value"></div></div>'
+        + '<button class="btn" style="margin-top:20px" onclick="sendRecover()">'+t('rc.send')+'</button>'
+        + '<p class="legal">'+t('au.mock')+'</p>'
+        + '</div>')
+    + '</div>';
+}
+function sendRecover(){
+  const e = $('#rcmail');
+  if(e) RC.email = e.value;
+  RC.sent = true; renderRecover();
+}
+
+/* ============================================================
+   19 · CONFIGURACIÓN — idioma y rol
+   ============================================================ */
+const LANGS = [
+  {k:'ca', own:"Català",     es:"Catalán",   ca:"Català",     en:"Catalan"},
+  {k:'es', own:"Castellano", es:"Castellano",ca:"Castellà",   en:"Spanish"},
+  {k:'en', own:"English",    es:"Inglés",    ca:"Anglès",     en:"English"}
+];
+function setLang(l){ LANG = l; renderAll(); }
+function setRole(r){
+  ROLE = r;
+  $('#rolebar').classList.toggle('on', isAdmin() && AUTH.indexOf(current) < 0);
+  document.querySelector('.screen').classList.toggle('adm', isAdmin());
+  renderAll();
+}
+function renderConfig(){
+  $('#configView').innerHTML =
+    appbar(t('cfg.title'))
+    + '<div class="pad">'
+    +   '<div class="sect" style="margin-top:4px"><h3>'+t('cfg.lang')+'</h3></div>'
+    +   '<div class="opts">'
+    +     LANGS.map(l => '<button class="optrow '+(LANG===l.k?'on':'')+'" onclick="setLang(\''+l.k+'\')">'
+    +       '<div class="mid"><div class="t">'+l.own+'</div><div class="s">'+l[LANG]+'</div></div>'
+    +       '<span class="ra"></span></button>').join('')
+    +   '</div>'
+    +   '<div class="note-in" style="margin:11px 0 0">'+ICON.info+'<span>'+t('cfg.langNote')+'</span></div>'
+
+    +   '<div class="sect"><h3>'+t('cfg.role')+'</h3></div>'
+    +   '<div class="opts">'
+    +     '<button class="optrow '+(ROLE==='user'?'on':'')+'" onclick="setRole(\'user\')">'
+    +       '<div class="mid"><div class="t">'+t('cfg.roleUser')+'</div><div class="s">'+t('cfg.roleUserS')+'</div></div><span class="ra"></span></button>'
+    +     '<button class="optrow '+(ROLE==='admin'?'on':'')+'" onclick="setRole(\'admin\')">'
+    +       '<div class="mid"><div class="t">'+t('cfg.roleAdmin')+'</div><div class="s">'+t('cfg.roleAdminS')+'</div></div><span class="ra"></span></button>'
+    +   '</div>'
+    +   '<div class="note-in" style="margin:11px 0 0">'+ICON.info+'<span>'+t('cfg.roleNote')+'</span></div>'
+
+    +   '<div class="sect"><h3>'+t('cat.title')+'</h3></div>'
+    +   '<button class="linkrow" onclick="go(\'cats\')">'
+    +     '<span style="color:var(--green-bright);display:flex">'+ICON.layers+'</span>'
+    +     '<div class="mid"><div class="t">'+(isAdmin()?t('cfg.cats'):t('cat.title'))+'</div>'
+    +       '<div class="s">'+(isAdmin()?t('cfg.catsS'):t('cat.adminOnly'))+'</div></div>'
+    +     ICON.chev+'</button>'
+    + '</div>';
+}
+
+/* ============================================================
+   ARRANQUE
+   ============================================================ */
+function renderAll(){
+  renderHome(); renderExplore(); renderMap();
+  if(currentCacheId) renderCache();
+  if(LF.cache) renderLogForm();
+  if(CF.title !== undefined) renderCacheForm();
+  renderCats();
+  if(currentCatId) renderCat();
+  if(CT.name !== undefined) renderCatForm();
+  renderRanks(); renderMe();
+  if(PF.name !== undefined) renderProfileForm();
+  renderLogin(); renderSignup(); renderRecover(); renderConfig();
+  $('#rolebarTxt').textContent = t('cfg.rolebar');
+  $('#bnav').innerHTML = TABS.map(tb =>
+    '<button data-tab="'+tb.id+'" onclick="stack=[];go(\''+tb.id+'\',false)">'
+    + '<span class="ind"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+tb.icon+'</svg></span>'
+    + '<span>'+t(tb.key)+'</span></button>').join('');
+  const sc = SCREENS.find(s => s.id===current) || {};
+  $$('#bnav button').forEach(b => b.setAttribute('aria-current', b.dataset.tab===sc.tab ? 'true' : 'false'));
+}
+
+$('#screenNav').innerHTML = SCREENS.map((s,i) =>
+  (s.group ? '<div class="sep-lbl">'+s.group+'</div>' : '')
+  + '<button data-id="'+s.id+'" onclick="navTo(\''+s.id+'\')"><span class="n">'+(i+1)+'</span>'+s.name+'</button>').join('');
+
+$('#rfList').innerHTML = RFS.map(r => r.no
+  ? '<button class="off"><span class="k">'+r.k+'</span><span>'+r.t+'<span class="non">NO CUBIERTO</span></span></button>'
+  : '<button onclick="navTo(\''+r.s+'\')"><span class="k">'+r.k+'</span><span>'+r.t
+    + (r.adm ? '<span class="adm">ADM</span>' : '') + '</span></button>').join('');
+
+renderAll();
+go('home', false);
+</script>
+</body>
+</html>

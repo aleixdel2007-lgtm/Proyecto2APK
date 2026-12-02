@@ -1,0 +1,3303 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo · Ralentí, app de quedadas de coches</title>
+<style>
+/* ============================================================
+   TOKENS DE DISEÑO — Ralentí
+   Protagonista: VIOLETA + NEGRO. El dorado se reserva solo para
+   las estrellas, el azul solo para "tu ubicación" en el mapa y
+   el rojo solo para las acciones destructivas del administrador.
+   Nada más compite con el violeta.
+   ============================================================ */
+:root{
+  --bg:#08070C;
+  --surface:#13111A;
+  --surface-2:#1B1826;
+  --surface-3:#252133;
+  --line:#322C44;
+  --line-soft:#241F30;
+
+  --text:#F5F3F9;
+  --text-2:#B6B0C6;
+  --muted:#817A94;
+
+  --vi:#8B5CF6;             /* primario */
+  --vi-bright:#B08CFF;      /* acentos, hover, logo */
+  --vi-deep:#4A1D96;        /* profundidad, degradados */
+  --vi-tint:rgba(139,92,246,.15);
+  --vi-tint-2:rgba(139,92,246,.28);
+
+  --gold:#FFC247;           /* SOLO estrellas */
+  --blue:#4C8DFF;           /* SOLO tu ubicación */
+  --danger:#E5484D;         /* SOLO eliminar / censurar */
+  --danger-tint:rgba(229,72,77,.13);
+
+  --r-sm:10px; --r-md:16px; --r-lg:22px; --r-xl:28px;
+  --sans:'Segoe UI Variable Text','Segoe UI',system-ui,-apple-system,Roboto,sans-serif;
+  --mono:ui-monospace,Consolas,'SF Mono',monospace;
+  --shadow:0 18px 50px -12px rgba(0,0,0,.85);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  font-family:var(--sans);
+  background:
+    radial-gradient(900px 600px at 10% -5%, rgba(139,92,246,.18), transparent 62%),
+    radial-gradient(700px 520px at 100% 100%, rgba(74,29,150,.18), transparent 60%),
+    var(--bg);
+  color:var(--text);
+  display:flex; justify-content:center; gap:40px;
+  padding:48px 32px; min-height:100%;
+}
+
+/* ====================== PANEL DE REVISIÓN ====================== */
+.panel{width:336px; flex:0 0 336px; padding-top:6px}
+.panel h1{font-size:22px; font-weight:700; letter-spacing:-.02em; line-height:1.25}
+.panel h1 span{color:var(--vi-bright)}
+.panel .sub{color:var(--muted); font-size:13px; margin-top:8px; line-height:1.55}
+.panel .block{margin-top:30px}
+.panel .label{
+  font-size:10.5px; font-weight:700; letter-spacing:.14em; text-transform:uppercase;
+  color:var(--muted); margin-bottom:12px;
+}
+.nav-list{display:flex; flex-direction:column; gap:3px}
+.nav-list button{
+  display:flex; align-items:center; gap:11px; width:100%; text-align:left;
+  background:none; border:0; color:var(--text-2); font:inherit; font-size:13.5px;
+  padding:9px 12px; border-radius:var(--r-sm); cursor:pointer; transition:.14s;
+}
+.nav-list button:hover{background:var(--surface); color:var(--text)}
+.nav-list button[aria-current="true"]{
+  background:var(--vi-tint); color:#fff; box-shadow:inset 2px 0 0 var(--vi-bright);
+}
+.nav-list .n{
+  font-variant-numeric:tabular-nums; font-size:11px; color:var(--muted);
+  width:17px; flex:0 0 17px;
+}
+.nav-list button[aria-current="true"] .n{color:var(--vi-bright)}
+.nav-list .sep-lbl{
+  font-size:9.5px; font-weight:700; letter-spacing:.14em; text-transform:uppercase;
+  color:#574E66; padding:13px 12px 6px;
+}
+
+.note{
+  background:var(--surface); border:1px solid var(--line-soft);
+  border-radius:var(--r-md); padding:15px 16px; font-size:12.5px;
+  color:var(--text-2); line-height:1.62;
+}
+.note + .note{margin-top:10px}
+.note b{color:var(--text); font-weight:600}
+.note code{
+  font-family:var(--mono); font-size:11.5px;
+  background:var(--surface-3); padding:1.5px 5px; border-radius:5px; color:#D4BCFF;
+}
+.note ul{margin:8px 0 0 16px; display:flex; flex-direction:column; gap:5px}
+.pill{
+  display:inline-block; font-size:10px; font-weight:700; letter-spacing:.08em;
+  text-transform:uppercase; padding:3.5px 8px; border-radius:99px;
+  background:var(--vi-tint-2); color:#CDB4FF; margin-bottom:9px;
+}
+.pill.grey{background:var(--surface-3); color:var(--muted)}
+.pill.red{background:var(--danger-tint); color:#F5A3A5}
+
+/* tabla de cobertura de requisitos */
+.rf{display:flex; flex-direction:column; gap:1px}
+.rf button{
+  display:flex; align-items:flex-start; gap:9px; width:100%; text-align:left;
+  background:none; border:0; color:var(--text-2); font:inherit; font-size:12px;
+  padding:7px 10px; border-radius:8px; cursor:pointer; transition:.14s; line-height:1.4;
+}
+.rf button:hover{background:var(--surface); color:var(--text)}
+.rf .k{
+  font-family:var(--mono); font-size:10.5px; font-weight:700; color:var(--vi-bright);
+  flex:0 0 38px; padding-top:1px;
+}
+.rf button:hover .k{color:#DCC8FF}
+.rf .adm{color:var(--danger); font-size:9.5px; font-weight:700; margin-left:4px}
+.rf button.off{opacity:.55; cursor:default}
+.rf button.off:hover{background:none; color:var(--text-2)}
+.rf button.off .k{color:var(--muted)}
+.rf .non{
+  color:#F5A3A5; background:var(--danger-tint); font-size:9px; font-weight:700;
+  margin-left:5px; padding:1.5px 5px; border-radius:99px; letter-spacing:.04em;
+}
+.rf .add{
+  color:#CDB4FF; background:var(--vi-tint-2); font-size:9px; font-weight:700;
+  margin-left:5px; padding:1.5px 5px; border-radius:99px; letter-spacing:.04em;
+}
+
+/* ====================== MARCO DEL MÓVIL ====================== */
+.device-wrap{display:flex; flex-direction:column; align-items:center; gap:16px; position:sticky; top:48px}
+.device{
+  width:393px; height:852px; flex:0 0 auto; position:relative;
+  background:#000; border-radius:46px; padding:9px;
+  box-shadow:var(--shadow), 0 0 0 1.5px #3B3350, 0 0 0 7px #0E0C14;
+}
+.screen{
+  position:relative; width:100%; height:100%; overflow:hidden;
+  border-radius:38px; background:var(--bg); display:flex; flex-direction:column;
+  --top:30px;                 /* alto de la barra de estado */
+}
+.screen.adm{--top:52px}       /* con la franja de rol, el contenido baja */
+.device-caption{font-size:12px; color:var(--muted); text-align:center; max-width:393px; line-height:1.5}
+.device-caption b{color:var(--text-2); font-weight:600}
+
+/* barra de estado */
+.statusbar{
+  height:30px; flex:0 0 30px; display:flex; align-items:center;
+  justify-content:space-between; padding:0 22px; font-size:12px; font-weight:600;
+  color:var(--text); z-index:30; position:relative;
+}
+.statusbar .icons{display:flex; align-items:center; gap:5px}
+
+/* franja de rol: solo de la maqueta */
+.rolebar{
+  display:none; align-items:center; gap:7px; padding:5px 18px;
+  background:var(--danger-tint); border-bottom:1px solid rgba(229,72,77,.25);
+  font-size:10.5px; font-weight:700; letter-spacing:.07em; text-transform:uppercase;
+  color:#F5A3A5; z-index:29; flex:0 0 auto;
+}
+.rolebar.on{display:flex}
+.rolebar .dot{width:6px; height:6px; border-radius:99px; background:var(--danger); flex:0 0 6px}
+
+/* páginas */
+.page{display:none; position:absolute; inset:0; padding-top:var(--top)}
+.page.on{display:block}
+.view{height:100%; overflow-y:auto; overflow-x:hidden; padding-bottom:104px; scrollbar-width:none}
+.view::-webkit-scrollbar{display:none}
+.page.auth .view{padding-bottom:26px}
+.pad{padding:0 18px}
+
+/* barra superior de pantalla */
+.appbar{
+  display:flex; align-items:center; gap:12px; padding:10px 18px 12px;
+  position:sticky; top:0; background:linear-gradient(180deg,var(--bg) 70%,transparent);
+  z-index:12;
+}
+.appbar h2{font-size:17.5px; font-weight:680; letter-spacing:-.02em; flex:1; min-width:0}
+.appbar h2 small{display:block; font-size:11.5px; font-weight:500; color:var(--muted); margin-top:2px}
+.iconbtn{
+  width:34px; height:34px; flex:0 0 34px; border-radius:99px; border:1px solid var(--line-soft);
+  background:var(--surface); color:var(--text-2); display:grid; place-items:center;
+  cursor:pointer; transition:.14s;
+}
+.iconbtn:hover{background:var(--surface-2); color:var(--text)}
+.iconbtn.ghost{border-color:transparent; background:transparent}
+
+/* cabeceras de sección */
+.sect{display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin:22px 0 11px}
+.sect h3{font-size:15px; font-weight:680; letter-spacing:-.015em}
+.sect a{font-size:12px; color:var(--vi-bright); text-decoration:none; cursor:pointer; font-weight:600}
+
+/* buscador */
+.searchbar{
+  display:flex; align-items:center; gap:10px; background:var(--surface);
+  border:1px solid var(--line-soft); border-radius:99px; padding:11px 15px; color:var(--muted);
+}
+.searchbar input{
+  flex:1; min-width:0; background:none; border:0; outline:none; color:var(--text);
+  font:inherit; font-size:13.5px;
+}
+.searchbar input::placeholder{color:var(--muted)}
+
+/* chips */
+.chips{display:flex; gap:8px; overflow-x:auto; padding:0 18px 2px; scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{
+  flex:0 0 auto; padding:7.5px 14px; border-radius:99px; border:1px solid var(--line);
+  background:var(--surface); color:var(--text-2); font-size:12.5px; font-weight:560;
+  cursor:pointer; transition:.14s; white-space:nowrap;
+}
+.chip:hover{border-color:var(--vi); color:var(--text)}
+.chip.on{background:var(--vi); border-color:var(--vi); color:#fff}
+.chip:disabled{opacity:.4; cursor:not-allowed}
+.chip:disabled:hover{border-color:var(--line); color:var(--text-2)}
+.chip .x{margin-left:6px; opacity:.8; font-weight:700}
+
+/* botones */
+.btn{
+  width:100%; padding:14px 18px; border:0; border-radius:14px; cursor:pointer;
+  font:inherit; font-size:14.5px; font-weight:650; color:#fff;
+  background:linear-gradient(135deg,var(--vi-bright),var(--vi) 55%,var(--vi-deep));
+  box-shadow:0 10px 26px -10px rgba(139,92,246,.8); transition:.14s;
+  display:flex; align-items:center; justify-content:center; gap:9px;
+}
+.btn:hover{filter:brightness(1.07)}
+.btn:disabled{background:var(--surface-2); color:var(--muted); box-shadow:none; cursor:not-allowed}
+.btn.sec{background:var(--surface-2); color:var(--text); box-shadow:none; border:1px solid var(--line)}
+.btn.out{background:none; color:var(--text); border:1px solid var(--line); box-shadow:none}
+.btn.out:hover{border-color:var(--vi); color:var(--vi-bright); filter:none}
+.btn.danger{background:var(--danger-tint); color:#F5A3A5; border:1px solid rgba(229,72,77,.32); box-shadow:none}
+.btn.danger:hover{background:rgba(229,72,77,.2); filter:none}
+.btn.sm{padding:10px 14px; font-size:13px; border-radius:12px}
+.btnrow{display:flex; gap:10px}
+
+/* tarjetas */
+.card{background:var(--surface); border:1px solid var(--line-soft); border-radius:var(--r-md); padding:15px 16px}
+
+/* aviso dentro de la app */
+.note-in{
+  display:flex; gap:9px; align-items:flex-start; margin:0 18px;
+  border:1px dashed var(--line); border-radius:14px; padding:12px 14px;
+  font-size:11.8px; color:var(--text-2); line-height:1.55; background:rgba(139,92,246,.05);
+}
+.note-in svg{flex:0 0 14px; margin-top:2px; color:var(--vi-bright)}
+.note-in b{color:var(--text); font-weight:620}
+.note-in code{font-family:var(--mono); font-size:10.5px; color:#D4BCFF}
+
+/* marcador de posición de foto */
+.ph{position:relative; overflow:hidden; background:#17141F}
+.ph::after{
+  content:attr(data-lbl); position:absolute; bottom:5px; right:7px;
+  font-size:8.5px; letter-spacing:.05em; text-transform:uppercase; font-weight:700;
+  color:rgba(255,255,255,.42); text-shadow:0 1px 3px rgba(0,0,0,.6);
+}
+.ph.g1{background:linear-gradient(145deg,#2A1C44,#120D1E 70%)}
+.ph.g2{background:linear-gradient(145deg,#1C2444,#0D1120 70%)}
+.ph.g3{background:linear-gradient(145deg,#3A1E3C,#1A0D1B 70%)}
+.ph.g4{background:linear-gradient(145deg,#24243C,#10101C 70%)}
+.ph.g5{background:linear-gradient(145deg,#402448,#1C0F20 70%)}
+.ph.g6{background:linear-gradient(145deg,#1E2E3E,#0E151C 70%)}
+.ph.g7{background:linear-gradient(145deg,#3C2A1E,#1B130D 70%)}
+.ph.g8{background:linear-gradient(145deg,#2E1E3E,#150E1C 70%)}
+
+/* estrellas */
+.stars{display:inline-flex; align-items:center; gap:1.5px; line-height:1}
+.stars svg{display:block}
+
+/* ====== ESTADO EN EL TIEMPO: lo que define esta app ====== */
+.badge{
+  display:inline-flex; align-items:center; gap:5px; padding:4px 9px; border-radius:99px;
+  font-size:10.5px; font-weight:680; background:var(--surface-3); color:var(--text-2);
+}
+.badge.vi{background:var(--vi-tint-2); color:#CDB4FF}
+.badge.live{background:var(--vi); color:#fff}
+.badge.past{background:var(--surface-3); color:var(--muted)}
+.badge.gd{background:rgba(255,194,71,.16); color:#FFD689}
+.badge.dk{background:rgba(8,7,12,.62); color:#fff; backdrop-filter:blur(8px)}
+.badge.full{background:rgba(229,72,77,.16); color:#F5A3A5}
+.pulse{width:6px; height:6px; border-radius:99px; background:#fff; animation:pl 1.4s infinite}
+@keyframes pl{0%,100%{opacity:1}50%{opacity:.25}}
+
+/* chip de fecha */
+.datechip{
+  width:46px; flex:0 0 46px; border-radius:12px; background:var(--surface-2);
+  border:1px solid var(--line-soft); text-align:center; padding:7px 0 6px;
+}
+.datechip .d{font-size:17px; font-weight:730; letter-spacing:-.02em; line-height:1}
+.datechip .m{font-size:9.5px; font-weight:700; text-transform:uppercase; color:var(--muted); margin-top:3px; letter-spacing:.06em}
+.datechip.live{background:var(--vi); border-color:var(--vi)}
+.datechip.live .m{color:rgba(255,255,255,.8)}
+.datechip.past{opacity:.5}
+
+/* cuándo y dónde, en la ficha */
+.when{display:flex; gap:12px; align-items:center}
+.when .ic{
+  width:42px; height:42px; flex:0 0 42px; border-radius:13px; background:var(--vi-tint);
+  display:grid; place-items:center; color:var(--vi-bright);
+}
+.when .t{font-size:14px; font-weight:660; letter-spacing:-.01em}
+.when .s{font-size:11.5px; color:var(--muted); margin-top:3px}
+
+/* tarjeta horizontal de evento */
+.hcar{display:flex; gap:12px; overflow-x:auto; padding:0 18px 4px; scrollbar-width:none}
+.hcar::-webkit-scrollbar{display:none}
+.ecard{
+  flex:0 0 184px; width:184px; background:var(--surface); border:1px solid var(--line-soft);
+  border-radius:var(--r-md); overflow:hidden; cursor:pointer; transition:.14s; text-align:left;
+  font:inherit; color:inherit; padding:0;
+}
+.ecard:hover{border-color:var(--vi); transform:translateY(-2px)}
+.ecard .ph{height:100px}
+.ecard .body{padding:11px 12px 13px}
+.ecard .t{font-size:13px; font-weight:650; line-height:1.3; letter-spacing:-.01em;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; min-height:34px}
+.ecard .w{font-size:11px; color:var(--vi-bright); font-weight:620; margin-top:7px}
+.ecard .d{font-size:10.5px; color:var(--muted); margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+
+/* fila de lista de evento */
+.erow{
+  display:flex; align-items:center; gap:11px; width:100%; text-align:left;
+  background:none; border:0; font:inherit; color:inherit; padding:11px 4px;
+  cursor:pointer; border-bottom:1px solid var(--line-soft); transition:.14s;
+}
+.erow:hover{background:var(--surface); border-radius:12px; border-bottom-color:transparent}
+.erow .rk{
+  font-variant-numeric:tabular-nums; font-size:14px; font-weight:720; color:var(--muted);
+  width:18px; flex:0 0 18px; text-align:center;
+}
+.erow .ph{width:58px; height:58px; flex:0 0 58px; border-radius:13px}
+.erow .mid{flex:1; min-width:0}
+.erow .t{font-size:13.5px; font-weight:640; letter-spacing:-.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.erow .r{display:flex; align-items:center; gap:6px; margin-top:5px; font-size:11px; color:var(--text-2)}
+.erow .s{font-size:11px; color:var(--muted); margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.erow .dist{font-size:11px; font-weight:680; color:var(--vi-bright); flex:0 0 auto; font-variant-numeric:tabular-nums}
+.erow .chev{color:var(--muted); flex:0 0 16px}
+
+/* pila de avatares de apuntados */
+.avstack{display:flex; align-items:center}
+.avstack .av{margin-left:-9px; border:2px solid var(--bg)}
+.avstack .av:first-child{margin-left:0}
+.avstack .more{
+  margin-left:-9px; border:2px solid var(--bg); background:var(--surface-3); color:var(--text-2);
+  width:30px; height:30px; border-radius:99px; display:grid; place-items:center;
+  font-size:10.5px; font-weight:700;
+}
+
+/* aforo */
+.cap{margin-top:11px}
+.cap .hd{display:flex; align-items:baseline; justify-content:space-between; gap:10px; font-size:11.5px; color:var(--muted)}
+.cap .hd b{color:var(--text); font-size:13px; font-weight:660}
+.cap .tr{height:7px; border-radius:99px; background:var(--surface-3); overflow:hidden; margin-top:8px}
+.cap .fl{height:100%; border-radius:99px; background:linear-gradient(90deg,var(--vi-deep),var(--vi-bright))}
+.cap .fl.full{background:linear-gradient(90deg,#8C2A2D,var(--danger))}
+
+/* galería del evento */
+.gal{display:grid; grid-template-columns:repeat(3,1fr); gap:7px; margin-top:11px}
+.gal button{padding:0; border:0; background:none; cursor:pointer; border-radius:11px; overflow:hidden}
+.gal .ph{height:86px}
+.gal .by{
+  position:absolute; left:5px; bottom:4px; font-size:8.5px; font-weight:700; color:#fff;
+  text-shadow:0 1px 3px rgba(0,0,0,.8);
+}
+
+/* campos */
+.field{margin-top:15px}
+.field > label{display:block; font-size:12px; font-weight:600; color:var(--text-2); margin-bottom:7px}
+.field .box{
+  display:flex; align-items:center; gap:10px; background:var(--surface);
+  border:1px solid var(--line-soft); border-radius:14px; padding:12px 14px; transition:.14s;
+}
+.field .box:focus-within{border-color:var(--vi); box-shadow:0 0 0 3.5px var(--vi-tint)}
+.field input,.field textarea{
+  flex:1; min-width:0; background:none; border:0; outline:none; color:var(--text);
+  font:inherit; font-size:13.5px; resize:none;
+}
+.field input::placeholder,.field textarea::placeholder{color:var(--muted)}
+.field input[type="date"],.field input[type="time"]{color-scheme:dark}
+.field .hint{font-size:11px; color:var(--muted); margin-top:6px; line-height:1.5}
+.field .err{font-size:11.5px; color:#F5A3A5; margin-top:6px}
+.field.bad .box{border-color:rgba(229,72,77,.5)}
+.counter{font-size:11px; color:var(--muted); text-align:right; margin-top:6px; font-variant-numeric:tabular-nums}
+
+/* casilla */
+.chk{display:flex; gap:11px; align-items:flex-start; cursor:pointer; margin-top:18px; font-size:12.5px; color:var(--text-2); line-height:1.5}
+.chk .bx{
+  width:19px; height:19px; flex:0 0 19px; border-radius:6px; border:1.5px solid var(--line);
+  background:var(--surface); display:grid; place-items:center; margin-top:1px; transition:.14s; color:transparent;
+}
+.chk.on .bx{background:var(--vi); border-color:var(--vi); color:#fff}
+
+/* filas de opción con radio */
+.opts{background:var(--surface); border:1px solid var(--line-soft); border-radius:var(--r-md); overflow:hidden}
+.optrow{
+  display:flex; align-items:center; gap:12px; width:100%; text-align:left; background:none;
+  border:0; font:inherit; color:inherit; padding:14px 16px; cursor:pointer; transition:.14s;
+}
+.optrow + .optrow{border-top:1px solid var(--line-soft)}
+.optrow:hover{background:var(--surface-2)}
+.optrow .mid{flex:1; min-width:0}
+.optrow .t{font-size:13.5px; font-weight:600}
+.optrow .s{font-size:11.5px; color:var(--muted); margin-top:3px; line-height:1.45}
+.optrow .ra{
+  width:21px; height:21px; flex:0 0 21px; border-radius:99px; border:1.5px solid var(--line);
+  display:grid; place-items:center; transition:.14s;
+}
+.optrow.on .ra{border-color:var(--vi)}
+.optrow.on .ra::after{content:''; width:10px; height:10px; border-radius:99px; background:var(--vi)}
+.optrow:disabled{opacity:.42; cursor:not-allowed}
+.optrow:disabled:hover{background:none}
+
+/* lista de acciones */
+.actrow{
+  display:flex; align-items:center; gap:13px; width:100%; text-align:left; background:none;
+  border:0; font:inherit; color:var(--text); padding:13px 4px; cursor:pointer; font-size:14px;
+  border-radius:11px; transition:.14s;
+}
+.actrow:hover{background:var(--surface-2)}
+.actrow svg{flex:0 0 18px; color:var(--text-2)}
+.actrow.danger{color:#F5A3A5}
+.actrow.danger svg{color:#F5A3A5}
+.actrow .mid{flex:1; min-width:0}
+.actrow .s{display:block; font-size:11.5px; color:var(--muted); margin-top:2px; line-height:1.45}
+.actrow:disabled{opacity:.42; cursor:not-allowed}
+.actrow:disabled:hover{background:none}
+
+/* avatar */
+.av{
+  width:36px; height:36px; flex:0 0 36px; border-radius:99px; display:grid; place-items:center;
+  font-size:12.5px; font-weight:720; color:#fff; letter-spacing:.02em;
+  background:linear-gradient(135deg,var(--vi),var(--vi-deep));
+}
+.av.sm{width:30px; height:30px; flex:0 0 30px; font-size:11px}
+.av.lg{width:62px; height:62px; flex:0 0 62px; font-size:21px}
+
+/* tarjeta de valoración */
+.logc{background:var(--surface); border:1px solid var(--line-soft); border-radius:var(--r-md); padding:14px 15px}
+.logc + .logc{margin-top:10px}
+.logc .hd{display:flex; align-items:center; gap:10px}
+.logc .who{flex:1; min-width:0}
+.logc .who .n{font-size:13px; font-weight:640}
+.logc .who .w{font-size:11px; color:var(--muted); margin-top:2px}
+.logc .tx{font-size:13px; color:var(--text-2); line-height:1.6; margin-top:11px}
+.logc .cens{
+  font-size:12px; color:var(--muted); font-style:italic; margin-top:11px;
+  border-left:2px solid var(--danger); padding-left:10px; line-height:1.55;
+}
+.logc .acts{display:flex; gap:8px; margin-top:12px; flex-wrap:wrap}
+.tinybtn{
+  background:var(--surface-2); border:1px solid var(--line-soft); color:var(--text-2);
+  font:inherit; font-size:11.5px; font-weight:600; padding:6px 11px; border-radius:99px; cursor:pointer; transition:.14s;
+}
+.tinybtn:hover{color:var(--text); border-color:var(--vi)}
+.tinybtn.danger{color:#F5A3A5; border-color:rgba(229,72,77,.28); background:var(--danger-tint)}
+
+/* desglose de estrellas */
+.brk{display:flex; gap:16px; align-items:center}
+.brk .big{text-align:center; flex:0 0 86px}
+.brk .big .n{font-size:38px; font-weight:730; letter-spacing:-.03em; line-height:1}
+.brk .big .c{font-size:11px; color:var(--muted); margin-top:6px}
+.brk .bars{flex:1; min-width:0; display:flex; flex-direction:column; gap:5px}
+.brk .bar{display:flex; align-items:center; gap:8px; font-size:10.5px; color:var(--muted)}
+.brk .bar .k{width:8px; flex:0 0 8px; text-align:right; font-variant-numeric:tabular-nums}
+.brk .bar .tr{flex:1; height:6px; border-radius:99px; background:var(--surface-3); overflow:hidden}
+.brk .bar .fl{height:100%; border-radius:99px; background:linear-gradient(90deg,var(--vi-deep),var(--vi-bright))}
+.brk .bar .p{width:44px; flex:0 0 44px; text-align:right; font-variant-numeric:tabular-nums}
+
+/* estadísticas */
+.stats{display:flex; gap:9px}
+.statb{flex:1; background:var(--surface); border:1px solid var(--line-soft); border-radius:14px; padding:13px 11px; text-align:center}
+.statb .n{font-size:19px; font-weight:720; letter-spacing:-.02em}
+.statb .l{font-size:10.5px; color:var(--muted); margin-top:4px; line-height:1.3}
+
+/* progreso */
+.prog{height:8px; border-radius:99px; background:rgba(255,255,255,.1); overflow:hidden}
+.prog .fl{height:100%; border-radius:99px; background:linear-gradient(90deg,var(--vi-bright),#DCC8FF)}
+
+/* estado vacío */
+.empty{text-align:center; padding:46px 26px}
+.empty .ic{
+  width:64px; height:64px; margin:0 auto 16px; border-radius:99px; background:var(--vi-tint);
+  display:grid; place-items:center; color:var(--vi-bright);
+}
+.empty h4{font-size:15px; font-weight:660; letter-spacing:-.015em}
+.empty p{font-size:12.5px; color:var(--muted); margin-top:8px; line-height:1.6}
+
+/* mapa */
+.mapcanvas{position:absolute; inset:0; background:#0C0A12; overflow:hidden}
+.mapcanvas .blk{position:absolute; background:#17141F; border-radius:3px}
+.mapcanvas .st{position:absolute; background:#120F19}
+.mapcanvas .pk{position:absolute; background:#152218; border-radius:10px}
+.mapcanvas .wtr{position:absolute; background:#121C2C; border-radius:6px}
+.pin{position:absolute; transform:translate(-50%,-100%); cursor:pointer; z-index:4; background:none; border:0; padding:0}
+.pin .lbl{
+  position:absolute; bottom:32px; left:50%; transform:translateX(-50%);
+  background:#fff; color:#14101C; font-size:10.5px; font-weight:750; padding:3px 7px;
+  border-radius:99px; white-space:nowrap; box-shadow:0 3px 10px rgba(0,0,0,.5);
+}
+.pin .lbl::after{
+  content:''; position:absolute; top:100%; left:50%; transform:translateX(-50%);
+  border:4px solid transparent; border-top-color:#fff;
+}
+.pin svg{display:block; filter:drop-shadow(0 4px 8px rgba(0,0,0,.6))}
+.pin.past svg{opacity:.45}
+.medot{position:absolute; transform:translate(-50%,-50%); z-index:3}
+.medot .c{width:14px; height:14px; border-radius:99px; background:var(--blue); border:2.5px solid #fff; box-shadow:0 2px 8px rgba(0,0,0,.6); position:relative; z-index:2}
+.medot .halo{position:absolute; inset:-15px; border-radius:99px; background:rgba(76,141,255,.2)}
+.maptools{position:absolute; top:14px; right:18px; display:flex; flex-direction:column; gap:9px; z-index:6}
+.maptools .iconbtn{background:rgba(14,12,20,.82); backdrop-filter:blur(8px); border-color:rgba(255,255,255,.14); color:#fff}
+.radius{position:absolute; border-radius:99px; border:1.5px dashed rgba(139,92,246,.55); background:rgba(139,92,246,.08); transform:translate(-50%,-50%); z-index:2}
+.msheet{
+  position:absolute; left:0; right:0; bottom:74px; z-index:7;
+  background:rgba(14,12,20,.93); backdrop-filter:blur(16px);
+  border-top:1px solid var(--line); border-radius:22px 22px 0 0; padding:9px 0 14px;
+}
+.msheet .grab{width:38px; height:4px; border-radius:99px; background:var(--line); margin:0 auto 11px}
+.msheet .ttl{font-size:13px; font-weight:650; padding:0 18px 11px}
+.msheet .ttl small{color:var(--muted); font-weight:500}
+
+/* hoja inferior */
+.sheetbg{position:absolute; inset:0; background:rgba(0,0,0,.6); opacity:0; pointer-events:none; transition:.2s; z-index:40}
+.sheetbg.on{opacity:1; pointer-events:auto}
+.sheet{
+  position:absolute; left:0; right:0; bottom:0; z-index:41;
+  background:var(--surface); border-top:1px solid var(--line); border-radius:24px 24px 0 0;
+  padding:10px 18px 24px; transform:translateY(103%); transition:transform .24s cubic-bezier(.22,.8,.25,1);
+  max-height:80%; overflow-y:auto; scrollbar-width:none;
+}
+.sheet::-webkit-scrollbar{display:none}
+.sheet.on{transform:translateY(0)}
+.sheet .grab{width:38px; height:4px; border-radius:99px; background:var(--line); margin:0 auto 15px}
+.sheet h4{font-size:15.5px; font-weight:680; letter-spacing:-.015em; margin-bottom:4px}
+.sheet .sh-sub{font-size:12px; color:var(--muted); line-height:1.55; margin-bottom:4px}
+.sheet .grp{margin-top:18px}
+.sheet .grp > .gl{font-size:10.5px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin-bottom:10px}
+.sheet .chips{padding:0; flex-wrap:wrap; overflow:visible}
+
+/* barra inferior */
+.bottomnav{
+  position:absolute; left:0; right:0; bottom:0; height:74px; z-index:20;
+  background:rgba(10,8,15,.93); backdrop-filter:blur(18px); border-top:1px solid var(--line-soft);
+  display:flex; align-items:center; padding:0 6px 8px;
+}
+.bottomnav button{
+  flex:1; background:none; border:0; color:var(--muted); font:inherit; cursor:pointer;
+  display:flex; flex-direction:column; align-items:center; gap:3px; padding-top:9px;
+  font-size:10px; font-weight:600; transition:.14s;
+}
+.bottomnav .ind{width:48px; height:26px; border-radius:99px; display:grid; place-items:center; transition:.14s}
+.bottomnav button[aria-current="true"]{color:#fff}
+.bottomnav button[aria-current="true"] .ind{background:var(--vi-tint-2); color:var(--vi-bright)}
+
+/* FAB */
+.fab{
+  position:absolute; right:18px; bottom:90px; width:58px; height:58px; z-index:21;
+  border-radius:19px; border:0; cursor:pointer; color:#fff; display:grid; place-items:center;
+  background:linear-gradient(140deg,var(--vi-bright),var(--vi-deep));
+  box-shadow:0 14px 34px -10px rgba(139,92,246,.85); transition:.16s;
+}
+.fab:hover{transform:scale(1.05)}
+
+/* toast */
+.toast{
+  position:absolute; left:18px; right:18px; bottom:96px; z-index:60;
+  background:var(--surface-3); border:1px solid var(--line); border-radius:14px;
+  padding:13px 15px; display:flex; align-items:center; gap:10px; font-size:13px;
+  color:var(--text); box-shadow:0 14px 34px -12px rgba(0,0,0,.9);
+  opacity:0; transform:translateY(12px); pointer-events:none; transition:.22s;
+}
+.toast.on{opacity:1; transform:translateY(0)}
+.toast svg{flex:0 0 18px; color:var(--vi-bright)}
+
+/* cabecera de ficha a sangre */
+.hero{position:relative; height:252px}
+.hero .ph{position:absolute; inset:0}
+.hero .shade{position:absolute; inset:0; background:linear-gradient(180deg,rgba(8,7,12,.55) 0%,transparent 30%,rgba(8,7,12,.62) 64%,var(--bg) 100%)}
+.hero .top{position:absolute; top:12px; left:18px; right:18px; display:flex; gap:9px; z-index:3}
+.hero .top .sp{flex:1}
+.hero .top .iconbtn{background:rgba(10,8,15,.6); backdrop-filter:blur(8px); border-color:rgba(255,255,255,.16); color:#fff}
+.hero .info{position:absolute; left:18px; right:18px; bottom:14px; z-index:3}
+.hero .bdgs{display:flex; gap:7px; flex-wrap:wrap; margin-bottom:10px}
+.hero h1{font-size:23px; font-weight:720; letter-spacing:-.025em; line-height:1.2}
+.hero .sub{font-size:12.5px; color:var(--text-2); margin-top:6px}
+
+/* mini mapa */
+.minimap{height:142px; border-radius:var(--r-md); overflow:hidden; position:relative; border:1px solid var(--line-soft); cursor:pointer}
+
+/* fila pulsable */
+.linkrow{
+  display:flex; align-items:center; gap:12px; width:100%; text-align:left; background:var(--surface);
+  border:1px solid var(--line-soft); border-radius:14px; padding:13px 15px; cursor:pointer;
+  font:inherit; color:inherit; transition:.14s;
+}
+.linkrow:hover{border-color:var(--vi)}
+.linkrow .mid{flex:1; min-width:0}
+.linkrow .t{font-size:13.5px; font-weight:620}
+.linkrow .s{font-size:11.5px; color:var(--muted); margin-top:3px; word-break:break-word; line-height:1.45}
+.linkrow svg{flex:0 0 16px; color:var(--muted)}
+
+/* datos clave */
+.kv{display:grid; grid-template-columns:1fr 1fr; gap:9px}
+.kv .i{background:var(--surface); border:1px solid var(--line-soft); border-radius:13px; padding:11px 13px}
+.kv .i .l{font-size:10.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; font-weight:700}
+.kv .i .v{font-size:13.5px; font-weight:640; margin-top:5px}
+
+/* estrellas grandes seleccionables */
+.bigstars{display:flex; justify-content:center; gap:7px; margin:14px 0 9px}
+.bigstars button{background:none; border:0; cursor:pointer; padding:2px; color:var(--surface-3); transition:.12s}
+.bigstars button:hover{transform:scale(1.12)}
+.bigstars button.on{color:var(--gold)}
+
+/* podio */
+.podium{display:flex; align-items:flex-end; gap:9px; margin-top:8px}
+.pod{flex:1; text-align:center}
+.pod .ph{height:78px; border-radius:14px; position:relative}
+.pod.first .ph{height:100px; border:1.5px solid var(--vi)}
+.pod .med{
+  position:absolute; top:-9px; left:50%; transform:translateX(-50%);
+  width:24px; height:24px; border-radius:99px; display:grid; place-items:center;
+  font-size:11px; font-weight:760; color:#14101C; background:#C8CDD4; border:2px solid var(--bg);
+}
+.pod.first .med{background:var(--gold); width:27px; height:27px; font-size:12px}
+.pod.third .med{background:#C68A52}
+.pod .n{font-size:11.5px; font-weight:640; margin-top:9px; line-height:1.3;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
+.pod .v{font-size:11px; color:var(--vi-bright); font-weight:700; margin-top:4px}
+
+/* ranking */
+.rrow{display:flex; align-items:center; gap:12px; padding:11px 4px; border-bottom:1px solid var(--line-soft)}
+.rrow .rk{font-variant-numeric:tabular-nums; font-size:14px; font-weight:730; color:var(--muted); width:22px; flex:0 0 22px; text-align:center}
+.rrow.top1 .rk{color:var(--gold)}
+.rrow .mid{flex:1; min-width:0}
+.rrow .n{font-size:13.5px; font-weight:620; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.rrow .w{font-size:11px; color:var(--muted); margin-top:3px}
+.rrow .pts{font-size:14.5px; font-weight:730; color:var(--vi-bright); font-variant-numeric:tabular-nums}
+.rrow.me{background:var(--vi-tint); border-radius:12px; border-bottom-color:transparent; padding-left:8px; padding-right:10px}
+
+/* segmentos */
+.segs{display:flex; background:var(--surface); border:1px solid var(--line-soft); border-radius:12px; padding:3px; gap:3px}
+.segs button{
+  flex:1; background:none; border:0; font:inherit; font-size:12.5px; font-weight:620;
+  color:var(--text-2); padding:8px 6px; border-radius:9px; cursor:pointer; transition:.14s;
+}
+.segs button:hover{color:var(--text)}
+.segs button.on{background:var(--vi); color:#fff}
+
+/* añadir foto */
+.addph{
+  height:92px; border:1.5px dashed var(--line); border-radius:14px; display:grid; place-items:center;
+  color:var(--muted); font-size:11.5px; font-weight:600; cursor:pointer; background:none;
+  font-family:inherit; width:100%; transition:.14s;
+}
+.addph:hover{border-color:var(--vi); color:var(--vi-bright)}
+.addph .in{display:flex; flex-direction:column; align-items:center; gap:6px}
+
+/* logo */
+.logo{text-align:center; font-size:34px; font-weight:760; letter-spacing:-.035em}
+.logo span{color:var(--vi-bright)}
+.tagline{text-align:center; font-size:13px; color:var(--text-2); margin-top:10px; line-height:1.55}
+.sep{display:flex; align-items:center; gap:13px; margin:18px 0; color:var(--muted); font-size:12px}
+.sep::before,.sep::after{content:''; flex:1; height:1px; background:var(--line-soft)}
+.legal{font-size:11px; color:var(--muted); text-align:center; line-height:1.55; margin-top:18px}
+.lnk{color:var(--vi-bright); cursor:pointer; font-weight:620; text-decoration:none}
+.right{text-align:right; margin-top:10px}
+.hr{height:1px; background:var(--line-soft); margin:18px 0}
+</style>
+</head>
+<body>
+
+<!-- ============ PANEL DE REVISIÓN (no forma parte de la app) ============ -->
+<aside class="panel">
+  <h1>Ralent<span>í</span><br>Prototipo de app Android</h1>
+  <p class="sub">Quedadas de coches. Hoy se publican desparramadas por grupos de Instagram, de Telegram y foros, y te enteras el lunes de lo que pasó el sábado. Aquí se publican en un solo sitio, <b style="color:var(--text-2)">la gente se apunta</b>, y después quedan las fotos y las valoraciones.</p>
+
+  <div class="block">
+    <div class="label">Pantallas</div>
+    <div class="nav-list" id="screenNav"></div>
+  </div>
+
+  <div class="block">
+    <div class="label">Cobertura de requisitos</div>
+    <div class="note" style="margin-bottom:10px">
+      <span class="pill">29 de 30</span>
+      Pulsa un requisito y te lleva a la pantalla donde se cumple. <b style="color:var(--danger)">ADM</b> = solo con el rol de administrador, que se cambia en Configuración. <b style="color:#CDB4FF">+</b> = añadido mío, no lo pedía el enunciado.
+    </div>
+    <div class="rf" id="rfList"></div>
+    <div class="note" style="margin-top:10px">
+      <span class="pill red">Decisión tomada</span>
+      El <b>RF26</b> se queda fuera a propósito, igual que en la idea del geocaching. Pedía un juego de aprendizaje con puntuaciones, cuenta atrás y audio. Aquí no hay juego: las puntuaciones de los rankings son las <b>asistencias a quedadas</b> en cada periodo.
+      <ul>
+        <li>Los <b>RF27, RF28 y RF29</b> sí se cumplen: 10 mejores del día, del mes y del año, sin repetir autor y ordenados por puntos y nombre.</li>
+        <li>Si al final hace falta cubrirlo, se añade una pantalla de juego aparte con su propio ranking.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="label">Lo que el enunciado no contempla</div>
+    <div class="note">
+      <span class="pill">Lo importante de esta idea</span>
+      Los 30 requisitos describen un <b>catálogo de sitios</b>, no una agenda de eventos. Les falta justo lo que hace que una app de quedadas sirva de algo, así que lo he añadido y lo he marcado con <b style="color:#CDB4FF">+</b> para que quede claro que es mío:
+      <ul>
+        <li><b>Fecha y hora de la quedada.</b> El RF10 pide «data de creació», que es cuándo se publicó el anuncio, no cuándo es la quedada. Son dos fechas distintas y la app necesita las dos.</li>
+        <li><b>Apuntarse.</b> No aparece en ningún requisito, y es el corazón de tu idea. Con lista de apuntados y aforo.</li>
+        <li><b>Galería de fotos del evento.</b> El RF10 da una sola imagen por ítem, que aquí es el cartel. Las fotos de después las sube quien fue.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="label">El tiempo lo cambia todo</div>
+    <div class="note">
+      Una quedada pasa por tres estados y la app se comporta distinto en cada uno:
+      <ul>
+        <li><b>Próxima</b> → se puede apuntar y desapuntar. No se puede valorar.</li>
+        <li><b>Hoy</b> → insignia violeta con punto que late. Aún se puede apuntar.</li>
+        <li><b>Pasada</b> → ya no se apunta nadie. Se abren las fotos y las valoraciones, y <b>solo pueden valorar los que estaban apuntados</b>.</li>
+      </ul>
+      Por eso Explorar tiene dos mundos, <b>Próximas</b> y <b>Pasadas</b>, con un conmutador arriba.
+    </div>
+    <div class="note">
+      <span class="pill red">Consecuencia directa</span>
+      El <b>RF15</b> (filtrar por estrellas) y el <b>RF16</b> (ordenar por valoración) <b>solo pueden actuar sobre las pasadas</b>: una quedada que no ha ocurrido no tiene valoraciones. En Próximas esos dos controles salen desactivados con el motivo escrito, en lugar de desaparecer sin explicación.
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="label">Un choque con el enunciado</div>
+    <div class="note">
+      El <b>RF17</b> dice que la ordenación por defecto es <b>por distancia menor</b>. En una app de eventos lo natural sería ordenar por <b>cuál es antes</b>: da igual que la quedada esté a 800 m si fue el mes pasado.
+      <ul>
+        <li>He respetado el requisito: <b>por distancia es el orden por defecto</b>.</li>
+        <li>He añadido «Antes en el tiempo» como orden extra, marcado con <b style="color:#CDB4FF">+</b>.</li>
+      </ul>
+      Vale la pena mencionarlo en la memoria: se cumple el requisito y se explica por qué el producto pediría otra cosa.
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="label">Cómo se calcula la distancia</div>
+    <div class="note">
+      <span class="pill">De verdad, no simulado</span>
+      Tu posición está fijada en <b>Gràcia, Barcelona</b> (<code>41.4036, 2.1565</code>) y cada quedada tiene sus coordenadas. La distancia se calcula con la <b>fórmula de Haversine</b>, igual que haría la app final con el GPS del móvil. El <b>RF14</b> filtra por un rango en metros y el <b>RF17</b> ordena por cercanía.
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="label">Filtros con comodines</div>
+    <div class="note">
+      El <b>RF06</b> pide filtrar categorías con <code>*</code> y <code>?</code>. Está implementado de verdad: el patrón se traduce a una expresión regular.
+      <ul>
+        <li><code>*</code> → cualquier cantidad de caracteres. <code>cl*</code> encuentra «Clásicos».</li>
+        <li><code>?</code> → exactamente un carácter. <code>?dm</code> encuentra «JDM».</li>
+        <li>Sin comodines busca por fragmento, sin distinguir mayúsculas ni acentos.</li>
+      </ul>
+      El mismo motor se reutiliza en el filtro de quedadas por nombre (<b>RF13</b>).
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="label">Dónde se guardan las imágenes</div>
+    <div class="note">
+      <span class="pill red">Corrección al enunciado</span>
+      El <b>RF10</b> dice «las imágenes se han de almacenar al Firestore». No puede ser: Firestore es una base de datos de documentos con un <b>límite de 1 MiB por documento</b>, y una foto de móvil se lo come.
+    </div>
+    <div class="note">
+      Lo que se hace de verdad: el binario va a <b>Firebase Storage</b> (<code>gs://…/items/{id}.jpg</code>) y en <b>Firestore</b> se guarda solo la <b>URL de descarga</b> y los metadatos. Se cumple el espíritu del requisito y además es lo correcto. Vale la pena decirlo en la memoria.
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="label">Idioma de la app</div>
+    <div class="note">
+      <span class="pill">3 idiomas</span>
+      Configuración cambia al instante entre <b>català, castellano e english</b>.
+      <ul>
+        <li><b>Sí se traduce:</b> filtros, barra inferior, títulos, botones, avisos, estados vacíos, los nombres de los días y los meses, los tiempos relativos y el separador decimal de las notas.</li>
+        <li><b>No se traduce:</b> nombres de quedada y de categoría, lugares, textos de las valoraciones y nombres de usuario. Son contenido, no interfaz.</li>
+      </ul>
+      Este panel gris tampoco cambia: es documentación, no la app.
+    </div>
+  </div>
+
+  <div class="block">
+    <div class="label">Avisos</div>
+    <div class="note">
+      <span class="pill grey">Datos de ejemplo</span>
+      Las quedadas, los usuarios y las valoraciones son <b>inventados</b>. Las coordenadas apuntan a zonas públicas genéricas de Barcelona y no hay ningún club ni evento real detrás.
+    </div>
+    <div class="note">
+      <span class="pill grey">Sin backend</span>
+      Las pantallas de acceso <b>no autentican</b>: los botones navegan y muestran un aviso. Todo lo que crees, edites o borres vive en memoria y se pierde al recargar.
+    </div>
+    <div class="note">
+      <span class="pill grey">Fechas relativas</span>
+      Las fechas de las quedadas no están escritas a mano: se calculan a partir del día en que abres el fichero, así que siempre habrá quedadas hoy, próximas y pasadas, y los tres rankings tendrán datos.
+    </div>
+  </div>
+</aside>
+
+<!-- ============ DISPOSITIVO ============ -->
+<div class="device-wrap">
+  <div class="device">
+    <div class="screen">
+
+      <div class="statusbar">
+        <span>21:45</span>
+        <span class="icons">
+          <svg width="15" height="12" viewBox="0 0 15 12" fill="currentColor" aria-hidden="true"><path d="M1 9h2v3H1zM4.5 6.5h2V12h-2zM8 4h2v8H8zM11.5 1h2v11h-2z"/></svg>
+          <svg width="14" height="12" viewBox="0 0 14 12" fill="currentColor" aria-hidden="true"><path d="M7 11.5 0 3.8A10.4 10.4 0 0 1 14 3.8L7 11.5z"/></svg>
+          <svg width="22" height="12" viewBox="0 0 22 12" fill="none" aria-hidden="true"><rect x=".6" y=".6" width="18" height="10.8" rx="2.8" stroke="currentColor" stroke-opacity=".5"/><rect x="2.4" y="2.4" width="12.5" height="7.2" rx="1.6" fill="currentColor"/><path d="M20.4 4.2v3.6c.9-.3 1.4-.9 1.4-1.8s-.5-1.5-1.4-1.8z" fill="currentColor" fill-opacity=".5"/></svg>
+        </span>
+      </div>
+
+      <!-- franja de rol: solo de la maqueta -->
+      <div class="rolebar" id="rolebar"><span class="dot"></span><span id="rolebarTxt"></span></div>
+
+      <section class="page on" id="p-home"><div class="view" id="homeView"></div></section>
+      <section class="page" id="p-explore"><div class="view" id="exploreView"></div></section>
+      <section class="page" id="p-map"></section>
+      <section class="page" id="p-event"><div class="view" id="eventView"></div></section>
+      <section class="page" id="p-rate"><div class="view" id="rateView"></div></section>
+      <section class="page" id="p-eventform"><div class="view" id="eventFormView"></div></section>
+      <section class="page" id="p-cats"><div class="view" id="catsView"></div></section>
+      <section class="page" id="p-cat"><div class="view" id="catView"></div></section>
+      <section class="page" id="p-catform"><div class="view" id="catFormView"></div></section>
+      <section class="page" id="p-ranks"><div class="view" id="ranksView"></div></section>
+      <section class="page" id="p-me"><div class="view" id="meView"></div></section>
+      <section class="page" id="p-profileform"><div class="view" id="profileFormView"></div></section>
+      <section class="page auth" id="p-login"><div class="view" id="loginView"></div></section>
+      <section class="page auth" id="p-signup"><div class="view" id="signupView"></div></section>
+      <section class="page auth" id="p-recover"><div class="view" id="recoverView"></div></section>
+      <section class="page" id="p-config"><div class="view" id="configView"></div></section>
+
+      <!-- hoja inferior reutilizable -->
+      <div class="sheetbg" id="sheetbg" onclick="closeSheet()"></div>
+      <div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+
+      <button class="fab" id="fab" onclick="openEventForm(null)">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+
+      <div class="toast" id="toast">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+        <span id="toastMsg"></span>
+      </div>
+
+      <nav class="bottomnav" id="bnav"></nav>
+
+    </div>
+  </div>
+  <div class="device-caption"><b>Prototipo navegable</b> · apúntate a una quedada, mira las fotos de una pasada, filtra por distancia o cámbiate a administrador en Configuración</div>
+</div>
+
+<script>
+/* ============================================================
+   IDIOMAS
+   Solo se traduce el texto propio de la interfaz. Los nombres de
+   quedada y de categoría, los lugares, los textos de las
+   valoraciones y los nombres de usuario son contenido: se quedan
+   en el idioma en que se escribieron.
+   ============================================================ */
+const I18N = {
+  es:{
+    'dec':",",
+    'dow':"dom,lun,mar,mié,jue,vie,sáb",
+    'mon':"ene,feb,mar,abr,may,jun,jul,ago,sep,oct,nov,dic",
+    'nav.home':"Inicio", 'nav.explore':"Explorar", 'nav.map':"Mapa", 'nav.ranks':"Rankings", 'nav.me':"Perfil",
+    'a11y.back':"Atrás", 'a11y.clear':"Borrar la búsqueda", 'a11y.more':"Más acciones",
+    'a11y.filter':"Filtros", 'a11y.layers':"Radio del mapa", 'a11y.close':"Cerrar",
+    'map.center':"Centrado en tu posición actual",
+
+    'm.cancel':"Cancelar", 'm.delete':"Eliminar", 'm.save':"Guardar", 'm.close':"Cerrar",
+    'm.admin':"Administrador", 'm.user':"Usuario", 'm.you':"Tú", 'm.actions':"Acciones",
+    'm.author':"Organiza", 'm.created':"Publicada el", 'm.cat':"Categoría",
+    'm.required':"Obligatorio", 'm.optional':"opcional", 'm.at':"a las",
+    'rel.now':"ahora mismo", 'rel.min':"hace {n} min", 'rel.h':"hace {n} h",
+    'rel.d':"hace {n} días", 'rel.d1':"ayer", 'rel.mo':"hace {n} meses", 'rel.mo1':"hace un mes",
+    'rel.y':"hace {n} años", 'rel.y1':"hace un año",
+    'lbl.rating':"Valoración", 'lbl.place':"Lugar", 'lbl.when':"Cuándo", 'lbl.going':"Apuntados",
+
+    'st.soon':"Próxima", 'st.today':"Hoy", 'st.past':"Pasada",
+    'st.inDays':"En {n} días", 'st.tomorrow':"Mañana", 'st.todayAt':"Hoy a las {h}",
+    'st.agoDays':"Hace {n} días", 'st.startedAt':"Empezó a las {h}",
+
+    'home.greet':"Buenas noches,", 'home.searchPh':"Busca una quedada…",
+    'home.today':"Hoy", 'home.noToday':"Hoy no hay ninguna quedada cerca.",
+    'home.soon':"Esta semana", 'home.near':"Cerca de ti", 'home.past':"Las últimas que pasaron",
+    'home.cats':"Tipos de quedada", 'home.seeAll':"Ver todo", 'home.seeMap':"Ver mapa",
+    'home.sGoing':"Apuntado", 'home.sHosted':"Organizadas", 'home.sMonth':"Este mes",
+    'home.rankT':"Quién no se pierde una", 'home.rankS':"Las 10 mejores marcas del día, del mes y del año.",
+    'home.rankGo':"Ver los rankings",
+
+    'ex.title':"Explorar", 'ex.ph':"Nombre de la quedada…", 'ex.n':"{n} quedadas",
+    'ex.n1':"1 quedada", 'ex.filters':"Filtros", 'ex.sort':"Orden", 'ex.clear':"Quitar filtros",
+    'ex.soon':"Próximas", 'ex.past':"Pasadas",
+    'ex.emptyT':"Ninguna quedada coincide",
+    'ex.emptyB':"Nada encaja con lo que has pedido. Prueba a ampliar el rango de distancia, a cambiar de pestaña o a quitar algún filtro.",
+    'ex.wild':"Puedes usar <b>*</b> y <b>?</b> como comodines: <code>cafè*</code>, <code>?dm night</code>.",
+    'ex.pastOnly':"Filtrar y ordenar por valoración solo funciona en <b>Pasadas</b>: una quedada que no ha ocurrido todavía no tiene valoraciones.",
+
+    'sort.near':"Más cerca primero", 'sort.far':"Más lejos primero",
+    'sort.best':"Mejor valoradas", 'sort.worst':"Peor valoradas",
+    'sort.new':"Publicadas hace menos", 'sort.when':"Antes en el tiempo",
+    'sort.byDefault':"por defecto", 'sort.onlyPast':"solo en Pasadas",
+
+    'f.title':"Filtrar quedadas", 'f.sub':"Se aplican todos a la vez. El orden por defecto es por cercanía.",
+    'f.cat':"Categoría", 'f.catAll':"Todas", 'f.dist':"Distancia desde ti",
+    'f.min':"Mínima", 'f.max':"Máxima", 'f.stars':"Valoración",
+    'f.starsAll':"Cualquiera", 'f.starsN':"{n} o más", 'f.apply':"Aplicar filtros", 'f.reset':"Restablecer",
+    'f.range':"De {a} a {b}",
+
+    'e.where':"Dónde es", 'e.openMaps':"Abrir en Google Maps", 'e.coords':"Coordenadas",
+    'e.distOf':"a {d} de ti", 'e.by':"Organiza",
+    'e.going':"{n} apuntados", 'e.going1':"1 apuntado", 'e.going0':"Todavía nadie se ha apuntado",
+    'e.went':"{n} fueron", 'e.cap':"{n} de {m} plazas", 'e.noCap':"Sin límite de plazas",
+    'e.full':"Completo", 'e.left':"Quedan {n} plazas", 'e.left1':"Queda 1 plaza",
+    'e.join':"Me apunto", 'e.joined':"Estás apuntado", 'e.leave':"Darme de baja",
+    'e.joinedToast':"Te has apuntado", 'e.leftToast':"Te has dado de baja",
+    'e.fullToast':"No quedan plazas", 'e.seeGoing':"Ver la lista completa",
+    'e.photos':"Fotos de la quedada", 'e.addPhoto':"Subir una foto",
+    'e.noPhotosT':"Todavía no hay fotos", 'e.noPhotosB':"Si fuiste, sube las tuyas y se verán aquí.",
+    'e.photoBy':"Subida por {u}",
+    'e.ratings':"Valoraciones", 'e.ratings_n':"{n} valoraciones", 'e.ratings1':"1 valoración", 'e.ratings0':"Sin valoraciones",
+    'e.rate':"Valorar la quedada", 'e.rateAgain':"Editar mi valoración",
+    'e.rateOnlyPast':"Podrás valorarla cuando haya pasado.",
+    'e.rateOnlyGoing':"Solo pueden valorarla los que estaban apuntados.",
+    'e.noRatT':"Todavía nadie la ha valorado", 'e.noRatB':"Si fuiste, cuenta qué tal estuvo.",
+    'e.share':"Compartir", 'e.linkCopied':"Enlace copiado", 'e.save':"Guardar", 'e.saved':"Guardada en tus favoritas",
+    'e.edit':"Editar la quedada", 'e.editS':"Todo menos quien la organiza y la fecha de publicación",
+    'e.del':"Eliminar la quedada", 'e.delS':"Se borran también sus apuntados y valoraciones",
+    'e.delQ':"¿Eliminar «{t}»?", 'e.delB':"Se eliminará la quedada, sus {g} apuntados y sus {n} valoraciones. No se puede deshacer.",
+    'e.deleted':"Quedada eliminada", 'e.onlyOwner':"Solo quien la organiza y el administrador pueden hacerlo",
+
+    'jf.title':"Apuntarte a la quedada", 'jf.sub':"Quien la organiza verá tu nombre en la lista.",
+    'jf.car':"Con qué coche vas", 'jf.carPh':"Marca y modelo, o «de paquete»",
+    'jf.plus':"Vienes acompañado", 'jf.plusS':"Cuenta cuántas plazas más necesitas",
+    'jf.confirm':"Confirmar que voy", 'jf.note':"Puedes darte de baja cuando quieras desde la propia quedada.",
+
+    'rt.title':"Tu valoración", 'rt.q':"¿Qué tal estuvo?", 'rt.tapStar':"Pulsa una estrella",
+    'rt.s1':"Muy mala", 'rt.s2':"Mala", 'rt.s3':"Normal", 'rt.s4':"Buena", 'rt.s5':"Excelente",
+    'rt.comment':"Tu comentario", 'rt.commentPh':"¿Había buen ambiente? ¿Mucha gente? ¿Volverías?",
+    'rt.photos':"Fotos", 'rt.add':"Añadir",
+    'rt.publish':"Publicar la valoración", 'rt.update':"Guardar cambios",
+    'rt.done':"Valoración publicada", 'rt.updated':"Valoración actualizada",
+    'rt.legal':"Se publicará con tu nombre y la fecha de hoy. Puedes editarla cuando quieras.",
+
+    'ef.new':"Nueva quedada", 'ef.edit':"Editar la quedada",
+    'ef.poster':"Cartel", 'ef.posterS':"Una imagen que se entienda de un vistazo: sitio, hora y poco más.",
+    'ef.title':"Título", 'ef.titlePh':"Cafè i Benzina · Montjuïc",
+    'ef.desc':"Descripción corta", 'ef.descPh':"Qué tipo de coches, si hay bar cerca, si se puede entrar y salir…",
+    'ef.cat':"Categoría", 'ef.when':"Fecha y hora de la quedada",
+    'ef.whenS':"No es lo mismo que la fecha de publicación: esta es cuándo queda la gente.",
+    'ef.date':"Fecha", 'ef.time':"Hora",
+    'ef.place':"Lugar", 'ef.placePh':"Pàrquing de la Foixarda",
+    'ef.gps':"Posición GPS", 'ef.gpsAuto':"Automática",
+    'ef.gpsAutoS':"La lee del GPS del móvil, útil si la estás publicando desde el sitio",
+    'ef.gpsManual':"Manual", 'ef.gpsManualS':"Escribes latitud y longitud a mano",
+    'ef.lat':"Latitud", 'ef.lng':"Longitud", 'ef.read':"Leer el GPS ahora",
+    'ef.acc':"Leído del GPS · precisión ±{n} m", 'ef.reading':"Leyendo el GPS…",
+    'ef.cap':"Plazas", 'ef.capPh':"Déjalo vacío si no hay límite",
+    'ef.capS':"Cuando se llenen, dejará de poderse apuntar gente.",
+    'ef.locked':"Quien organiza, la fecha de publicación y las valoraciones no se pueden cambiar.",
+    'ef.create':"Publicar la quedada", 'ef.save':"Guardar cambios",
+    'ef.createdOk':"Quedada publicada", 'ef.savedOk':"Cambios guardados",
+    'ef.badLat':"La latitud va de −90 a 90.", 'ef.badLng':"La longitud va de −180 a 180.",
+    'ef.badDate':"Pon una fecha y una hora.",
+    'ef.store':"La imagen se sube a <b>Firebase Storage</b> y en Firestore solo se guarda su URL.",
+
+    'cat.title':"Categorías", 'cat.ph':"Nombre de la categoría…",
+    'cat.wild':"Admite comodines: <code>*</code> para varios caracteres y <code>?</code> para uno. Los resultados salen ordenados por nombre.",
+    'cat.n':"{n} categorías", 'cat.n1':"1 categoría",
+    'cat.new':"Nueva categoría", 'cat.edit':"Editar la categoría",
+    'cat.items':"{n} quedadas", 'cat.items1':"1 quedada", 'cat.items0':"Sin quedadas",
+    'cat.name':"Nombre", 'cat.namePh':"Clásicos", 'cat.img':"Imagen",
+    'cat.desc':"Descripción", 'cat.descPh':"Explica en qué consiste este tipo de quedada…",
+    'cat.emptyT':"Ninguna categoría coincide",
+    'cat.emptyB':"No hay nada que encaje con «{q}». Recuerda que puedes usar <b>*</b> y <b>?</b>.",
+    'cat.create':"Crear la categoría", 'cat.save':"Guardar cambios",
+    'cat.createdOk':"Categoría creada", 'cat.savedOk':"Categoría actualizada",
+    'cat.del':"Eliminar la categoría", 'cat.delQ':"¿Eliminar «{t}»?",
+    'cat.delB':"No tiene ninguna quedada, así que se puede eliminar sin romper nada.",
+    'cat.delBlockedT':"No se puede eliminar", 'cat.delBlocked':"«{t}» tiene {n} quedadas. Muévelas o elimínalas antes.",
+    'cat.deleted':"Categoría eliminada",
+    'cat.adminOnly':"Solo el administrador puede crear, modificar y eliminar categorías.",
+    'cat.theseItems':"Quedadas de esta categoría",
+
+    'rk.title':"Rankings", 'rk.day':"Día", 'rk.month':"Mes", 'rk.year':"Año",
+    'rk.note':"Los puntos de un usuario son las quedadas a las que ha asistido en el periodo. Una sola entrada por autor, ordenada por puntos y, si empatan, por nombre.",
+    'rk.goes':"{n} quedadas", 'rk.goes1':"1 quedada", 'rk.last':"la última,",
+    'rk.emptyT':"Todavía no hay puntuaciones",
+    'rk.emptyB':"Nadie ha asistido a una quedada en este periodo.",
+    'rk.yourPos':"Estás {n}º en este ranking", 'rk.noPos':"Todavía no entras en las 10 mejores",
+    'rk.sub.day':"Mejores de hoy", 'rk.sub.month':"Mejores de este mes", 'rk.sub.year':"Mejores de este año",
+
+    'me.title':"Mi perfil", 'me.since':"En Ralentí desde {d}", 'me.edit':"Editar perfil",
+    'me.went':"Asistidas", 'me.hosted':"Organizadas", 'me.avg':"Media que doy",
+    'me.level':"Nivel {n}", 'me.levelName':"Habitual",
+    'me.levelT':"{n} quedadas para el nivel {l}",
+    'me.myNext':"Voy", 'me.myPast':"Fui", 'me.myHosted':"Organizo",
+    'me.noNextT':"No estás apuntado a ninguna",
+    'me.noNextB':"Mira qué hay esta semana y apúntate a la que te cuadre.",
+    'me.noPastT':"Todavía no has ido a ninguna", 'me.noPastB':"Cuando pase la primera, aparecerá aquí.",
+    'me.noHostedT':"No organizas ninguna", 'me.noHostedB':"Publica una con el botón + y la gente podrá apuntarse.",
+    'me.settings':"Configuración", 'me.logout':"Cerrar sesión",
+
+    'pf.title':"Editar perfil", 'pf.avatar':"Imagen de perfil", 'pf.change':"Cambiar",
+    'pf.name':"Nombre", 'pf.nameHint':"Así te verán en las listas de apuntados.",
+    'pf.email':"Correo electrónico", 'pf.emailHint':"Es el que usas para entrar.",
+    'pf.car':"Tu coche", 'pf.carPh':"Marca y modelo", 'pf.carHint':"Se propone solo al apuntarte a una quedada.",
+    'pf.bio':"Sobre ti", 'pf.bioPh':"Dos líneas sobre qué te gusta…",
+    'pf.pass':"Cambiar la contraseña", 'pf.passS':"Te enviamos un enlace al correo",
+    'pf.save':"Guardar cambios", 'pf.savedOk':"Perfil actualizado",
+    'pf.needName':"El nombre no puede quedar vacío.", 'pf.badEmail':"Ese correo no tiene buena pinta.",
+
+    'au.tag':"Todas las quedadas en un sitio. Apúntate y no te enteres el lunes.",
+    'au.email':"Correo electrónico", 'au.emailPh':"tu@correo.com",
+    'au.pass':"Contraseña", 'au.passPh':"Tu contraseña",
+    'au.login':"Iniciar sesión", 'au.or':"o", 'au.create':"Crear cuenta",
+    'au.forgot':"¿Has olvidado la contraseña?",
+    'au.mock':"Maqueta sin autenticación real. Nada se envía a ningún servidor.",
+    'au.loginToast':"Has entrado (de mentira)", 'au.show':"Mostrar la contraseña",
+
+    'su.title':"Crear cuenta", 'su.name':"Nombre", 'su.nameHint':"Como te verán los demás.",
+    'su.passHint':"Mínimo 8 caracteres.", 'su.pass2':"Repite la contraseña",
+    'su.mismatch':"Las dos contraseñas no coinciden.",
+    'su.terms':"Acepto los términos de uso y la política de privacidad.",
+    'su.go':"Crear cuenta", 'su.toast':"Cuenta creada (de mentira)",
+
+    'rc.title':"Recuperar contraseña", 'rc.h':"¿Has olvidado la contraseña?",
+    'rc.b':"Escribe tu correo y te enviamos un enlace para crear una nueva.",
+    'rc.send':"Enviar el enlace", 'rc.sentT':"Enlace enviado",
+    'rc.sentB':"Si <b>{e}</b> tiene una cuenta, recibirás el enlace en unos minutos.",
+    'rc.back':"Volver a iniciar sesión",
+
+    'cfg.title':"Configuración", 'cfg.lang':"Idioma de la app",
+    'cfg.langNote':"Solo cambia los textos de la app. Los nombres de las quedadas, los lugares y las valoraciones se mantienen en el idioma en que se escribieron.",
+    'cfg.role':"Rol (solo de la maqueta)",
+    'cfg.roleNote':"En la app final el rol viene de la cuenta. Aquí lo cambias a mano para poder ver las pantallas de administrador.",
+    'cfg.roleUser':"Usuario", 'cfg.roleUserS':"Publica quedadas, se apunta y valora",
+    'cfg.roleAdmin':"Administrador", 'cfg.roleAdminS':"Además gestiona categorías, borra valoraciones y censura comentarios",
+    'cfg.rolebar':"Estás viendo la app como administrador",
+    'cfg.cats':"Gestionar categorías", 'cfg.catsS':"Crear, modificar y eliminar",
+
+    'lg.useful':"Útil", 'lg.report':"Reportar",
+    'lg.usefulToast':"Te ha parecido útil", 'lg.reportToast':"Gracias, lo revisaremos",
+    'lg.went':"Fue a la quedada",
+    'lg.censored':"Comentario eliminado por moderación.",
+    'lg.censor':"Censurar el comentario", 'lg.censorS':"Se borra el texto y la valoración se queda",
+    'lg.censorQ':"¿Censurar el comentario?",
+    'lg.censorB':"Se borrará el texto de {u}. Sus {s} estrellas siguen contando para la nota de la quedada.",
+    'lg.censorOk':"Comentario censurado",
+    'lg.del':"Eliminar la valoración", 'lg.delS':"Se borra la nota y el comentario",
+    'lg.delQ':"¿Eliminar la valoración?",
+    'lg.delB':"Se borrará la valoración de {u} entera, estrellas incluidas. La nota de la quedada se recalcula.",
+    'lg.delOk':"Valoración eliminada",
+    'lg.editMine':"Editar", 'lg.delMine':"Borrar mi valoración"
+  },
+
+  ca:{
+    'dec':",",
+    'dow':"dg,dl,dt,dc,dj,dv,ds",
+    'mon':"gen,feb,mar,abr,mai,jun,jul,ago,set,oct,nov,des",
+    'nav.home':"Inici", 'nav.explore':"Explorar", 'nav.map':"Mapa", 'nav.ranks':"Rànquings", 'nav.me':"Perfil",
+    'a11y.back':"Enrere", 'a11y.clear':"Esborrar la cerca", 'a11y.more':"Més accions",
+    'a11y.filter':"Filtres", 'a11y.layers':"Radi del mapa", 'a11y.close':"Tancar",
+    'map.center':"Centrat en la teva posició actual",
+
+    'm.cancel':"Cancel·lar", 'm.delete':"Eliminar", 'm.save':"Guardar", 'm.close':"Tancar",
+    'm.admin':"Administrador", 'm.user':"Usuari", 'm.you':"Tu", 'm.actions':"Accions",
+    'm.author':"Organitza", 'm.created':"Publicada el", 'm.cat':"Categoria",
+    'm.required':"Obligatori", 'm.optional':"opcional", 'm.at':"a les",
+    'rel.now':"ara mateix", 'rel.min':"fa {n} min", 'rel.h':"fa {n} h",
+    'rel.d':"fa {n} dies", 'rel.d1':"ahir", 'rel.mo':"fa {n} mesos", 'rel.mo1':"fa un mes",
+    'rel.y':"fa {n} anys", 'rel.y1':"fa un any",
+    'lbl.rating':"Valoració", 'lbl.place':"Lloc", 'lbl.when':"Quan", 'lbl.going':"Apuntats",
+
+    'st.soon':"Propera", 'st.today':"Avui", 'st.past':"Passada",
+    'st.inDays':"D'aquí a {n} dies", 'st.tomorrow':"Demà", 'st.todayAt':"Avui a les {h}",
+    'st.agoDays':"Fa {n} dies", 'st.startedAt':"Va començar a les {h}",
+
+    'home.greet':"Bona nit,", 'home.searchPh':"Cerca una quedada…",
+    'home.today':"Avui", 'home.noToday':"Avui no hi ha cap quedada a prop.",
+    'home.soon':"Aquesta setmana", 'home.near':"A prop de tu", 'home.past':"Les últimes que han passat",
+    'home.cats':"Tipus de quedada", 'home.seeAll':"Veure-ho tot", 'home.seeMap':"Veure el mapa",
+    'home.sGoing':"Apuntat", 'home.sHosted':"Organitzades", 'home.sMonth':"Aquest mes",
+    'home.rankT':"Qui no se'n perd cap", 'home.rankS':"Les 10 millors marques del dia, del mes i de l'any.",
+    'home.rankGo':"Veure els rànquings",
+
+    'ex.title':"Explorar", 'ex.ph':"Nom de la quedada…", 'ex.n':"{n} quedades",
+    'ex.n1':"1 quedada", 'ex.filters':"Filtres", 'ex.sort':"Ordre", 'ex.clear':"Treure els filtres",
+    'ex.soon':"Properes", 'ex.past':"Passades",
+    'ex.emptyT':"Cap quedada coincideix",
+    'ex.emptyB':"Res no encaixa amb el que has demanat. Prova a ampliar el rang de distància, a canviar de pestanya o a treure algun filtre.",
+    'ex.wild':"Pots fer servir <b>*</b> i <b>?</b> com a comodins: <code>cafè*</code>, <code>?dm night</code>.",
+    'ex.pastOnly':"Filtrar i ordenar per valoració només funciona a <b>Passades</b>: una quedada que encara no ha passat no té valoracions.",
+
+    'sort.near':"Més a prop primer", 'sort.far':"Més lluny primer",
+    'sort.best':"Millor valorades", 'sort.worst':"Pitjor valorades",
+    'sort.new':"Publicades fa menys", 'sort.when':"Abans en el temps",
+    'sort.byDefault':"per defecte", 'sort.onlyPast':"només a Passades",
+
+    'f.title':"Filtrar quedades", 'f.sub':"S'apliquen tots alhora. L'ordre per defecte és per proximitat.",
+    'f.cat':"Categoria", 'f.catAll':"Totes", 'f.dist':"Distància des de tu",
+    'f.min':"Mínima", 'f.max':"Màxima", 'f.stars':"Valoració",
+    'f.starsAll':"Qualsevol", 'f.starsN':"{n} o més", 'f.apply':"Aplicar els filtres", 'f.reset':"Restablir",
+    'f.range':"De {a} a {b}",
+
+    'e.where':"On és", 'e.openMaps':"Obrir a Google Maps", 'e.coords':"Coordenades",
+    'e.distOf':"a {d} de tu", 'e.by':"Organitza",
+    'e.going':"{n} apuntats", 'e.going1':"1 apuntat", 'e.going0':"Encara no s'hi ha apuntat ningú",
+    'e.went':"{n} hi van anar", 'e.cap':"{n} de {m} places", 'e.noCap':"Sense límit de places",
+    'e.full':"Complet", 'e.left':"Queden {n} places", 'e.left1':"Queda 1 plaça",
+    'e.join':"M'hi apunto", 'e.joined':"Hi estàs apuntat", 'e.leave':"Donar-me de baixa",
+    'e.joinedToast':"T'hi has apuntat", 'e.leftToast':"T'has donat de baixa",
+    'e.fullToast':"No queden places", 'e.seeGoing':"Veure la llista completa",
+    'e.photos':"Fotos de la quedada", 'e.addPhoto':"Pujar una foto",
+    'e.noPhotosT':"Encara no hi ha fotos", 'e.noPhotosB':"Si hi vas anar, puja les teves i es veuran aquí.",
+    'e.photoBy':"Pujada per {u}",
+    'e.ratings':"Valoracions", 'e.ratings_n':"{n} valoracions", 'e.ratings1':"1 valoració", 'e.ratings0':"Sense valoracions",
+    'e.rate':"Valorar la quedada", 'e.rateAgain':"Editar la meva valoració",
+    'e.rateOnlyPast':"La podràs valorar quan hagi passat.",
+    'e.rateOnlyGoing':"Només la poden valorar els qui hi estaven apuntats.",
+    'e.noRatT':"Encara no l'ha valorat ningú", 'e.noRatB':"Si hi vas anar, explica què tal va estar.",
+    'e.share':"Compartir", 'e.linkCopied':"Enllaç copiat", 'e.save':"Guardar", 'e.saved':"Guardada als teus preferits",
+    'e.edit':"Editar la quedada", 'e.editS':"Tot menys qui l'organitza i la data de publicació",
+    'e.del':"Eliminar la quedada", 'e.delS':"S'esborren també els apuntats i les valoracions",
+    'e.delQ':"Eliminar «{t}»?", 'e.delB':"S'eliminarà la quedada, els seus {g} apuntats i les seves {n} valoracions. No es pot desfer.",
+    'e.deleted':"Quedada eliminada", 'e.onlyOwner':"Només qui l'organitza i l'administrador ho poden fer",
+
+    'jf.title':"Apuntar-te a la quedada", 'jf.sub':"Qui l'organitza veurà el teu nom a la llista.",
+    'jf.car':"Amb quin cotxe hi vas", 'jf.carPh':"Marca i model, o «de paquet»",
+    'jf.plus':"Hi vas acompanyat", 'jf.plusS':"Digues quantes places més necessites",
+    'jf.confirm':"Confirmar que hi vaig", 'jf.note':"Pots donar-te de baixa quan vulguis des de la quedada.",
+
+    'rt.title':"La teva valoració", 'rt.q':"Què tal va estar?", 'rt.tapStar':"Prem una estrella",
+    'rt.s1':"Molt dolenta", 'rt.s2':"Dolenta", 'rt.s3':"Normal", 'rt.s4':"Bona", 'rt.s5':"Excel·lent",
+    'rt.comment':"El teu comentari", 'rt.commentPh':"Hi havia bon ambient? Molta gent? Hi tornaries?",
+    'rt.photos':"Fotos", 'rt.add':"Afegir",
+    'rt.publish':"Publicar la valoració", 'rt.update':"Guardar els canvis",
+    'rt.done':"Valoració publicada", 'rt.updated':"Valoració actualitzada",
+    'rt.legal':"Es publicarà amb el teu nom i la data d'avui. La pots editar quan vulguis.",
+
+    'ef.new':"Nova quedada", 'ef.edit':"Editar la quedada",
+    'ef.poster':"Cartell", 'ef.posterS':"Una imatge que s'entengui d'un cop d'ull: lloc, hora i poca cosa més.",
+    'ef.title':"Títol", 'ef.titlePh':"Cafè i Benzina · Montjuïc",
+    'ef.desc':"Descripció curta", 'ef.descPh':"Quin tipus de cotxes, si hi ha bar a prop, si es pot entrar i sortir…",
+    'ef.cat':"Categoria", 'ef.when':"Data i hora de la quedada",
+    'ef.whenS':"No és el mateix que la data de publicació: aquesta és quan queda la gent.",
+    'ef.date':"Data", 'ef.time':"Hora",
+    'ef.place':"Lloc", 'ef.placePh':"Pàrquing de la Foixarda",
+    'ef.gps':"Posició GPS", 'ef.gpsAuto':"Automàtica",
+    'ef.gpsAutoS':"La llegeix del GPS del mòbil, útil si la publiques des del lloc",
+    'ef.gpsManual':"Manual", 'ef.gpsManualS':"Escrius latitud i longitud a mà",
+    'ef.lat':"Latitud", 'ef.lng':"Longitud", 'ef.read':"Llegir el GPS ara",
+    'ef.acc':"Llegit del GPS · precisió ±{n} m", 'ef.reading':"Llegint el GPS…",
+    'ef.cap':"Places", 'ef.capPh':"Deixa-ho buit si no hi ha límit",
+    'ef.capS':"Quan s'omplin, deixarà de poder-s'hi apuntar gent.",
+    'ef.locked':"Qui organitza, la data de publicació i les valoracions no es poden canviar.",
+    'ef.create':"Publicar la quedada", 'ef.save':"Guardar els canvis",
+    'ef.createdOk':"Quedada publicada", 'ef.savedOk':"Canvis guardats",
+    'ef.badLat':"La latitud va de −90 a 90.", 'ef.badLng':"La longitud va de −180 a 180.",
+    'ef.badDate':"Posa una data i una hora.",
+    'ef.store':"La imatge es puja a <b>Firebase Storage</b> i a Firestore només se'n guarda la URL.",
+
+    'cat.title':"Categories", 'cat.ph':"Nom de la categoria…",
+    'cat.wild':"Admet comodins: <code>*</code> per a diversos caràcters i <code>?</code> per a un. Els resultats surten ordenats per nom.",
+    'cat.n':"{n} categories", 'cat.n1':"1 categoria",
+    'cat.new':"Nova categoria", 'cat.edit':"Editar la categoria",
+    'cat.items':"{n} quedades", 'cat.items1':"1 quedada", 'cat.items0':"Sense quedades",
+    'cat.name':"Nom", 'cat.namePh':"Clàssics", 'cat.img':"Imatge",
+    'cat.desc':"Descripció", 'cat.descPh':"Explica en què consisteix aquest tipus de quedada…",
+    'cat.emptyT':"Cap categoria coincideix",
+    'cat.emptyB':"No hi ha res que encaixi amb «{q}». Recorda que pots fer servir <b>*</b> i <b>?</b>.",
+    'cat.create':"Crear la categoria", 'cat.save':"Guardar els canvis",
+    'cat.createdOk':"Categoria creada", 'cat.savedOk':"Categoria actualitzada",
+    'cat.del':"Eliminar la categoria", 'cat.delQ':"Eliminar «{t}»?",
+    'cat.delB':"No té cap quedada, així que es pot eliminar sense trencar res.",
+    'cat.delBlockedT':"No es pot eliminar", 'cat.delBlocked':"«{t}» té {n} quedades. Mou-les o elimina-les abans.",
+    'cat.deleted':"Categoria eliminada",
+    'cat.adminOnly':"Només l'administrador pot crear, modificar i eliminar categories.",
+    'cat.theseItems':"Quedades d'aquesta categoria",
+
+    'rk.title':"Rànquings", 'rk.day':"Dia", 'rk.month':"Mes", 'rk.year':"Any",
+    'rk.note':"Els punts d'un usuari són les quedades a què ha assistit en el període. Una sola entrada per autor, ordenada per punts i, si empaten, per nom.",
+    'rk.goes':"{n} quedades", 'rk.goes1':"1 quedada", 'rk.last':"l'última,",
+    'rk.emptyT':"Encara no hi ha puntuacions",
+    'rk.emptyB':"Ningú no ha assistit a una quedada en aquest període.",
+    'rk.yourPos':"Ets {n}è en aquest rànquing", 'rk.noPos':"Encara no entres a les 10 millors",
+    'rk.sub.day':"Millors d'avui", 'rk.sub.month':"Millors d'aquest mes", 'rk.sub.year':"Millors d'aquest any",
+
+    'me.title':"El meu perfil", 'me.since':"A Ralentí des del {d}", 'me.edit':"Editar el perfil",
+    'me.went':"Assistides", 'me.hosted':"Organitzades", 'me.avg':"Mitjana que poso",
+    'me.level':"Nivell {n}", 'me.levelName':"Habitual",
+    'me.levelT':"{n} quedades per al nivell {l}",
+    'me.myNext':"Hi vaig", 'me.myPast':"Hi vaig anar", 'me.myHosted':"Organitzo",
+    'me.noNextT':"No estàs apuntat a cap",
+    'me.noNextB':"Mira què hi ha aquesta setmana i apunta-t'hi.",
+    'me.noPastT':"Encara no has anat a cap", 'me.noPastB':"Quan passi la primera, apareixerà aquí.",
+    'me.noHostedT':"No organitzes cap", 'me.noHostedB':"Publica'n una amb el botó + i la gent s'hi podrà apuntar.",
+    'me.settings':"Configuració", 'me.logout':"Tancar la sessió",
+
+    'pf.title':"Editar el perfil", 'pf.avatar':"Imatge de perfil", 'pf.change':"Canviar",
+    'pf.name':"Nom", 'pf.nameHint':"Així et veuran a les llistes d'apuntats.",
+    'pf.email':"Correu electrònic", 'pf.emailHint':"És el que fas servir per entrar.",
+    'pf.car':"El teu cotxe", 'pf.carPh':"Marca i model", 'pf.carHint':"Es proposa sol quan t'apuntes a una quedada.",
+    'pf.bio':"Sobre tu", 'pf.bioPh':"Dues línies sobre què t'agrada…",
+    'pf.pass':"Canviar la contrasenya", 'pf.passS':"T'enviem un enllaç al correu",
+    'pf.save':"Guardar els canvis", 'pf.savedOk':"Perfil actualitzat",
+    'pf.needName':"El nom no pot quedar buit.", 'pf.badEmail':"Aquest correu no fa bona pinta.",
+
+    'au.tag':"Totes les quedades en un sol lloc. Apunta-t'hi i no te n'assabentis el dilluns.",
+    'au.email':"Correu electrònic", 'au.emailPh':"tu@correu.com",
+    'au.pass':"Contrasenya", 'au.passPh':"La teva contrasenya",
+    'au.login':"Iniciar la sessió", 'au.or':"o", 'au.create':"Crear un compte",
+    'au.forgot':"Has oblidat la contrasenya?",
+    'au.mock':"Maqueta sense autenticació real. Res no s'envia a cap servidor.",
+    'au.loginToast':"Has entrat (de mentida)", 'au.show':"Mostrar la contrasenya",
+
+    'su.title':"Crear un compte", 'su.name':"Nom", 'su.nameHint':"Com et veuran els altres.",
+    'su.passHint':"Mínim 8 caràcters.", 'su.pass2':"Repeteix la contrasenya",
+    'su.mismatch':"Les dues contrasenyes no coincideixen.",
+    'su.terms':"Accepto els termes d'ús i la política de privacitat.",
+    'su.go':"Crear el compte", 'su.toast':"Compte creat (de mentida)",
+
+    'rc.title':"Recuperar la contrasenya", 'rc.h':"Has oblidat la contrasenya?",
+    'rc.b':"Escriu el teu correu i t'enviem un enllaç per crear-ne una de nova.",
+    'rc.send':"Enviar l'enllaç", 'rc.sentT':"Enllaç enviat",
+    'rc.sentB':"Si <b>{e}</b> té un compte, rebràs l'enllaç en uns minuts.",
+    'rc.back':"Tornar a iniciar la sessió",
+
+    'cfg.title':"Configuració", 'cfg.lang':"Idioma de l'app",
+    'cfg.langNote':"Només canvia els textos de l'app. Els noms de les quedades, els llocs i les valoracions es mantenen en l'idioma en què es van escriure.",
+    'cfg.role':"Rol (només de la maqueta)",
+    'cfg.roleNote':"A l'app final el rol ve del compte. Aquí el canvies a mà per poder veure les pantalles d'administrador.",
+    'cfg.roleUser':"Usuari", 'cfg.roleUserS':"Publica quedades, s'hi apunta i valora",
+    'cfg.roleAdmin':"Administrador", 'cfg.roleAdminS':"A més gestiona categories, esborra valoracions i censura comentaris",
+    'cfg.rolebar':"Estàs veient l'app com a administrador",
+    'cfg.cats':"Gestionar les categories", 'cfg.catsS':"Crear, modificar i eliminar",
+
+    'lg.useful':"Útil", 'lg.report':"Reportar",
+    'lg.usefulToast':"T'ha semblat útil", 'lg.reportToast':"Gràcies, ho revisarem",
+    'lg.went':"Hi va anar",
+    'lg.censored':"Comentari eliminat per moderació.",
+    'lg.censor':"Censurar el comentari", 'lg.censorS':"S'esborra el text i la valoració es queda",
+    'lg.censorQ':"Censurar el comentari?",
+    'lg.censorB':"S'esborrarà el text de {u}. Les seves {s} estrelles segueixen comptant per a la nota de la quedada.",
+    'lg.censorOk':"Comentari censurat",
+    'lg.del':"Eliminar la valoració", 'lg.delS':"S'esborra la nota i el comentari",
+    'lg.delQ':"Eliminar la valoració?",
+    'lg.delB':"S'esborrarà la valoració de {u} sencera, estrelles incloses. La nota de la quedada es recalcula.",
+    'lg.delOk':"Valoració eliminada",
+    'lg.editMine':"Editar", 'lg.delMine':"Esborrar la meva valoració"
+  },
+
+  en:{
+    'dec':".",
+    'dow':"Sun,Mon,Tue,Wed,Thu,Fri,Sat",
+    'mon':"Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec",
+    'nav.home':"Home", 'nav.explore':"Explore", 'nav.map':"Map", 'nav.ranks':"Rankings", 'nav.me':"Profile",
+    'a11y.back':"Back", 'a11y.clear':"Clear the search", 'a11y.more':"More actions",
+    'a11y.filter':"Filters", 'a11y.layers':"Map radius", 'a11y.close':"Close",
+    'map.center':"Centred on your current position",
+
+    'm.cancel':"Cancel", 'm.delete':"Delete", 'm.save':"Save", 'm.close':"Close",
+    'm.admin':"Administrator", 'm.user':"User", 'm.you':"You", 'm.actions':"Actions",
+    'm.author':"Hosted by", 'm.created':"Published on", 'm.cat':"Category",
+    'm.required':"Required", 'm.optional':"optional", 'm.at':"at",
+    'rel.now':"just now", 'rel.min':"{n} min ago", 'rel.h':"{n} h ago",
+    'rel.d':"{n} days ago", 'rel.d1':"yesterday", 'rel.mo':"{n} months ago", 'rel.mo1':"a month ago",
+    'rel.y':"{n} years ago", 'rel.y1':"a year ago",
+    'lbl.rating':"Rating", 'lbl.place':"Place", 'lbl.when':"When", 'lbl.going':"Going",
+
+    'st.soon':"Upcoming", 'st.today':"Today", 'st.past':"Past",
+    'st.inDays':"In {n} days", 'st.tomorrow':"Tomorrow", 'st.todayAt':"Today at {h}",
+    'st.agoDays':"{n} days ago", 'st.startedAt':"Started at {h}",
+
+    'home.greet':"Good evening,", 'home.searchPh':"Search for a meet…",
+    'home.today':"Today", 'home.noToday':"No meets near you today.",
+    'home.soon':"This week", 'home.near':"Near you", 'home.past':"Recently held",
+    'home.cats':"Meet types", 'home.seeAll':"See all", 'home.seeMap':"See the map",
+    'home.sGoing':"Going", 'home.sHosted':"Hosted", 'home.sMonth':"This month",
+    'home.rankT':"Who never misses one", 'home.rankS':"The 10 best of the day, the month and the year.",
+    'home.rankGo':"See the rankings",
+
+    'ex.title':"Explore", 'ex.ph':"Meet name…", 'ex.n':"{n} meets",
+    'ex.n1':"1 meet", 'ex.filters':"Filters", 'ex.sort':"Sort", 'ex.clear':"Clear filters",
+    'ex.soon':"Upcoming", 'ex.past':"Past",
+    'ex.emptyT':"No meet matches",
+    'ex.emptyB':"Nothing fits what you asked for. Try widening the distance range, switching tab or dropping a filter.",
+    'ex.wild':"You can use <b>*</b> and <b>?</b> as wildcards: <code>coffee*</code>, <code>?dm night</code>.",
+    'ex.pastOnly':"Filtering and sorting by rating only works under <b>Past</b>: a meet that has not happened yet has no ratings.",
+
+    'sort.near':"Closest first", 'sort.far':"Farthest first",
+    'sort.best':"Best rated", 'sort.worst':"Worst rated",
+    'sort.new':"Published most recently", 'sort.when':"Soonest first",
+    'sort.byDefault':"default", 'sort.onlyPast':"Past only",
+
+    'f.title':"Filter meets", 'f.sub':"They all apply at once. The default order is by distance.",
+    'f.cat':"Category", 'f.catAll':"All", 'f.dist':"Distance from you",
+    'f.min':"Minimum", 'f.max':"Maximum", 'f.stars':"Rating",
+    'f.starsAll':"Any", 'f.starsN':"{n} or more", 'f.apply':"Apply filters", 'f.reset':"Reset",
+    'f.range':"From {a} to {b}",
+
+    'e.where':"Where it is", 'e.openMaps':"Open in Google Maps", 'e.coords':"Coordinates",
+    'e.distOf':"{d} from you", 'e.by':"Hosted by",
+    'e.going':"{n} going", 'e.going1':"1 going", 'e.going0':"Nobody has signed up yet",
+    'e.went':"{n} went", 'e.cap':"{n} of {m} places", 'e.noCap':"No limit on places",
+    'e.full':"Full", 'e.left':"{n} places left", 'e.left1':"1 place left",
+    'e.join':"Count me in", 'e.joined':"You are going", 'e.leave':"Drop out",
+    'e.joinedToast':"You are signed up", 'e.leftToast':"You have dropped out",
+    'e.fullToast':"No places left", 'e.seeGoing':"See the full list",
+    'e.photos':"Photos from the meet", 'e.addPhoto':"Upload a photo",
+    'e.noPhotosT':"No photos yet", 'e.noPhotosB':"If you were there, upload yours and they will show up here.",
+    'e.photoBy':"Uploaded by {u}",
+    'e.ratings':"Ratings", 'e.ratings_n':"{n} ratings", 'e.ratings1':"1 rating", 'e.ratings0':"No ratings yet",
+    'e.rate':"Rate the meet", 'e.rateAgain':"Edit my rating",
+    'e.rateOnlyPast':"You will be able to rate it once it has happened.",
+    'e.rateOnlyGoing':"Only people who were signed up can rate it.",
+    'e.noRatT':"Nobody has rated it yet", 'e.noRatB':"If you were there, say how it went.",
+    'e.share':"Share", 'e.linkCopied':"Link copied", 'e.save':"Save", 'e.saved':"Saved to your favourites",
+    'e.edit':"Edit meet", 'e.editS':"Everything but the host and the publishing date",
+    'e.del':"Delete meet", 'e.delS':"Its sign-ups and ratings go with it",
+    'e.delQ':"Delete «{t}»?", 'e.delB':"The meet, its {g} sign-ups and its {n} ratings will be deleted. This cannot be undone.",
+    'e.deleted':"Meet deleted", 'e.onlyOwner':"Only the host and the administrator can do this",
+
+    'jf.title':"Sign up for the meet", 'jf.sub':"The host will see your name on the list.",
+    'jf.car':"Which car are you bringing", 'jf.carPh':"Make and model, or «riding along»",
+    'jf.plus':"Bringing someone", 'jf.plusS':"Say how many extra places you need",
+    'jf.confirm':"Confirm I am going", 'jf.note':"You can drop out whenever you like from the meet itself.",
+
+    'rt.title':"Your rating", 'rt.q':"How was it?", 'rt.tapStar':"Tap a star",
+    'rt.s1':"Very bad", 'rt.s2':"Bad", 'rt.s3':"Okay", 'rt.s4':"Good", 'rt.s5':"Excellent",
+    'rt.comment':"Your comment", 'rt.commentPh':"Was the atmosphere good? Many people? Would you go back?",
+    'rt.photos':"Photos", 'rt.add':"Add",
+    'rt.publish':"Publish rating", 'rt.update':"Save changes",
+    'rt.done':"Rating published", 'rt.updated':"Rating updated",
+    'rt.legal':"It will be published with your name and today's date. You can edit it whenever you like.",
+
+    'ef.new':"New meet", 'ef.edit':"Edit meet",
+    'ef.poster':"Poster", 'ef.posterS':"An image you get at a glance: place, time and little else.",
+    'ef.title':"Title", 'ef.titlePh':"Coffee & Fuel · Montjuïc",
+    'ef.desc':"Short description", 'ef.descPh':"What kind of cars, whether there is a bar nearby, whether you can come and go…",
+    'ef.cat':"Category", 'ef.when':"Date and time of the meet",
+    'ef.whenS':"Not the same as the publishing date: this is when people actually meet.",
+    'ef.date':"Date", 'ef.time':"Time",
+    'ef.place':"Place", 'ef.placePh':"Foixarda car park",
+    'ef.gps':"GPS position", 'ef.gpsAuto':"Automatic",
+    'ef.gpsAutoS':"Reads it from the phone GPS, handy if you are publishing from the spot",
+    'ef.gpsManual':"Manual", 'ef.gpsManualS':"You type latitude and longitude by hand",
+    'ef.lat':"Latitude", 'ef.lng':"Longitude", 'ef.read':"Read the GPS now",
+    'ef.acc':"Read from GPS · accuracy ±{n} m", 'ef.reading':"Reading the GPS…",
+    'ef.cap':"Places", 'ef.capPh':"Leave it empty if there is no limit",
+    'ef.capS':"Once they are full, nobody else can sign up.",
+    'ef.locked':"The host, the publishing date and the ratings cannot be changed.",
+    'ef.create':"Publish meet", 'ef.save':"Save changes",
+    'ef.createdOk':"Meet published", 'ef.savedOk':"Changes saved",
+    'ef.badLat':"Latitude runs from −90 to 90.", 'ef.badLng':"Longitude runs from −180 to 180.",
+    'ef.badDate':"Set a date and a time.",
+    'ef.store':"The image is uploaded to <b>Firebase Storage</b> and Firestore only keeps its URL.",
+
+    'cat.title':"Categories", 'cat.ph':"Category name…",
+    'cat.wild':"Wildcards allowed: <code>*</code> for several characters and <code>?</code> for exactly one. Results come out sorted by name.",
+    'cat.n':"{n} categories", 'cat.n1':"1 category",
+    'cat.new':"New category", 'cat.edit':"Edit category",
+    'cat.items':"{n} meets", 'cat.items1':"1 meet", 'cat.items0':"No meets",
+    'cat.name':"Name", 'cat.namePh':"Classics", 'cat.img':"Image",
+    'cat.desc':"Description", 'cat.descPh':"Explain what this kind of meet is about…",
+    'cat.emptyT':"No category matches",
+    'cat.emptyB':"Nothing fits «{q}». Remember you can use <b>*</b> and <b>?</b>.",
+    'cat.create':"Create category", 'cat.save':"Save changes",
+    'cat.createdOk':"Category created", 'cat.savedOk':"Category updated",
+    'cat.del':"Delete category", 'cat.delQ':"Delete «{t}»?",
+    'cat.delB':"It has no meets, so it can be deleted without breaking anything.",
+    'cat.delBlockedT':"Cannot be deleted", 'cat.delBlocked':"«{t}» has {n} meets. Move or delete them first.",
+    'cat.deleted':"Category deleted",
+    'cat.adminOnly':"Only the administrator can create, edit and delete categories.",
+    'cat.theseItems':"Meets in this category",
+
+    'rk.title':"Rankings", 'rk.day':"Day", 'rk.month':"Month", 'rk.year':"Year",
+    'rk.note':"A user's points are the meets they attended in the period. One entry per author, sorted by points and, on a tie, by name.",
+    'rk.goes':"{n} meets", 'rk.goes1':"1 meet", 'rk.last':"last one,",
+    'rk.emptyT':"No scores yet",
+    'rk.emptyB':"Nobody attended a meet in this period.",
+    'rk.yourPos':"You are {n}th in this ranking", 'rk.noPos':"You are not in the top 10 yet",
+    'rk.sub.day':"Today's best", 'rk.sub.month':"This month's best", 'rk.sub.year':"This year's best",
+
+    'me.title':"My profile", 'me.since':"On Ralentí since {d}", 'me.edit':"Edit profile",
+    'me.went':"Attended", 'me.hosted':"Hosted", 'me.avg':"Average I give",
+    'me.level':"Level {n}", 'me.levelName':"Regular",
+    'me.levelT':"{n} meets to level {l}",
+    'me.myNext':"Going", 'me.myPast':"Went", 'me.myHosted':"Hosting",
+    'me.noNextT':"You are not signed up for any",
+    'me.noNextB':"See what is on this week and sign up for the one that suits you.",
+    'me.noPastT':"You have not been to one yet", 'me.noPastB':"Once the first one is over, it will show up here.",
+    'me.noHostedT':"You are not hosting any", 'me.noHostedB':"Publish one with the + button and people can sign up.",
+    'me.settings':"Settings", 'me.logout':"Sign out",
+
+    'pf.title':"Edit profile", 'pf.avatar':"Profile picture", 'pf.change':"Change",
+    'pf.name':"Name", 'pf.nameHint':"This is how you appear on the sign-up lists.",
+    'pf.email':"Email address", 'pf.emailHint':"The one you sign in with.",
+    'pf.car':"Your car", 'pf.carPh':"Make and model", 'pf.carHint':"It is offered by default when you sign up for a meet.",
+    'pf.bio':"About you", 'pf.bioPh':"Two lines on what you are into…",
+    'pf.pass':"Change the password", 'pf.passS':"We send a link to your email",
+    'pf.save':"Save changes", 'pf.savedOk':"Profile updated",
+    'pf.needName':"The name cannot be left empty.", 'pf.badEmail':"That email does not look right.",
+
+    'au.tag':"Every meet in one place. Sign up and stop finding out on Monday.",
+    'au.email':"Email address", 'au.emailPh':"you@email.com",
+    'au.pass':"Password", 'au.passPh':"Your password",
+    'au.login':"Sign in", 'au.or':"or", 'au.create':"Create an account",
+    'au.forgot':"Forgotten your password?",
+    'au.mock':"Mock-up with no real authentication. Nothing is sent to any server.",
+    'au.loginToast':"You are in (not really)", 'au.show':"Show the password",
+
+    'su.title':"Create an account", 'su.name':"Name", 'su.nameHint':"How others will see you.",
+    'su.passHint':"At least 8 characters.", 'su.pass2':"Repeat the password",
+    'su.mismatch':"The two passwords do not match.",
+    'su.terms':"I accept the terms of use and the privacy policy.",
+    'su.go':"Create account", 'su.toast':"Account created (not really)",
+
+    'rc.title':"Recover password", 'rc.h':"Forgotten your password?",
+    'rc.b':"Type your email and we will send you a link to create a new one.",
+    'rc.send':"Send the link", 'rc.sentT':"Link sent",
+    'rc.sentB':"If <b>{e}</b> has an account, you will get the link in a few minutes.",
+    'rc.back':"Back to sign in",
+
+    'cfg.title':"Settings", 'cfg.lang':"App language",
+    'cfg.langNote':"This only changes the app's own text. Meet names, places and ratings stay in the language they were written in.",
+    'cfg.role':"Role (mock-up only)",
+    'cfg.roleNote':"In the finished app the role comes from the account. Here you switch it by hand so you can see the administrator screens.",
+    'cfg.roleUser':"User", 'cfg.roleUserS':"Publishes meets, signs up and rates",
+    'cfg.roleAdmin':"Administrator", 'cfg.roleAdminS':"Also manages categories, deletes ratings and censors comments",
+    'cfg.rolebar':"You are viewing the app as an administrator",
+    'cfg.cats':"Manage categories", 'cfg.catsS':"Create, edit and delete",
+
+    'lg.useful':"Helpful", 'lg.report':"Report",
+    'lg.usefulToast':"You found it helpful", 'lg.reportToast':"Thanks, we will look into it",
+    'lg.went':"Was there",
+    'lg.censored':"Comment removed by moderation.",
+    'lg.censor':"Censor the comment", 'lg.censorS':"The text goes, the rating stays",
+    'lg.censorQ':"Censor the comment?",
+    'lg.censorB':"{u}'s text will be deleted. Their {s} stars still count towards the meet rating.",
+    'lg.censorOk':"Comment censored",
+    'lg.del':"Delete the rating", 'lg.delS':"Both the stars and the comment go",
+    'lg.delQ':"Delete the rating?",
+    'lg.delB':"{u}'s whole rating will be deleted, stars included. The meet rating is recalculated.",
+    'lg.delOk':"Rating deleted",
+    'lg.editMine':"Edit", 'lg.delMine':"Delete my rating"
+  }
+};
+
+/* ============================================================
+   DATOS DE EJEMPLO
+   Todo inventado. Las coordenadas apuntan a zonas públicas
+   genéricas de Barcelona; no hay ningún club ni evento real
+   detrás. Las fechas se calculan a partir del día en que abres
+   el fichero, así que siempre hay quedadas hoy, próximas y
+   pasadas, y los tres rankings tienen datos.
+     b:'d' → hoy                    k = sin usar
+     b:'f' → futuro                 k = días hacia delante
+     b:'m' → pasada, este mes       k = días hacia atrás
+     b:'y' → pasada, este año       k = meses hacia atrás
+   h = hora del día en decimal (19.5 = 19:30)
+   pub = días antes de la quedada en que se publicó el anuncio
+   ============================================================ */
+
+/* tu posición: fijada en Gràcia, Barcelona. En la app final sale del GPS. */
+const ME_POS = {lat:41.4036, lng:2.1565};
+const ME_ID = 1;
+
+const USERS = [
+  {id:1,  name:"Aleix",        email:"aleix@ralenti.app", since:"14/03/2026", car:"Civic EK9",         bio:"Me cansé de enterarme de las quedadas el lunes siguiente."},
+  {id:2,  name:"Marta Puig",   email:"marta@correo.com",  since:"02/01/2026", car:"MX-5 NA",           bio:""},
+  {id:3,  name:"Quim Serra",   email:"quim@correo.com",   since:"19/05/2025", car:"Golf GTI Mk2",      bio:""},
+  {id:4,  name:"Laia Fontana", email:"laia@correo.com",   since:"07/09/2025", car:"Silvia S14",        bio:""},
+  {id:5,  name:"Bernat Roca",  email:"bernat@correo.com", since:"28/02/2026", car:"R5 GT Turbo",       bio:""},
+  {id:6,  name:"Núria Vidal",  email:"nuria@correo.com",  since:"11/11/2025", car:"Mini Cooper S",     bio:""},
+  {id:7,  name:"Oriol Camps",  email:"oriol@correo.com",  since:"23/06/2026", car:"de paquete",        bio:""},
+  {id:8,  name:"Sergi Bonet",  email:"sergi@correo.com",  since:"04/04/2026", car:"Mustang Fastback",  bio:""},
+  {id:9,  name:"Carla Mir",    email:"carla@correo.com",  since:"30/07/2025", car:"Integra DC2",       bio:""},
+  {id:10, name:"Pau Esteve",   email:"pau@correo.com",    since:"16/10/2026", car:"Camaro SS",         bio:""},
+  {id:11, name:"Ingrid Solé",  email:"ingrid@correo.com", since:"09/08/2025", car:"Alpine A110 del 73",bio:""},
+  {id:12, name:"Tomàs Grau",   email:"tomas@correo.com",  since:"21/12/2025", car:"Supra MK4",         bio:""}
+];
+
+/* categorías = tipos de quedada. El nombre y la descripción son
+   contenido: no se traducen al cambiar el idioma de la app.
+   «Track day» se queda a propósito sin ninguna quedada, para poder
+   probar el RF09 (solo se elimina una categoría vacía). */
+let CATS = [
+  {id:1, name:"Café y coches", ph:"g1",
+   desc:"Mañana de fin de semana, café en la mano y los coches aparcados en fila. Dos horas, sin ruido y sin espectáculo. La más fácil para empezar y la que más gente trae."},
+  {id:2, name:"Clásicos", ph:"g7",
+   desc:"Coches de más de treinta años. Se mira, se pregunta y se escucha al dueño contar la historia. Suele haber más conversación que motor."},
+  {id:3, name:"JDM", ph:"g3",
+   desc:"Japonés de los noventa y los dos mil. Mucha llanta, mucha suspensión y mucha discusión sobre qué es de origen y qué no. Casi siempre de noche."},
+  {id:4, name:"Americanos", ph:"g5",
+   desc:"V8, cromo y capós largos. Quedadas ruidosas, en sitios amplios y con una barbacoa cerca más veces que no."},
+  {id:5, name:"Ruta", ph:"g2",
+   desc:"No se aparca: se conduce. Punto de salida, un recorrido acordado y una parada a medio camino. Se va en grupo y se respeta al que va detrás."},
+  {id:6, name:"Track day", ph:"g6",
+   desc:"En circuito, con casco y seguro. Hay que inscribirse con antelación y pasar revisión técnica. Lo más caro y lo más seguro para ir rápido."}
+];
+
+let EVENTS = [
+  /* ---- hoy ---- */
+  {id:1,  cat:1, ph:"g1", b:'d', k:0,  h:19.5, pub:9,  author:3,  cap:40,  lat:41.4091, lng:2.1869,
+   title:"Dimecres de cafè · Glòries", place:"Pàrquing de Glòries, planta 2",
+   desc:"Entre semana y a última hora, para los que no pueden los domingos. Dos horas, café de máquina y sin ruido: el párking es de un centro comercial y nos lo dejan por buena conducta."},
+  {id:2,  cat:5, ph:"g2", b:'d', k:0,  h:21,   pub:6,  author:6,  cap:25,  lat:41.4196, lng:2.1226,
+   title:"Rodada nocturna al Tibidabo", place:"Plaça del Funicular",
+   desc:"Subida tranquila por la carretera de las Aigües hasta arriba, parada de media hora y bajada. No es una carrera: el que quiera correr, a circuito."},
+  /* ---- próximas ---- */
+  {id:3,  cat:3, ph:"g3", b:'f', k:2,  h:20,   pub:21, author:4,  cap:120, lat:41.3515, lng:2.1366,
+   title:"JDM Night · Zona Franca", place:"Nau 7, Zona Franca",
+   desc:"La grande del mes. Nave cubierta, luces montadas y zona de fotos al fondo. Entrada por la rampa de atrás; si llegas tarde te quedas fuera, que el aforo es el que es."},
+  {id:4,  cat:2, ph:"g7", b:'f', k:5,  h:10,   pub:26, author:11, cap:60,  lat:41.3797, lng:2.1835,
+   title:"Clàssics al Port Vell", place:"Moll de la Fusta",
+   desc:"Mañana de domingo junto al puerto. Treinta años mínimo para aparcar en la fila de dentro; el resto, en la de fuera. Hay bar al lado y baños abiertos."},
+  {id:5,  cat:4, ph:"g5", b:'f', k:9,  h:13,   pub:30, author:8,  cap:50,  lat:41.2669, lng:1.9772,
+   title:"V8 i Barbacoa · Castelldefels", place:"Zona de pícnic del Garraf",
+   desc:"Americanos y poco más. Traed cada uno lo suyo para la brasa; la parrilla la montamos nosotros. Se puede entrar y salir todo el día."},
+  {id:6,  cat:1, ph:"g4", b:'f', k:16, h:10,   pub:34, author:1,  cap:150, lat:41.3660, lng:2.1540,
+   title:"Cafè i Benzina · Montjuïc", place:"Pàrquing de la Foixarda",
+   desc:"La de siempre, tercer domingo. Sin categorías y sin filtro: viene quien quiere con lo que tiene. Al mediodía se recoge y el que quiera se queda a comer por ahí."},
+  {id:7,  cat:5, ph:"g2", b:'f', k:23, h:9,    pub:40, author:6,  cap:30,  lat:41.6204, lng:2.4890,
+   title:"Ruta de les Cinc Corbes", place:"Benzinera de Sant Celoni",
+   desc:"Ciento ochenta kilómetros por dentro del Montseny, con parada para almorzar a mitad. Depósito lleno antes de salir y radio en el canal que diremos por el grupo."},
+  /* ---- pasadas, este mes ---- */
+  {id:8,  cat:3, ph:"g8", b:'m', k:1,  h:20,   pub:18, author:4,  cap:100, lat:41.4103, lng:2.2245,
+   title:"Nocturna al Fòrum", place:"Esplanada del Fòrum",
+   desc:"Asfalto nuevo, farolas altas y la placa fotovoltaica de fondo, que sale en todas las fotos. Una de las mejores para hacer fotos de noche en la ciudad."},
+  {id:9,  cat:1, ph:"g4", b:'m', k:2,  h:10,   pub:14, author:3,  cap:80,  lat:41.4723, lng:2.0848,
+   title:"Cafè i Benzina · Sant Cugat", place:"Pàrquing del Vallès",
+   desc:"La versión de fuera de Barcelona, para los del Vallès. Mismo formato que la de Montjuïc pero con la mitad de gente y el doble de sitio."},
+  /* ---- pasadas, este año ---- */
+  {id:10, cat:2, ph:"g7", b:'y', k:1,  h:11,   pub:25, author:11, cap:45,  lat:41.3893, lng:2.1221,
+   title:"Clàssics a Pedralbes", place:"Avinguda de Pedralbes",
+   desc:"Aniversario del circuito urbano que había aquí antes. Vinieron tres coches de antes de la guerra y uno de ellos arrancó a manivela delante de todos."},
+  {id:11, cat:4, ph:"g5", b:'y', k:2,  h:12,   pub:20, author:8,  cap:60,  lat:41.3310, lng:2.0501,
+   title:"Americans al Drive-in", place:"Antic autocine del Prat",
+   desc:"En lo que queda del autocine. La idea era buena y el sitio también, pero el suelo estaba peor de lo que nos acordábamos y se pinchó más de una rueda."},
+  {id:12, cat:5, ph:"g2", b:'y', k:3,  h:9,    pub:33, author:6,  cap:25,  lat:41.6204, lng:2.4890,
+   title:"Ruta del Montseny", place:"Benzinera de Sant Celoni",
+   desc:"La primera que organizamos por allí arriba. Niebla en la subida y sol al llegar; de las que se recuerdan."},
+  {id:13, cat:3, ph:"g3", b:'y', k:5,  h:20,   pub:24, author:4,  cap:120, lat:41.3515, lng:2.1366,
+   title:"JDM Night · edició de tardor", place:"Nau 7, Zona Franca",
+   desc:"La misma nave y el mismo formato que la de este mes. Se llenó en dos días y hubo gente esperando fuera."},
+  {id:14, cat:1, ph:"g1", b:'y', k:7,  h:10,   pub:30, author:3,  cap:150, lat:41.3660, lng:2.1540,
+   title:"Cafè i Benzina · edició d'estiu", place:"Pàrquing de la Foixarda",
+   desc:"A las diez ya hacía treinta y cinco grados y a las once no quedaba nadie. Se aprendió la lección: en verano, a las ocho."}
+];
+
+/* apuntados. Quien organiza la quedada también cuenta como apuntado.
+   car = con qué coche va, plus = cuántos acompañantes trae. */
+let GOING = [
+  {ev:1,  user:3,  plus:0}, {ev:1,  user:2,  plus:1}, {ev:1,  user:9,  plus:0},
+  {ev:1,  user:5,  plus:0}, {ev:1,  user:12, plus:0}, {ev:1,  user:1,  plus:0},
+  {ev:2,  user:6,  plus:0}, {ev:2,  user:9,  plus:1}, {ev:2,  user:3,  plus:0},
+  {ev:2,  user:11, plus:0}, {ev:2,  user:7,  plus:0},
+  {ev:3,  user:4,  plus:0}, {ev:3,  user:2,  plus:0}, {ev:3,  user:8,  plus:2},
+  {ev:3,  user:12, plus:0}, {ev:3,  user:10, plus:0}, {ev:3,  user:1,  plus:1},
+  {ev:3,  user:6,  plus:0}, {ev:3,  user:9,  plus:0},
+  {ev:4,  user:11, plus:0}, {ev:4,  user:3,  plus:0}, {ev:4,  user:5,  plus:0},
+  {ev:5,  user:8,  plus:0}, {ev:5,  user:10, plus:1}, {ev:5,  user:4,  plus:0},
+  {ev:6,  user:1,  plus:0}, {ev:6,  user:3,  plus:0}, {ev:6,  user:2,  plus:0}, {ev:6, user:9, plus:0},
+  {ev:7,  user:6,  plus:0}, {ev:7,  user:1,  plus:1},
+  {ev:8,  user:4,  plus:0}, {ev:8,  user:2,  plus:0}, {ev:8,  user:9,  plus:0},
+  {ev:8,  user:12, plus:1}, {ev:8,  user:8,  plus:0}, {ev:8,  user:3,  plus:0}, {ev:8, user:1, plus:0},
+  {ev:9,  user:3,  plus:0}, {ev:9,  user:5,  plus:0}, {ev:9,  user:11, plus:0},
+  {ev:9,  user:6,  plus:0}, {ev:9,  user:2,  plus:0},
+  {ev:10, user:11, plus:0}, {ev:10, user:3,  plus:0}, {ev:10, user:9,  plus:0},
+  {ev:10, user:4,  plus:0}, {ev:10, user:7,  plus:0}, {ev:10, user:2,  plus:0},
+  {ev:11, user:8,  plus:0}, {ev:11, user:10, plus:0}, {ev:11, user:12, plus:0},
+  {ev:11, user:5,  plus:0}, {ev:11, user:1,  plus:0},
+  {ev:12, user:6,  plus:0}, {ev:12, user:9,  plus:0}, {ev:12, user:3,  plus:0}, {ev:12, user:11, plus:0},
+  {ev:13, user:4,  plus:0}, {ev:13, user:2,  plus:0}, {ev:13, user:8,  plus:0},
+  {ev:13, user:12, plus:0}, {ev:13, user:9,  plus:0}, {ev:13, user:1,  plus:0},
+  {ev:14, user:3,  plus:0}, {ev:14, user:2,  plus:0}, {ev:14, user:5,  plus:0},
+  {ev:14, user:6,  plus:0}, {ev:14, user:11, plus:0}, {ev:14, user:9,  plus:0}, {ev:14, user:7, plus:0}
+];
+
+/* valoraciones. Solo de quedadas que ya han pasado y solo de quien
+   estaba apuntado. after = horas después de la quedada en que se escribió.
+   censored:true → el administrador ya censuró el comentario (RF25). */
+let RATES = [
+  {id:1,  ev:8,  user:2,  stars:5, after:14, text:"La mejor nocturna del año. El asfalto mojado y las farolas altas hacen el resto, no hace falta ni montar luces.", censored:false},
+  {id:2,  ev:8,  user:9,  stars:5, after:20, text:"Mucha gente y aun así ordenado. Se agradece que quien organiza esté encima.", censored:false},
+  {id:3,  ev:8,  user:12, stars:4, after:40, text:"", censored:false},
+  {id:4,  ev:8,  user:8,  stars:5, after:60, text:"Vine con el Mustang pensando que no pegaba nada y acabé rodeado de gente preguntando. Repito.", censored:false},
+  {id:5,  ev:8,  user:3,  stars:4, after:90, text:"Buena, pero se alargó más de lo anunciado y a la una aún había coches dando vueltas.", censored:false},
+  {id:6,  ev:9,  user:5,  stars:3, after:18, text:"Correcta. Poca gente para el sitio que hay, y a media mañana ya no quedaba casi nadie.", censored:false},
+  {id:7,  ev:9,  user:11, stars:2, after:30, text:"Me esperaba más por lo que se anunciaba. Cuatro coches y el bar cerrado.", censored:false},
+  {id:8,  ev:9,  user:6,  stars:3, after:48, text:"", censored:false},
+  {id:9,  ev:9,  user:2,  stars:4, after:70, text:"A mí me gustó justo por eso, por ser pequeña. Se puede hablar con todo el mundo.", censored:false},
+  {id:10, ev:10, user:3,  stars:5, after:16, text:"Uno arrancó a manivela delante de todos y se hizo el silencio. De las que te acuerdas años después.", censored:false},
+  {id:11, ev:10, user:9,  stars:5, after:26, text:"Nivel altísimo de coches y de gente. Mi favorita del año.", censored:false},
+  {id:12, ev:10, user:4,  stars:4, after:44, text:"", censored:false},
+  {id:13, ev:10, user:7,  stars:5, after:80, text:"Fui de paquete y me lo pasé mejor que muchos de los que conducían.", censored:false},
+  {id:14, ev:11, user:10, stars:1, after:12, text:"NO VAYÁIS. Pinché por culpa de los organizadores que no se molestaron en mirar el suelo y encima", censored:true},
+  {id:15, ev:11, user:12, stars:3, after:28, text:"El sitio es una pasada pero el suelo está destrozado. Si lo repetís, barredlo antes.", censored:false},
+  {id:16, ev:11, user:5,  stars:4, after:50, text:"A mí no me pasó nada y me encantó el sitio. Entiendo las quejas, eso sí.", censored:false},
+  {id:17, ev:11, user:1,  stars:3, after:72, text:"Buena idea, mala ejecución. Con un repaso al asfalto sería de cinco estrellas.", censored:false},
+  {id:18, ev:12, user:9,  stars:5, after:22, text:"Niebla en la subida y sol al llegar arriba. Quien la organizó acertó con el horario.", censored:false},
+  {id:19, ev:12, user:3,  stars:5, after:36, text:"Ritmo tranquilo, nadie adelantando por donde no debía y parada larga. Así se hacen las rutas.", censored:false},
+  {id:20, ev:12, user:11, stars:4, after:64, text:"", censored:false},
+  {id:21, ev:13, user:2,  stars:4, after:15, text:"Igual que la de este mes pero con más gente esperando fuera. Hay que ampliar el aforo o hacer dos.", censored:false},
+  {id:22, ev:13, user:8,  stars:3, after:24, text:"Se llenó demasiado. Para hacer fotos tranquilo, imposible.", censored:false},
+  {id:23, ev:13, user:12, stars:4, after:42, text:"", censored:false},
+  {id:24, ev:13, user:9,  stars:4, after:66, text:"Buen ambiente y buena música. Que avisen antes del aforo, nada más.", censored:false},
+  {id:25, ev:13, user:1,  stars:5, after:88, text:"La primera a la que fui y la que me enganchó. Nave cubierta y cero problemas con la policía.", censored:false},
+  {id:26, ev:14, user:2,  stars:3, after:10, text:"El sitio de siempre, pero a las diez de la mañana en agosto no hay quien aguante.", censored:false},
+  {id:27, ev:14, user:5,  stars:2, after:26, text:"Treinta y cinco grados a la hora de empezar. A las once no quedaba nadie.", censored:false},
+  {id:28, ev:14, user:11, stars:3, after:34, text:"", censored:false},
+  {id:29, ev:14, user:6,  stars:3, after:52, text:"Mejor cambiar la hora en verano. El resto, bien como siempre.", censored:false},
+  {id:30, ev:14, user:9,  stars:2, after:76, text:"La peor edición de las que llevo. No por la quedada, por el calor.", censored:false}
+];
+
+/* galería: fotos que subió quien fue a la quedada.
+   Es un añadido mío: el RF10 solo da una imagen por ítem, el cartel. */
+let PHOTOS = [
+  {ev:8,  user:2,  ph:"g8"}, {ev:8,  user:9,  ph:"g3"}, {ev:8,  user:12, ph:"g1"},
+  {ev:8,  user:8,  ph:"g5"}, {ev:8,  user:3,  ph:"g6"}, {ev:8,  user:1,  ph:"g4"},
+  {ev:9,  user:3,  ph:"g4"}, {ev:9,  user:11, ph:"g1"}, {ev:9,  user:6,  ph:"g7"},
+  {ev:10, user:11, ph:"g7"}, {ev:10, user:9,  ph:"g2"}, {ev:10, user:3,  ph:"g5"},
+  {ev:10, user:4,  ph:"g1"}, {ev:10, user:7,  ph:"g8"},
+  {ev:11, user:12, ph:"g5"}, {ev:11, user:5,  ph:"g7"}, {ev:11, user:1,  ph:"g3"},
+  {ev:12, user:9,  ph:"g2"}, {ev:12, user:3,  ph:"g6"}, {ev:12, user:11, ph:"g4"},
+  {ev:13, user:2,  ph:"g3"}, {ev:13, user:9,  ph:"g8"}, {ev:13, user:12, ph:"g6"},
+  {ev:13, user:1,  ph:"g5"}, {ev:13, user:8,  ph:"g2"},
+  {ev:14, user:2,  ph:"g1"}, {ev:14, user:5,  ph:"g4"}, {ev:14, user:9,  ph:"g7"}
+];
+
+/* ============================================================
+   ESTADO DE LA MAQUETA
+   ============================================================ */
+let LANG = 'es';
+let ROLE = 'user';                 /* 'user' | 'admin' — se cambia en Configuración */
+let current = 'home', stack = [];
+
+/* filtros y orden de Explorar.
+   when: 'soon' | 'past' — los dos mundos de la app.
+   RF17: por cercanía es el orden por defecto. */
+let F = {q:'', when:'soon', cat:null, dmin:null, dmax:null, stars:null, sort:'near'};
+
+let currentEventId = null, currentCatId = null;
+
+/* ============================================================
+   UTILIDADES
+   ============================================================ */
+const $  = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const esc = s => String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+function t(k, v){
+  let s = (I18N[LANG] && I18N[LANG][k]) !== undefined ? I18N[LANG][k] : (I18N.es[k] !== undefined ? I18N.es[k] : k);
+  if(v) for(const key in v) s = s.split('{'+key+'}').join(v[key]);
+  return s;
+}
+/* separador decimal según idioma: 4,3 en catalán y castellano; 4.3 en inglés */
+function fmt(n, dec=1){
+  const s = Number(n).toFixed(dec);
+  return t('dec')==='.' ? s : s.replace('.', ',');
+}
+function norm(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,''); }
+/* RF06 y RF13: filtro con comodines * y ?. Sin comodines, por fragmento. */
+function matches(pattern, text){
+  const p = norm(pattern).trim(), s = norm(text);
+  if(!p) return true;
+  if(p.indexOf('*')>=0 || p.indexOf('?')>=0){
+    const rx = new RegExp('^' + p.replace(/[.+^${}()|[\]\\]/g,'\\$&').replace(/\*/g,'.*').replace(/\?/g,'.') + '$');
+    return rx.test(s);
+  }
+  return s.indexOf(p) >= 0;
+}
+/* RF14 y RF17: distancia real entre dos coordenadas (Haversine), en metros */
+function dist(a, b){
+  const R = 6371000, rad = Math.PI/180;
+  const dLat = (b.lat-a.lat)*rad, dLng = (b.lng-a.lng)*rad;
+  const s = Math.sin(dLat/2)**2 + Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin(dLng/2)**2;
+  return Math.round(2*R*Math.asin(Math.sqrt(s)));
+}
+function distOf(e){ return dist(ME_POS, {lat:e.lat, lng:e.lng}); }
+function fdist(m){ return m < 1000 ? m + ' m' : fmt(m/1000, 1) + ' km'; }
+
+/* ---------- fechas: el eje de esta app ---------- */
+function evDate(e){
+  /* una quedada creada desde la app guarda su fecha tal cual */
+  if(e.abs) return new Date(e.abs);
+  const n = new Date(), H = Math.floor(e.h), M = Math.round((e.h - H) * 60);
+  if(e.b === 'd') return new Date(n.getFullYear(), n.getMonth(), n.getDate(), H, M, 0);
+  if(e.b === 'f') return new Date(n.getFullYear(), n.getMonth(), n.getDate() + e.k, H, M, 0);
+  if(e.b === 'm') return new Date(n.getFullYear(), n.getMonth(), Math.max(1, n.getDate() - e.k), H, M, 0);
+  return new Date(n.getFullYear(), Math.max(0, n.getMonth() - e.k), Math.min(n.getDate(), 28), H, M, 0);
+}
+/* fecha de publicación del anuncio: lo que el RF10 llama «fecha de creación» */
+function pubDate(e){ if(e.pubAbs) return new Date(e.pubAbs); const d = evDate(e); d.setDate(d.getDate() - e.pub); return d; }
+function rateDate(r){ const d = evDate(evById(r.ev) || {b:'d',k:0,h:12}); return new Date(d.getTime() + r.after*3600000); }
+
+const sameDay = (a,b) => a.toDateString() === b.toDateString();
+/* ya ha empezado: a partir de aquí se puede valorar y subir fotos */
+const isOver   = e => evDate(e) < new Date();
+/* estado en el tiempo: 'today' manda sobre 'past' para la insignia */
+function evStatus(e){
+  const d = evDate(e), n = new Date();
+  if(sameDay(d, n)) return 'today';
+  return d < n ? 'past' : 'soon';
+}
+function dow(d){ return t('dow').split(',')[d.getDay()]; }
+function mon(d){ return t('mon').split(',')[d.getMonth()]; }
+function fshort(d){ return dow(d) + ' ' + d.getDate() + ' ' + mon(d); }
+function ftime(d){ return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); }
+function fdate(d){
+  const p = n => String(n).padStart(2,'0');
+  return p(d.getDate()) + '/' + p(d.getMonth()+1) + '/' + d.getFullYear();
+}
+function daysTo(d){
+  const n = new Date();
+  return Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate())
+                   - new Date(n.getFullYear(), n.getMonth(), n.getDate())) / 86400000);
+}
+function whenText(e){
+  const d = evDate(e), k = daysTo(d);
+  if(k === 0) return d < new Date() ? t('st.startedAt',{h:ftime(d)}) : t('st.todayAt',{h:ftime(d)});
+  if(k === 1) return t('st.tomorrow');
+  if(k > 1)   return t('st.inDays',{n:k});
+  return t('st.agoDays',{n:-k});
+}
+function rel(date){
+  const mins = Math.floor((Date.now()-date.getTime())/60000);
+  if(mins < 2)  return t('rel.now');
+  if(mins < 60) return t('rel.min',{n:mins});
+  const h = Math.floor(mins/60);  if(h < 24) return t('rel.h',{n:h});
+  const dd = Math.floor(h/24);    if(dd === 1) return t('rel.d1');
+  if(dd < 30) return t('rel.d',{n:dd});
+  const mo = Math.floor(dd/30);   if(mo === 1) return t('rel.mo1');
+  if(mo < 12) return t('rel.mo',{n:mo});
+  const y = Math.floor(dd/365);   return y === 1 ? t('rel.y1') : t('rel.y',{n:y});
+}
+
+let _sid = 0;
+function stars(v, size=13){
+  let h = '<span class="stars">';
+  for(let i=1;i<=5;i++){
+    const f = Math.max(0, Math.min(1, v-(i-1))) * 100, id = 'st'+(_sid++);
+    h += '<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" aria-hidden="true">'
+       + '<defs><linearGradient id="'+id+'"><stop offset="'+f+'%" stop-color="#FFC247"/><stop offset="'+f+'%" stop-color="#322C44"/></linearGradient></defs>'
+       + '<path fill="url(#'+id+')" d="M12 2.2l2.95 5.98 6.6.96-4.78 4.66 1.13 6.57L12 17.27l-5.9 3.1 1.13-6.57L2.45 9.14l6.6-.96z"/></svg>';
+  }
+  return h + '</span>';
+}
+function bigStar(size){
+  return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.2l2.95 5.98 6.6.96-4.78 4.66 1.13 6.57L12 17.27l-5.9 3.1 1.13-6.57L2.45 9.14l6.6-.96z"/></svg>';
+}
+function initials(name){
+  const p = String(name||'').trim().split(/\s+/);
+  return ((p[0]||'')[0]||'').toUpperCase() + ((p[1]||'')[0]||'').toUpperCase();
+}
+
+/* accesos a los datos */
+const userById = id => USERS.find(u => u.id===id) || {id:0, name:'?', email:'', car:''};
+const catById  = id => CATS.find(c => c.id===id) || null;
+const evById   = id => EVENTS.find(e => e.id===id) || null;
+const me       = () => userById(ME_ID);
+const isAdmin  = () => ROLE === 'admin';
+
+const goingOf  = id => GOING.filter(g => g.ev===id);
+const seats    = id => goingOf(id).reduce((a,g) => a + 1 + g.plus, 0);
+const iAmGoing = id => GOING.some(g => g.ev===id && g.user===ME_ID);
+const isFull   = e => !!e.cap && seats(e.id) >= e.cap;
+
+const ratesOf  = id => RATES.filter(r => r.ev===id);
+const myRate   = id => RATES.find(r => r.ev===id && r.user===ME_ID) || null;
+function avgOf(id){
+  const rs = ratesOf(id);
+  return rs.length ? rs.reduce((a,r) => a+r.stars, 0) / rs.length : 0;
+}
+const photosOf = id => PHOTOS.filter(p => p.ev===id);
+const evsOfCat = id => EVENTS.filter(e => e.cat===id);
+/* RF22 y RF23: solo quien la organiza y el administrador */
+const canEditEv = e => !!e && (e.author===ME_ID || isAdmin());
+/* solo puede valorar quien estaba apuntado, y solo si ya ha pasado */
+const canRate   = e => !!e && isOver(e) && iAmGoing(e.id);
+
+function toast(msg){
+  const el = $('#toast');
+  $('#toastMsg').innerHTML = msg;
+  el.classList.add('on');
+  clearTimeout(window._tt);
+  window._tt = setTimeout(() => el.classList.remove('on'), 2600);
+}
+/* para usar desde un onclick: el texto se traduce al pulsar, así que
+   ningún apóstrofo del catalán o del inglés se cuela en el atributo */
+function toastK(k){ toast(t(k)); }
+
+/* ============================================================
+   HOJA INFERIOR
+   ============================================================ */
+function openSheet(html){
+  $('#sheet').innerHTML = '<div class="grab"></div>' + html;
+  $('#sheet').classList.add('on');
+  $('#sheetbg').classList.add('on');
+}
+function closeSheet(){
+  $('#sheet').classList.remove('on');
+  $('#sheetbg').classList.remove('on');
+}
+let _confirmFn = null;
+function askConfirm(o){
+  _confirmFn = o.onOk;
+  openSheet(
+    '<h4>'+o.title+'</h4><p class="sh-sub">'+o.body+'</p>'
+    + '<div class="btnrow" style="margin-top:20px">'
+    +   '<button class="btn sec" onclick="closeSheet()">'+t('m.cancel')+'</button>'
+    +   '<button class="btn '+(o.danger?'danger':'')+'" onclick="runConfirm()">'+(o.ok||t('m.delete'))+'</button>'
+    + '</div>');
+}
+function runConfirm(){ const f=_confirmFn; _confirmFn=null; closeSheet(); if(f) f(); }
+function infoSheet(title, body){
+  openSheet('<h4>'+title+'</h4><p class="sh-sub">'+body+'</p>'
+    + '<button class="btn sec" style="margin-top:20px" onclick="closeSheet()">'+t('m.close')+'</button>');
+}
+
+/* ============================================================
+   NAVEGACIÓN
+   ============================================================ */
+const SCREENS = [
+  {id:'home',        name:"Inicio",                    tab:'home'},
+  {id:'explore',     name:"Explorar y filtrar",        tab:'explore'},
+  {id:'map',         name:"Mapa y radio",              tab:'map'},
+  {id:'event',       name:"Ficha de la quedada",       tab:null},
+  {id:'rate',        name:"Valorar la quedada",        tab:null},
+  {id:'eventform',   name:"Crear / editar quedada",    tab:null},
+  {id:'cats',        name:"Categorías",                tab:null, group:"Categorías"},
+  {id:'cat',         name:"Ficha de categoría",        tab:null},
+  {id:'catform',     name:"Crear / editar categoría",  tab:null},
+  {id:'ranks',       name:"Rankings día / mes / año",  tab:'ranks', group:"Rankings"},
+  {id:'me',          name:"Mi perfil",                 tab:'me', group:"Cuenta"},
+  {id:'profileform', name:"Editar perfil",             tab:null},
+  {id:'login',       name:"Iniciar sesión",            tab:null, group:"Acceso"},
+  {id:'signup',      name:"Crear cuenta",              tab:null},
+  {id:'recover',     name:"Recuperar contraseña",      tab:null},
+  {id:'config',      name:"Configuración",             tab:null, group:"Ajustes"}
+];
+const TABS = [
+  {id:'home',    key:'nav.home',    icon:'<path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/>'},
+  {id:'explore', key:'nav.explore', icon:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'},
+  {id:'map',     key:'nav.map',     icon:'<path d="M12 21s7-6.3 7-11a7 7 0 1 0-14 0c0 4.7 7 11 7 11z"/><circle cx="12" cy="10" r="2.4"/>'},
+  {id:'ranks',   key:'nav.ranks',   icon:'<path d="M8 4h8v5a4 4 0 0 1-8 0V4zM8 5H5v2a3 3 0 0 0 3 3M16 5h3v2a3 3 0 0 1-3 3M10 17h4M9 20h6M12 13v4"/>'},
+  {id:'me',      key:'nav.me',      icon:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/>'}
+];
+const AUTH   = ['login','signup','recover'];
+const NO_FAB = ['rate','eventform','catform','profileform','config','cats','ranks'];
+
+/* requisitos funcionales → pantalla donde se cumplen.
+   add:1 → añadido mío, el enunciado no lo pedía.
+   no:1  → no cubierto. */
+const RFS = [
+  {k:'RF01', s:'login',       t:"Login"},
+  {k:'RF02', s:'signup',      t:"Registro"},
+  {k:'RF03', s:'recover',     t:"Recuperar contraseña"},
+  {k:'RF04', s:'catform',     t:"Crear categoría", adm:1},
+  {k:'RF05', s:'cats',        t:"Listar categorías"},
+  {k:'RF06', s:'cats',        t:"Filtrar categorías con * y ?"},
+  {k:'RF07', s:'cat',         t:"Ampliar información de categoría"},
+  {k:'RF08', s:'catform',     t:"Modificar categoría", adm:1},
+  {k:'RF09', s:'cats',        t:"Eliminar categoría sin quedadas", adm:1},
+  {k:'RF10', s:'eventform',   t:"Crear quedada con GPS manual o automático"},
+  {k:'RF11', s:'explore',     t:"Listar quedadas"},
+  {k:'RF12', s:'cat',         t:"Filtrar quedadas por categoría"},
+  {k:'RF13', s:'explore',     t:"Filtrar quedadas por nombre"},
+  {k:'RF14', s:'explore',     t:"Filtrar por rango de distancia"},
+  {k:'RF15', s:'explore',     t:"Filtrar por número de estrellas"},
+  {k:'RF16', s:'explore',     t:"Ordenar por valoración"},
+  {k:'RF17', s:'explore',     t:"Ordenar por distancia (por defecto)"},
+  {k:'RF18', s:'explore',     t:"Ordenar por fecha de publicación"},
+  {k:'RF19', s:'event',       t:"Ampliar información, mapa y distancia"},
+  {k:'RF20', s:'rate',        t:"Crear valoración de 1 a 5"},
+  {k:'RF21', s:'event',       t:"Ver valoración global e individuales"},
+  {k:'RF22', s:'eventform',   t:"Modificar quedada (organizador o admin)"},
+  {k:'RF23', s:'event',       t:"Eliminar quedada (organizador o admin)"},
+  {k:'RF24', s:'event',       t:"Eliminar valoración", adm:1},
+  {k:'RF25', s:'event',       t:"Censurar comentario", adm:1},
+  {k:'RF26', s:null,          t:"Iniciar aprendizaje (juego)", no:1},
+  {k:'RF27', s:'ranks',       t:"10 mejores puntuaciones del día"},
+  {k:'RF28', s:'ranks',       t:"10 mejores puntuaciones del mes"},
+  {k:'RF29', s:'ranks',       t:"10 mejores puntuaciones del año"},
+  {k:'RF30', s:'profileform', t:"Editar perfil de usuario"},
+  {k:'—',    s:'eventform',   t:"Fecha y hora de la quedada", add:1},
+  {k:'—',    s:'event',       t:"Apuntarse, lista y aforo", add:1},
+  {k:'—',    s:'event',       t:"Galería de fotos del evento", add:1},
+  {k:'—',    s:'explore',     t:"Orden por cuál es antes", add:1}
+];
+
+function go(id, push=true){
+  if(push && current !== id) stack.push(current);
+  current = id;
+  $$('.page').forEach(p => p.classList.toggle('on', p.id === 'p-'+id));
+  const sc = SCREENS.find(s => s.id===id) || {};
+  $$('#bnav button').forEach(b => b.setAttribute('aria-current', b.dataset.tab===sc.tab ? 'true' : 'false'));
+  $$('#screenNav button').forEach(b => b.setAttribute('aria-current', b.dataset.id===id ? 'true' : 'false'));
+  const isAuth = AUTH.indexOf(id) >= 0;
+  $('#bnav').style.display = isAuth ? 'none' : 'flex';
+  $('#fab').style.display  = (isAuth || NO_FAB.indexOf(id) >= 0) ? 'none' : 'grid';
+  $('#rolebar').classList.toggle('on', isAdmin() && !isAuth);
+  closeSheet();
+  const v = $('#p-' + id + ' .view'); if(v) v.scrollTop = 0;
+}
+function back(){
+  const prev = stack.pop() || 'home';
+  current = prev; go(prev, false);
+}
+function navTo(id){
+  stack = [];
+  /* el panel gris es una herramienta de revisión: si la pantalla es solo
+     de administrador, se cambia el rol para que se pueda ver, y se avisa */
+  if(id === 'catform' && !isAdmin()){ setRole('admin'); toast(t('cfg.rolebar')); }
+  if(id === 'event')     { currentEventId = 8; renderEvent(); }
+  if(id === 'rate')      { openRate(8, true); return; }
+  if(id === 'eventform') { openEventForm(null, true); return; }
+  if(id === 'cat')       { currentCatId = 1; renderCat(); }
+  if(id === 'catform')   { openCatForm(null, true); return; }
+  if(id === 'profileform'){ openProfileForm(true); return; }
+  go(id, false);
+}
+
+/* ============================================================
+   ICONOS
+   ============================================================ */
+const ICON = {
+  back:   '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 19l-7-7 7-7"/></svg>',
+  chev:   '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>',
+  search: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+  x:      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+  filter: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M3 6h18M6 12h12M10 18h4"/></svg>',
+  sort:   '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M4 7h11M4 12h8M4 17h5M17 10l3-3 3 3M20 7v10"/></svg>',
+  dots:   '<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>',
+  cal:    '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>',
+  pin:    '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 21s7-6.3 7-11a7 7 0 1 0-14 0c0 4.7 7 11 7 11z"/><circle cx="12" cy="10" r="2.4"/></svg>',
+  users:  '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.4"/><path d="M2 20c0-3.4 3.1-5.5 7-5.5s7 2.1 7 5.5"/><path d="M17 8.2a3.2 3.2 0 0 1 0 6.1M18 20c0-2 .6-3.2 1.8-4"/></svg>',
+  cam:    '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h2L9 4h6l1.5 2h2A2.5 2.5 0 0 1 21 8.5v9A2.5 2.5 0 0 1 18.5 20h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.4"/></svg>',
+  edit:   '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
+  trash:  '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>',
+  share:  '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>',
+  flag:   '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 21V4M5 5h11l-1.5 4L16 13H5"/></svg>',
+  bolt:   '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg>',
+  globe:  '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 3 2.6 15 0 18M12 3c-2.6 3-2.6 15 0 18"/></svg>',
+  shield: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3l7 3v6c0 4.3-3 7.7-7 9-4-1.3-7-4.7-7-9V6z"/></svg>',
+  out:    '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 17l5-5-5-5M20 12H9M11 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5"/></svg>',
+  cog:    '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v2.4M12 18.6V21M4.2 7.5l2 1.2M17.8 15.3l2 1.2M19.8 7.5l-2 1.2M6.2 15.3l-2 1.2"/></svg>',
+  info:   '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.5"/></svg>',
+  plus:   '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  check:  '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+  chk:    '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+  eye:    '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.6"/></svg>',
+  mail:   '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7 8.5 6 8.5-6"/></svg>',
+  lock:   '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>',
+  car:    '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 16v-3l2-5h12l2 5v3"/><path d="M3 16h18v3H3z"/><circle cx="7.5" cy="19" r="1.4"/><circle cx="16.5" cy="19" r="1.4"/></svg>',
+  trophy: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 4h8v5a4 4 0 0 1-8 0V4zM8 5H5v2a3 3 0 0 0 3 3M16 5h3v2a3 3 0 0 1-3 3M10 17h4M9 20h6M12 13v4"/></svg>',
+  gps:    '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3"/></svg>'
+};
+
+/* ============================================================
+   PIEZAS REUTILIZABLES
+   ============================================================ */
+function appbar(title, o){
+  o = o || {};
+  return '<div class="appbar">'
+    + (o.back ? '<button class="iconbtn ghost" onclick="back()" aria-label="'+t('a11y.back')+'">'+ICON.back+'</button>' : '')
+    + '<h2>'+title+(o.sub?'<small>'+o.sub+'</small>':'')+'</h2>'
+    + (o.right || '')
+    + '</div>';
+}
+function avatar(u, cls){
+  return '<div class="av '+(cls||'')+'" aria-hidden="true">'+esc(initials(u.name))+'</div>';
+}
+function statusBadge(e, dark){
+  const st = evStatus(e);
+  if(st === 'today') return '<span class="badge live"><span class="pulse"></span>'+t('st.today')+'</span>';
+  if(st === 'past')  return '<span class="badge '+(dark?'dk':'past')+'">'+t('st.past')+'</span>';
+  return '<span class="badge '+(dark?'dk':'vi')+'">'+t('st.soon')+'</span>';
+}
+/* chip de día y mes, como en una agenda */
+function dateChip(e){
+  const d = evDate(e), st = evStatus(e);
+  return '<div class="datechip '+(st==='today'?'live':st==='past'?'past':'')+'">'
+    + '<div class="d">'+d.getDate()+'</div><div class="m">'+esc(mon(d))+'</div></div>';
+}
+
+/* fila de lista: el formato principal de toda la app */
+function eventRow(e){
+  const rs = ratesOf(e.id), past = evStatus(e)==='past', st = evStatus(e);
+  const right = past && rs.length
+    ? stars(avgOf(e.id), 11) + '<span style="font-size:11px;color:var(--text-2);margin-left:4px">'+fmt(avgOf(e.id))+'</span>'
+    : (st==='today'
+        ? '<span class="badge live"><span class="pulse"></span>'+t('st.today')+'</span>'
+        : '<span style="font-size:11px;color:var(--vi-bright);font-weight:620">'+esc(whenText(e))+'</span>');
+  return '<button class="erow" onclick="openEvent('+e.id+')">'
+    + '<div class="ph '+e.ph+'" data-lbl="foto"></div>'
+    + '<div class="mid">'
+    +   '<div class="t">'+esc(e.title)+'</div>'
+    +   '<div class="r">'+right+'</div>'
+    +   '<div class="s">'+esc(fshort(evDate(e)))+' · '+esc(e.place)+'</div>'
+    + '</div>'
+    + '<div class="dist">'+fdist(distOf(e))+'</div>'
+    + '<span class="chev">'+ICON.chev+'</span>'
+    + '</button>';
+}
+/* tarjeta horizontal: para los carruseles de Inicio */
+function eventCard(e){
+  const n = goingOf(e.id).length;
+  return '<button class="ecard" onclick="openEvent('+e.id+')">'
+    + '<div class="ph '+e.ph+'" data-lbl="cartel"><div style="position:absolute;top:8px;left:8px">'+statusBadge(e,true)+'</div></div>'
+    + '<div class="body">'
+    +   '<div class="t">'+esc(e.title)+'</div>'
+    +   '<div class="w">'+esc(whenText(e))+'</div>'
+    +   '<div class="d">'+esc(e.place)+' · '+fdist(distOf(e))+'</div>'
+    +   '<div class="d" style="color:var(--text-2);margin-top:6px">'+(n===1?t('e.going1'):t('e.going',{n:n}))+'</div>'
+    + '</div></button>';
+}
+function emptyBox(icon, title, body){
+  return '<div class="empty"><div class="ic">'+icon+'</div><h4>'+title+'</h4><p>'+body+'</p></div>';
+}
+
+/* ============================================================
+   FILTROS Y ORDEN (RF11 a RF18)
+   ============================================================ */
+const SORTS = [
+  {id:'near',  key:'sort.near',  note:'sort.byDefault'},   /* RF17 */
+  {id:'far',   key:'sort.far'},
+  {id:'when',  key:'sort.when',  add:1},                   /* añadido mío */
+  {id:'best',  key:'sort.best',  past:1},                  /* RF16 */
+  {id:'worst', key:'sort.worst', past:1},
+  {id:'new',   key:'sort.new'}                             /* RF18 */
+];
+const by = {
+  near:  (a,b) => distOf(a)-distOf(b),
+  far:   (a,b) => distOf(b)-distOf(a),
+  best:  (a,b) => avgOf(b.id)-avgOf(a.id) || distOf(a)-distOf(b),
+  worst: (a,b) => avgOf(a.id)-avgOf(b.id) || distOf(a)-distOf(b),
+  new:   (a,b) => pubDate(b)-pubDate(a),
+  when:  (a,b) => F.when==='past' ? evDate(b)-evDate(a) : evDate(a)-evDate(b)
+};
+/* las valoraciones solo existen en las pasadas: ahí el RF15 y el RF16 valen */
+const ratingOk = () => F.when === 'past';
+
+function filtered(){
+  let list = EVENTS.filter(function(e){
+    const past = evStatus(e) === 'past';
+    return F.when === 'past' ? past : !past;   /* las de hoy cuentan como próximas */
+  });
+  if(F.q)            list = list.filter(e => matches(F.q, e.title));          /* RF13 */
+  if(F.cat)          list = list.filter(e => e.cat === F.cat);                /* RF12 */
+  if(F.dmin != null) list = list.filter(e => distOf(e) >= F.dmin);            /* RF14 */
+  if(F.dmax != null) list = list.filter(e => distOf(e) <= F.dmax);
+  if(F.stars && ratingOk()) list = list.filter(e => avgOf(e.id) >= F.stars);  /* RF15 */
+  const cmp = by[F.sort] || by.near;
+  return list.slice().sort(cmp);                                             /* RF16, RF17, RF18 */
+}
+const activeFilters = () => (F.cat?1:0) + (F.dmin!=null||F.dmax!=null?1:0) + (F.stars&&ratingOk()?1:0);
+
+function setWhen(w){
+  F.when = w;
+  /* si se vuelve a Próximas, los controles de valoración dejan de tener
+     sentido: en vez de dejarlos puestos sin efecto, se devuelven a su sitio */
+  if(w === 'soon'){
+    F.stars = null;
+    if(F.sort === 'best' || F.sort === 'worst') F.sort = 'near';
+  }
+  renderExplore();
+}
+function setSort(s){ F.sort = s; closeSheet(); renderExplore(); }
+function clearFilters(){ F.cat=null; F.dmin=null; F.dmax=null; F.stars=null; renderExplore(); }
+function onQ(v){ F.q = v; renderExplore(); }
+
+function openSortSheet(){
+  let h = '<h4>'+t('ex.sort')+'</h4><p class="sh-sub">'+t('f.sub')+'</p><div class="opts" style="margin-top:16px">';
+  SORTS.forEach(function(s){
+    const off = s.past && !ratingOk();
+    const tag = s.note ? ' <span style="color:var(--muted);font-weight:500">· '+t(s.note)+'</span>'
+              : s.add  ? ' <span style="color:var(--vi-bright);font-weight:700">+</span>' : '';
+    h += '<button class="optrow '+(F.sort===s.id?'on':'')+'" '
+       + (off ? 'disabled' : 'onclick="setSort(\''+s.id+'\')"') + '>'
+       + '<div class="mid"><div class="t">'+t(s.key)+tag+'</div>'
+       + (off ? '<div class="s">'+t('sort.onlyPast')+'</div>' : '')
+       + '</div><div class="ra"></div></button>';
+  });
+  openSheet(h + '</div>');
+}
+
+function openFilterSheet(){
+  const dists = [[null,null],[0,1000],[1000,5000],[5000,20000],[20000,null]];
+  let h = '<h4>'+t('f.title')+'</h4><p class="sh-sub">'+t('f.sub')+'</p>';
+
+  h += '<div class="grp"><div class="gl">'+t('f.cat')+'</div><div class="chips">'
+     + '<button class="chip '+(F.cat?'':'on')+'" onclick="F.cat=null;renderExplore();openFilterSheet()">'+t('f.catAll')+'</button>';
+  CATS.forEach(c => { h += '<button class="chip '+(F.cat===c.id?'on':'')+'" onclick="F.cat='+c.id+';renderExplore();openFilterSheet()">'+esc(c.name)+'</button>'; });
+  h += '</div></div>';
+
+  h += '<div class="grp"><div class="gl">'+t('f.dist')+'</div><div class="chips">';
+  dists.forEach(function(d){
+    const on = F.dmin===d[0] && F.dmax===d[1];
+    const lbl = d[0]===null ? t('f.catAll')
+              : d[1]===null ? '> '+fdist(d[0])
+              : t('f.range',{a:fdist(d[0]), b:fdist(d[1])});
+    h += '<button class="chip '+(on?'on':'')+'" onclick="F.dmin='+(d[0]===null?'null':d[0])+';F.dmax='+(d[1]===null?'null':d[1])+';renderExplore();openFilterSheet()">'+lbl+'</button>';
+  });
+  h += '</div></div>';
+
+  h += '<div class="grp"><div class="gl">'+t('f.stars')+'</div>';
+  if(!ratingOk()){
+    h += '<div class="note-in" style="margin:0 0 10px">'+ICON.info+'<div>'+t('ex.pastOnly')+'</div></div>';
+  }
+  h += '<div class="chips">'
+     + '<button class="chip '+(F.stars?'':'on')+'" '+(ratingOk()?'onclick="F.stars=null;renderExplore();openFilterSheet()"':'disabled')+'>'+t('f.starsAll')+'</button>';
+  [3,4,4.5].forEach(function(s){
+    h += '<button class="chip '+(F.stars===s?'on':'')+'" '+(ratingOk()?'onclick="F.stars='+s+';renderExplore();openFilterSheet()"':'disabled')+'>'
+       + t('f.starsN',{n:fmt(s, s%1?1:0)})+' ★</button>';
+  });
+  h += '</div></div>';
+
+  h += '<div class="btnrow" style="margin-top:22px">'
+     + '<button class="btn sec" onclick="clearFilters();closeSheet()">'+t('f.reset')+'</button>'
+     + '<button class="btn" onclick="closeSheet()">'+t('f.apply')+'</button></div>';
+  openSheet(h);
+}
+
+/* ============================================================
+   INICIO
+   ============================================================ */
+function renderHome(){
+  const u = me();
+  const today   = EVENTS.filter(e => evStatus(e)==='today').sort(by.when);
+  const week    = EVENTS.filter(e => { const k = daysTo(evDate(e)); return k>0 && k<=9; }).sort((a,b)=>evDate(a)-evDate(b));
+  const near    = EVENTS.filter(e => evStatus(e)!=='past').sort(by.near).slice(0,3);
+  const past    = EVENTS.filter(e => evStatus(e)==='past').sort((a,b)=>evDate(b)-evDate(a)).slice(0,3);
+  const nGoing  = GOING.filter(g => g.user===ME_ID && evStatus(evById(g.ev)||{b:'d',k:0,h:0})!=='past').length;
+  const nHost   = EVENTS.filter(e => e.author===ME_ID).length;
+  const nMonth  = GOING.filter(function(g){
+    const e = evById(g.ev);
+    if(!e || g.user!==ME_ID) return false;
+    const d = evDate(e), n = new Date();
+    return e.b!=='f' && d.getMonth()===n.getMonth() && d.getFullYear()===n.getFullYear();
+  }).length;
+
+  let h = '<div class="appbar"><h2>'+t('home.greet')+'<small>'+esc(u.name)+'</small></h2>'
+        + '<button class="iconbtn" onclick="go(\'config\')" aria-label="'+t('cfg.title')+'">'+ICON.cog+'</button></div>';
+
+  h += '<div class="pad"><button class="searchbar" style="width:100%;text-align:left;cursor:pointer" onclick="go(\'explore\')">'
+     + ICON.search + '<span style="flex:1;font-size:13.5px">'+t('home.searchPh')+'</span></button></div>';
+
+  /* hoy */
+  h += '<div class="pad"><div class="sect"><h3>'+t('home.today')+'</h3>'
+     + '<a onclick="F.when=\'soon\';go(\'explore\')">'+t('home.seeAll')+'</a></div></div>';
+  if(today.length){
+    h += '<div class="pad" style="display:flex;flex-direction:column;gap:10px">';
+    today.forEach(function(e){
+      const n = goingOf(e.id).length, full = isFull(e);
+      h += '<button class="linkrow" onclick="openEvent('+e.id+')">'
+         + dateChip(e)
+         + '<div class="mid"><div class="t">'+esc(e.title)+'</div>'
+         + '<div class="s">'+esc(whenText(e))+' · '+esc(e.place)+' · '+fdist(distOf(e))+'</div>'
+         + '<div style="display:flex;align-items:center;gap:7px;margin-top:8px">'
+         +   '<div class="avstack">' + goingOf(e.id).slice(0,4).map(g=>avatar(userById(g.user),'sm')).join('')
+         +   (n>4?'<div class="more">+'+(n-4)+'</div>':'') + '</div>'
+         +   (iAmGoing(e.id) ? '<span class="badge vi">'+t('e.joined')+'</span>' : '')
+         +   (full ? '<span class="badge full">'+t('e.full')+'</span>' : '')
+         + '</div></div>'
+         + ICON.chev + '</button>';
+    });
+    h += '</div>';
+  } else {
+    h += '<div class="note-in">'+ICON.info+'<div>'+t('home.noToday')+'</div></div>';
+  }
+
+  /* mis números */
+  h += '<div class="pad"><div class="stats" style="margin-top:20px">'
+     + '<div class="statb"><div class="n">'+nGoing+'</div><div class="l">'+t('home.sGoing')+'</div></div>'
+     + '<div class="statb"><div class="n">'+nHost+'</div><div class="l">'+t('home.sHosted')+'</div></div>'
+     + '<div class="statb"><div class="n">'+nMonth+'</div><div class="l">'+t('home.sMonth')+'</div></div>'
+     + '</div></div>';
+
+  /* esta semana */
+  if(week.length){
+    h += '<div class="pad"><div class="sect"><h3>'+t('home.soon')+'</h3>'
+       + '<a onclick="F.when=\'soon\';F.sort=\'when\';go(\'explore\')">'+t('home.seeAll')+'</a></div></div>'
+       + '<div class="hcar">' + week.map(eventCard).join('') + '</div>';
+  }
+
+  /* cerca de ti */
+  h += '<div class="pad"><div class="sect"><h3>'+t('home.near')+'</h3>'
+     + '<a onclick="go(\'map\')">'+t('home.seeMap')+'</a></div>'
+     + near.map(eventRow).join('') + '</div>';
+
+  /* las últimas que pasaron */
+  h += '<div class="pad"><div class="sect"><h3>'+t('home.past')+'</h3>'
+     + '<a onclick="F.when=\'past\';F.sort=\'when\';go(\'explore\')">'+t('home.seeAll')+'</a></div>'
+     + past.map(eventRow).join('') + '</div>';
+
+  /* tipos de quedada */
+  h += '<div class="pad"><div class="sect"><h3>'+t('home.cats')+'</h3>'
+     + '<a onclick="go(\'cats\')">'+t('home.seeAll')+'</a></div></div><div class="chips">';
+  CATS.forEach(c => { h += '<button class="chip" onclick="openCat('+c.id+')">'+esc(c.name)+' <span style="color:var(--muted)">'+evsOfCat(c.id).length+'</span></button>'; });
+  h += '</div>';
+
+  /* rankings */
+  h += '<div class="pad" style="margin-top:22px"><button class="card" style="width:100%;text-align:left;cursor:pointer;border:0;font:inherit;color:inherit" onclick="go(\'ranks\')">'
+     + '<div style="display:flex;align-items:center;gap:12px">'
+     + '<div class="when"><div class="ic">'+ICON.trophy+'</div></div>'
+     + '<div style="flex:1"><div style="font-size:14px;font-weight:660">'+t('home.rankT')+'</div>'
+     + '<div style="font-size:11.5px;color:var(--muted);margin-top:4px;line-height:1.45">'+t('home.rankS')+'</div></div>'
+     + '<span style="color:var(--muted)">'+ICON.chev+'</span></div></button></div>';
+
+  $('#homeView').innerHTML = h;
+}
+
+/* ============================================================
+   EXPLORAR Y FILTRAR
+   ============================================================ */
+function renderExplore(){
+  const list = filtered(), nf = activeFilters();
+  let h = appbar(t('ex.title'), {right:
+      '<button class="iconbtn" onclick="openFilterSheet()" aria-label="'+t('a11y.filter')+'" '
+    + 'style="'+(nf?'border-color:var(--vi);color:var(--vi-bright)':'')+'">'+ICON.filter+'</button>'});
+
+  h += '<div class="pad"><div class="searchbar">'+ICON.search
+     + '<input id="qEv" value="'+esc(F.q)+'" oninput="onQ(this.value)" placeholder="'+t('ex.ph')+'" aria-label="'+t('ex.ph')+'">'
+     + (F.q ? '<button class="iconbtn ghost" style="width:22px;height:22px;flex:0 0 22px" onclick="F.q=\'\';renderExplore()" aria-label="'+t('a11y.clear')+'">'+ICON.x+'</button>' : '')
+     + '</div></div>';
+
+  /* los dos mundos de la app */
+  h += '<div class="pad" style="margin-top:12px"><div class="segs">'
+     + '<button class="'+(F.when==='soon'?'on':'')+'" onclick="setWhen(\'soon\')">'+t('ex.soon')+'</button>'
+     + '<button class="'+(F.when==='past'?'on':'')+'" onclick="setWhen(\'past\')">'+t('ex.past')+'</button>'
+     + '</div></div>';
+
+  h += '<div class="note-in" style="margin-top:12px">'+ICON.info+'<div>'
+     + (F.when==='soon' ? t('ex.pastOnly') : t('ex.wild')) + '</div></div>';
+
+  /* filtros puestos, visibles y quitables uno a uno */
+  if(nf){
+    h += '<div class="chips" style="margin-top:12px">';
+    if(F.cat) h += '<button class="chip on" onclick="F.cat=null;renderExplore()">'+esc((catById(F.cat)||{}).name||'')+'<span class="x">×</span></button>';
+    if(F.dmin!=null || F.dmax!=null){
+      const lbl = F.dmax==null ? '> '+fdist(F.dmin) : t('f.range',{a:fdist(F.dmin||0), b:fdist(F.dmax)});
+      h += '<button class="chip on" onclick="F.dmin=null;F.dmax=null;renderExplore()">'+lbl+'<span class="x">×</span></button>';
+    }
+    if(F.stars && ratingOk()) h += '<button class="chip on" onclick="F.stars=null;renderExplore()">'+t('f.starsN',{n:fmt(F.stars,F.stars%1?1:0)})+' ★<span class="x">×</span></button>';
+    h += '<button class="chip" onclick="clearFilters()">'+t('ex.clear')+'</button></div>';
+  }
+
+  h += '<div class="pad"><div class="sect" style="margin:18px 0 6px">'
+     + '<h3 style="font-size:13px;font-weight:600;color:var(--text-2)">'+(list.length===1?t('ex.n1'):t('ex.n',{n:list.length}))+'</h3>'
+     + '<a onclick="openSortSheet()" style="display:inline-flex;align-items:center;gap:6px">'+ICON.sort+t(('sort.'+F.sort))+'</a></div>';
+
+  h += list.length ? list.map(eventRow).join('') : emptyBox(ICON.search, t('ex.emptyT'), t('ex.emptyB'));
+  h += '</div>';
+
+  $('#exploreView').innerHTML = h;
+}
+
+/* ============================================================
+   MAPA (RF17 y RF14 vistos de otra forma)
+   ============================================================ */
+let MAP_R = 5000;
+function renderMap(){
+  const list = EVENTS.filter(e => distOf(e) <= MAP_R).sort(by.near);
+  const near = list.slice(0, 7);
+  /* proyección sencilla: la posición del pin depende de su desvío real en
+     grados respecto a tu posición, escalado al radio elegido */
+  const span = MAP_R / 111000 * 1.25;
+  const pos = e => ({
+    x: 50 + ((e.lng - ME_POS.lng) / (span*1.35)) * 50,
+    y: 50 - ((e.lat - ME_POS.lat) / span) * 50
+  });
+
+  let h = '<div class="mapcanvas">'
+    + '<div class="wtr" style="left:-14%;top:74%;width:128%;height:40%"></div>'
+    + '<div class="pk" style="left:6%;top:16%;width:26%;height:19%"></div>'
+    + '<div class="pk" style="left:62%;top:58%;width:30%;height:16%"></div>'
+    + '<div class="st" style="left:0;top:38%;width:100%;height:6px"></div>'
+    + '<div class="st" style="left:0;top:63%;width:100%;height:4px"></div>'
+    + '<div class="st" style="left:30%;top:0;width:5px;height:100%"></div>'
+    + '<div class="st" style="left:68%;top:0;width:4px;height:100%"></div>';
+  for(let i=0;i<16;i++){
+    const x = 6 + (i%4)*23 + (i%3)*2, y = 8 + Math.floor(i/4)*21 + (i%2)*3;
+    h += '<div class="blk" style="left:'+x+'%;top:'+y+'%;width:'+(10+(i%3)*4)+'%;height:'+(7+(i%2)*4)+'%"></div>';
+  }
+  h += '<div class="radius" style="left:50%;top:50%;width:'+Math.min(86, 34 + MAP_R/1000*5)+'%;aspect-ratio:1"></div>';
+  h += '<div class="medot" style="left:50%;top:50%"><div class="halo"></div><div class="c"></div></div>';
+
+  near.forEach(function(e){
+    const p = pos(e), past = evStatus(e)==='past';
+    const col = past ? '#78887E' : (evStatus(e)==='today' ? '#B08CFF' : '#8B5CF6');
+    h += '<button class="pin '+(past?'past':'')+'" style="left:'+Math.max(8,Math.min(92,p.x))+'%;top:'+Math.max(14,Math.min(88,p.y))+'%" onclick="openEvent('+e.id+')">'
+      + '<span class="lbl">'+fdist(distOf(e))+'</span>'
+      + '<svg width="30" height="38" viewBox="0 0 30 38" fill="none"><path d="M15 1c7.2 0 13 5.8 13 13 0 9.4-13 23-13 23S2 23.4 2 14C2 6.8 7.8 1 15 1z" fill="'+col+'" stroke="#fff" stroke-width="2"/><circle cx="15" cy="14" r="4.6" fill="#fff"/></svg>'
+      + '</button>';
+  });
+  h += '</div>';
+
+  h += '<div class="appbar" style="background:none;position:absolute;left:0;right:0;top:var(--top);z-index:6">'
+     + '<h2 style="text-shadow:0 2px 12px rgba(0,0,0,.9)">'+t('nav.map')+'<small style="color:var(--text-2)">'+t('map.center')+'</small></h2></div>';
+
+  h += '<div class="maptools">'
+     + '<button class="iconbtn" onclick="cycleRadius()" aria-label="'+t('a11y.layers')+'">'+ICON.gps+'</button>'
+     + '<div class="badge dk" style="writing-mode:horizontal-tb">'+fdist(MAP_R)+'</div></div>';
+
+  h += '<div class="msheet"><div class="grab"></div>'
+     + '<div class="ttl">'+(list.length===1?t('ex.n1'):t('ex.n',{n:list.length}))
+     + ' <small>· '+fdist(MAP_R)+'</small></div><div class="pad">'
+     + (near.length ? near.slice(0,3).map(eventRow).join('') : '<p style="font-size:12.5px;color:var(--muted);padding:0 0 6px">'+t('ex.emptyB')+'</p>')
+     + '</div></div>';
+
+  $('#p-map').innerHTML = h;
+}
+function cycleRadius(){
+  const steps = [1000, 5000, 20000, 60000];
+  MAP_R = steps[(steps.indexOf(MAP_R)+1) % steps.length];
+  renderMap();
+}
+
+/* ============================================================
+   FICHA DE LA QUEDADA (RF19, RF21, RF23, RF24, RF25
+   + apuntarse, aforo y galería, que son añadidos míos)
+   ============================================================ */
+function openEvent(id){ currentEventId = id; renderEvent(); go('event'); }
+
+function renderEvent(){
+  const e = evById(currentEventId);
+  if(!e){ go('home'); return; }
+  const c = catById(e.cat), au = userById(e.author), d = evDate(e);
+  const rs = ratesOf(e.id), av = avgOf(e.id), gl = goingOf(e.id);
+  const past = evStatus(e) === 'past', over = isOver(e), full = isFull(e);
+  const mine = iAmGoing(e.id), nSeats = seats(e.id);
+
+  /* ---- cabecera a sangre ---- */
+  let h = '<div class="hero"><div class="ph '+e.ph+'" data-lbl="cartel"></div><div class="shade"></div>'
+    + '<div class="top"><button class="iconbtn" onclick="back()" aria-label="'+t('a11y.back')+'">'+ICON.back+'</button>'
+    + '<div class="sp"></div>'
+    + '<button class="iconbtn" onclick="openEventActions()" aria-label="'+t('a11y.more')+'">'+ICON.dots+'</button></div>'
+    + '<div class="info"><div class="bdgs">' + statusBadge(e, true)
+    + '<button class="badge dk" style="border:0;cursor:pointer;font:inherit" onclick="openCat('+e.cat+')">'+esc(c?c.name:'')+'</button>'
+    + (full && !past ? '<span class="badge full">'+t('e.full')+'</span>' : '')
+    + (past && rs.length ? '<span class="badge gd">'+bigStar(10)+' '+fmt(av)+'</span>' : '')
+    + '</div><h1>'+esc(e.title)+'</h1>'
+    + '<div class="sub">'+esc(e.place)+' · '+t('e.distOf',{d:fdist(distOf(e))})+'</div></div></div>';
+
+  /* ---- cuándo ---- */
+  h += '<div class="pad" style="margin-top:18px"><div class="card"><div class="when">'
+    + '<div class="ic">'+ICON.cal+'</div>'
+    + '<div style="flex:1"><div class="t">'+esc(fshort(d))+' · '+ftime(d)+'</div>'
+    + '<div class="s">'+esc(whenText(e))+'</div></div></div></div></div>';
+
+  /* ---- apuntarse: el corazón de la idea ---- */
+  h += '<div class="pad" style="margin-top:10px"><div class="card">';
+  h += '<div class="cap"><div class="hd"><b>'+(gl.length===1?t('e.going1'):(past?t('e.went',{n:gl.length}):t('e.going',{n:gl.length})))+'</b>'
+    +  '<span>'+(e.cap ? t('e.cap',{n:nSeats, m:e.cap}) : t('e.noCap'))+'</span></div>';
+  if(e.cap){
+    const pct = Math.min(100, Math.round(nSeats/e.cap*100));
+    h += '<div class="tr"><div class="fl '+(full?'full':'')+'" style="width:'+pct+'%"></div></div>';
+  }
+  h += '</div>';
+  if(gl.length){
+    h += '<button class="linkrow" style="margin-top:13px;background:var(--surface-2)" onclick="openGoingSheet()">'
+      +  '<div class="avstack">' + gl.slice(0,5).map(g=>avatar(userById(g.user),'sm')).join('')
+      +  (gl.length>5?'<div class="more">+'+(gl.length-5)+'</div>':'') + '</div>'
+      +  '<div class="mid"><div class="t" style="font-size:12.5px">'+t('e.seeGoing')+'</div></div>'
+      +  ICON.chev + '</button>';
+  } else {
+    h += '<p style="font-size:12.5px;color:var(--muted);margin-top:12px">'+t('e.going0')+'</p>';
+  }
+  if(!past){
+    h += '<div style="margin-top:14px">';
+    if(mine){
+      h += '<div class="btnrow"><button class="btn sec" disabled>'+ICON.check+t('e.joined')+'</button>'
+        +  '<button class="btn out" onclick="doLeave()">'+t('e.leave')+'</button></div>';
+    } else if(full){
+      h += '<button class="btn" disabled>'+t('e.full')+'</button>';
+    } else {
+      h += '<button class="btn" onclick="openJoin()">'+ICON.plus+t('e.join')+'</button>';
+    }
+    h += '</div>';
+  }
+  h += '</div></div>';
+
+  /* ---- descripción ---- */
+  h += '<div class="pad" style="margin-top:18px"><p style="font-size:13.5px;color:var(--text-2);line-height:1.68">'+esc(e.desc)+'</p></div>';
+
+  /* ---- quién organiza y cuándo se publicó (RF10) ---- */
+  h += '<div class="pad" style="margin-top:16px"><div class="card" style="display:flex;align-items:center;gap:11px">'
+    + avatar(au)
+    + '<div style="flex:1;min-width:0"><div style="font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;font-weight:700">'+t('m.author')+'</div>'
+    + '<div style="font-size:13.5px;font-weight:640;margin-top:3px">'+esc(au.name)+(au.id===ME_ID?' · '+t('m.you'):'')+'</div></div>'
+    + '<div style="text-align:right"><div style="font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;font-weight:700">'+t('m.created')+'</div>'
+    + '<div style="font-size:12px;margin-top:3px">'+fdate(pubDate(e))+'</div></div></div></div>';
+
+  /* ---- dónde (RF19) ---- */
+  h += '<div class="pad"><div class="sect"><h3>'+t('e.where')+'</h3></div>'
+    + '<div class="minimap" onclick="go(\'map\')">' + miniMap(e) + '</div>'
+    + '<div class="kv" style="margin-top:10px">'
+    +   '<div class="i"><div class="l">'+t('e.coords')+'</div><div class="v" style="font-family:var(--mono);font-size:11.5px">'+e.lat.toFixed(4)+', '+e.lng.toFixed(4)+'</div></div>'
+    +   '<div class="i"><div class="l">'+t('lbl.place')+'</div><div class="v" style="font-size:12px">'+fdist(distOf(e))+'</div></div>'
+    + '</div>'
+    + '<button class="linkrow" style="margin-top:10px" onclick="toastK(\'e.openMaps\')">'+ICON.pin
+    +   '<div class="mid"><div class="t">'+t('e.openMaps')+'</div><div class="s">'+esc(e.place)+'</div></div>'+ICON.chev+'</button></div>';
+
+  /* ---- galería: añadido mío, solo si ya ha pasado ---- */
+  if(over){
+    const ps = photosOf(e.id);
+    h += '<div class="pad"><div class="sect"><h3>'+t('e.photos')+' <span style="color:var(--vi-bright);font-size:12px">+</span></h3>'
+      + (mine ? '<a onclick="infoSheet(t(\'e.addPhoto\'),t(\'ef.store\'))">'+t('e.addPhoto')+'</a>' : '') + '</div>';
+    if(ps.length){
+      h += '<div class="gal">' + ps.map(function(p){
+        return '<button onclick="infoSheet(t(\'e.photos\'),t(\'e.photoBy\',{u:\''+esc(userById(p.user).name)+'\'}))">'
+          + '<div class="ph '+p.ph+'" data-lbl=""><span class="by">'+esc(initials(userById(p.user).name))+'</span></div></button>';
+      }).join('') + '</div>';
+    } else {
+      h += emptyBox(ICON.cam, t('e.noPhotosT'), t('e.noPhotosB'));
+    }
+    h += '</div>';
+  }
+
+  /* ---- valoraciones (RF21), solo si ya ha pasado ---- */
+  h += '<div class="pad"><div class="sect"><h3>'+t('e.ratings')+'</h3>'
+    + '<span style="font-size:12px;color:var(--muted)">'+(rs.length===0?t('e.ratings0'):rs.length===1?t('e.ratings1'):t('e.ratings_n',{n:rs.length}))+'</span></div>';
+
+  if(!over){
+    h += '<div class="note-in" style="margin:0">'+ICON.info+'<div>'+t('e.rateOnlyPast')+'</div></div>';
+  } else {
+    if(rs.length){
+      const cnt = [0,0,0,0,0];
+      rs.forEach(r => cnt[r.stars-1]++);
+      h += '<div class="card"><div class="brk">'
+        + '<div class="big"><div class="n">'+fmt(av)+'</div>'+stars(av,12)+'<div class="c">'+(rs.length===1?t('e.ratings1'):t('e.ratings_n',{n:rs.length}))+'</div></div>'
+        + '<div class="bars">';
+      for(let s=5;s>=1;s--){
+        const p = Math.round(cnt[s-1]/rs.length*100);
+        h += '<div class="bar"><span class="k">'+s+'</span><span class="tr"><span class="fl" style="width:'+p+'%"></span></span><span class="p">'+cnt[s-1]+'</span></div>';
+      }
+      h += '</div></div></div>';
+    }
+
+    /* botón de valorar: solo quien estaba apuntado */
+    if(canRate(e)){
+      const mr = myRate(e.id);
+      h += '<button class="btn '+(mr?'out':'')+'" style="margin-top:12px" onclick="openRate('+e.id+')">'
+        + (mr ? t('e.rateAgain') : t('e.rate')) + '</button>';
+    } else {
+      h += '<div class="note-in" style="margin:12px 0 0">'+ICON.info+'<div>'+t('e.rateOnlyGoing')+'</div></div>';
+    }
+
+    if(rs.length){
+      h += '<div style="margin-top:14px">' + rs.slice().sort((a,b)=>rateDate(b)-rateDate(a)).map(rateCard).join('') + '</div>';
+    } else {
+      h += emptyBox(ICON.bolt, t('e.noRatT'), t('e.noRatB'));
+    }
+  }
+  h += '</div>';
+
+  $('#eventView').innerHTML = h;
+}
+
+/* mapita de la ficha: el pin de la quedada y tu posición */
+function miniMap(e){
+  const dx = Math.max(-1, Math.min(1, (e.lng-ME_POS.lng)/0.09));
+  const dy = Math.max(-1, Math.min(1, (e.lat-ME_POS.lat)/0.07));
+  let h = '<div class="mapcanvas">'
+    + '<div class="st" style="left:0;top:46%;width:100%;height:5px"></div>'
+    + '<div class="st" style="left:44%;top:0;width:4px;height:100%"></div>'
+    + '<div class="pk" style="left:4%;top:8%;width:24%;height:26%"></div>'
+    + '<div class="blk" style="left:56%;top:12%;width:20%;height:18%"></div>'
+    + '<div class="blk" style="left:14%;top:58%;width:22%;height:20%"></div>'
+    + '<div class="blk" style="left:62%;top:62%;width:24%;height:22%"></div>';
+  h += '<div class="medot" style="left:'+(50-dx*22)+'%;top:'+(50+dy*22)+'%"><div class="halo"></div><div class="c"></div></div>';
+  h += '<div class="pin" style="left:'+(50+dx*22)+'%;top:'+(50-dy*22+10)+'%">'
+    + '<svg width="28" height="36" viewBox="0 0 30 38" fill="none"><path d="M15 1c7.2 0 13 5.8 13 13 0 9.4-13 23-13 23S2 23.4 2 14C2 6.8 7.8 1 15 1z" fill="#8B5CF6" stroke="#fff" stroke-width="2"/><circle cx="15" cy="14" r="4.6" fill="#fff"/></svg></div>';
+  return h + '</div>';
+}
+
+/* ---- apuntarse y darse de baja ---- */
+let JOIN = {car:'', plus:0};
+function openJoin(){
+  const e = evById(currentEventId);
+  if(isFull(e)){ toastK('e.fullToast'); return; }
+  JOIN = {car: me().car, plus: 0};
+  renderJoinSheet();
+}
+function renderJoinSheet(){
+  const e = evById(currentEventId), d = evDate(e);
+  let h = '<h4>'+t('jf.title')+'</h4><p class="sh-sub">'+esc(e.title)+' · '+esc(fshort(d))+' '+ftime(d)+'</p>'
+    + '<p class="sh-sub">'+t('jf.sub')+'</p>'
+    + '<div class="field"><label>'+t('jf.car')+' <span style="color:var(--muted);font-weight:500">· '+t('m.optional')+'</span></label>'
+    + '<div class="box">'+ICON.car+'<input id="joinCar" value="'+esc(JOIN.car)+'" oninput="JOIN.car=this.value" placeholder="'+t('jf.carPh')+'"></div></div>'
+    + '<div class="field"><label>'+t('jf.plus')+'</label><div class="chips">';
+  [0,1,2,3].forEach(function(n){
+    h += '<button class="chip '+(JOIN.plus===n?'on':'')+'" onclick="JOIN.plus='+n+';renderJoinSheet()">'+(n===0?'—':'+'+n)+'</button>';
+  });
+  h += '</div><div class="hint">'+t('jf.plusS')+'</div></div>'
+    + '<button class="btn" style="margin-top:20px" onclick="doJoin()">'+t('jf.confirm')+'</button>'
+    + '<p class="legal">'+t('jf.note')+'</p>';
+  openSheet(h);
+}
+function doJoin(){
+  const e = evById(currentEventId);
+  if(!e || iAmGoing(e.id)) { closeSheet(); return; }
+  GOING.push({ev:e.id, user:ME_ID, plus:JOIN.plus});
+  closeSheet(); renderEvent(); renderHome(); renderMe();
+  toastK('e.joinedToast');
+}
+function doLeave(){
+  const e = evById(currentEventId);
+  GOING = GOING.filter(g => !(g.ev===e.id && g.user===ME_ID));
+  renderEvent(); renderHome(); renderMe();
+  toastK('e.leftToast');
+}
+function openGoingSheet(){
+  const e = evById(currentEventId), gl = goingOf(e.id), past = evStatus(e)==='past';
+  let h = '<h4>'+t('lbl.going')+'</h4><p class="sh-sub">'+(e.cap ? t('e.cap',{n:seats(e.id), m:e.cap}) : t('e.noCap'))+'</p><div style="margin-top:14px">';
+  gl.forEach(function(g){
+    const u = userById(g.user), host = g.user===e.author;
+    h += '<div style="display:flex;align-items:center;gap:11px;padding:9px 0;border-bottom:1px solid var(--line-soft)">'
+      + avatar(u)
+      + '<div style="flex:1;min-width:0"><div style="font-size:13.5px;font-weight:620">'+esc(u.name)+(u.id===ME_ID?' · '+t('m.you'):'')+'</div>'
+      + '<div style="font-size:11px;color:var(--muted);margin-top:3px">'+esc(u.car||'—')+(g.plus?' · +'+g.plus:'')+'</div></div>'
+      + (host ? '<span class="badge vi">'+t('m.author')+'</span>' : '')
+      + '</div>';
+  });
+  h += '</div><button class="btn sec" style="margin-top:18px" onclick="closeSheet()">'+t('m.close')+'</button>';
+  openSheet(h);
+}
+
+/* ---- tarjeta de valoración, con lo que puede hacer el administrador ---- */
+function rateCard(r){
+  const u = userById(r.user), e = evById(r.ev);
+  const mine = r.user === ME_ID;
+  let h = '<div class="logc"><div class="hd">'+avatar(u)
+    + '<div class="who"><div class="n">'+esc(u.name)+(mine?' · '+t('m.you'):'')+'</div>'
+    + '<div class="w">'+esc(rel(rateDate(r)))+' · '+t('lg.went')+'</div></div>'
+    + stars(r.stars, 13) + '</div>';
+  if(r.censored)      h += '<div class="cens">'+t('lg.censored')+'</div>';
+  else if(r.text)     h += '<div class="tx">'+esc(r.text)+'</div>';
+  h += '<div class="acts">';
+  if(mine){
+    h += '<button class="tinybtn" onclick="openRate('+r.ev+')">'+t('lg.editMine')+'</button>'
+      +  '<button class="tinybtn danger" onclick="askDelMyRate('+r.id+')">'+t('lg.delMine')+'</button>';
+  } else {
+    h += '<button class="tinybtn" onclick="toastK(\'lg.usefulToast\')">'+t('lg.useful')+'</button>'
+      +  '<button class="tinybtn" onclick="toastK(\'lg.reportToast\')">'+t('lg.report')+'</button>';
+  }
+  if(isAdmin()){
+    if(!r.censored && r.text) h += '<button class="tinybtn danger" onclick="askCensor('+r.id+')">'+t('lg.censor')+'</button>';
+    h += '<button class="tinybtn danger" onclick="askDelRate('+r.id+')">'+t('m.delete')+'</button>';
+  }
+  return h + '</div></div>';
+}
+/* RF25: se borra el texto y las estrellas se quedan contando */
+function askCensor(id){
+  const r = RATES.find(x => x.id===id); if(!r) return;
+  askConfirm({
+    title: t('lg.censorQ'),
+    body:  t('lg.censorB',{u:esc(userById(r.user).name), s:r.stars}),
+    ok:    t('lg.censor'), danger:true,
+    onOk:  function(){ r.censored = true; renderEvent(); toastK('lg.censorOk'); }
+  });
+}
+/* RF24: se borra la valoración entera y la nota se recalcula */
+function askDelRate(id){
+  const r = RATES.find(x => x.id===id); if(!r) return;
+  askConfirm({
+    title: t('lg.delQ'),
+    body:  t('lg.delB',{u:esc(userById(r.user).name)}),
+    ok:    t('m.delete'), danger:true,
+    onOk:  function(){ RATES = RATES.filter(x => x.id!==id); renderEvent(); renderExplore(); toastK('lg.delOk'); }
+  });
+}
+function askDelMyRate(id){
+  askConfirm({
+    title: t('lg.delQ'), body: t('lg.delB',{u:esc(me().name)}),
+    ok: t('m.delete'), danger:true,
+    onOk: function(){ RATES = RATES.filter(x => x.id!==id); renderEvent(); renderExplore(); renderMe(); toastK('lg.delOk'); }
+  });
+}
+
+/* ---- acciones de la quedada (RF22 y RF23) ---- */
+function openEventActions(){
+  const e = evById(currentEventId), can = canEditEv(e);
+  let h = '<h4>'+t('m.actions')+'</h4><p class="sh-sub">'+esc(e.title)+'</p><div style="margin-top:14px">'
+    + '<button class="actrow" onclick="closeSheet();toastK(\'e.linkCopied\')">'+ICON.share+'<div class="mid">'+t('e.share')+'</div></button>'
+    + '<button class="actrow" onclick="closeSheet();toastK(\'e.saved\')">'+ICON.flag+'<div class="mid">'+t('e.save')+'</div></button>'
+    + '<div class="hr"></div>'
+    + '<button class="actrow" '+(can?'onclick="closeSheet();openEventForm('+e.id+')"':'disabled')+'>'+ICON.edit
+    +   '<div class="mid">'+t('e.edit')+'<span class="s">'+(can?t('e.editS'):t('e.onlyOwner'))+'</span></div></button>'
+    + '<button class="actrow danger" '+(can?'onclick="askDelEvent()"':'disabled')+'>'+ICON.trash
+    +   '<div class="mid">'+t('e.del')+'<span class="s">'+(can?t('e.delS'):t('e.onlyOwner'))+'</span></div></button>'
+    + '</div>';
+  openSheet(h);
+}
+function askDelEvent(){
+  const e = evById(currentEventId);
+  askConfirm({
+    title: t('e.delQ',{t:esc(e.title)}),
+    body:  t('e.delB',{g:goingOf(e.id).length, n:ratesOf(e.id).length}),
+    ok:    t('m.delete'), danger:true,
+    onOk:  function(){
+      EVENTS = EVENTS.filter(x => x.id!==e.id);
+      GOING  = GOING.filter(g => g.ev!==e.id);
+      RATES  = RATES.filter(r => r.ev!==e.id);
+      PHOTOS = PHOTOS.filter(p => p.ev!==e.id);
+      currentEventId = null;
+      renderAll(); back(); toastK('e.deleted');
+    }
+  });
+}
+
+/* ============================================================
+   VALORAR LA QUEDADA (RF20)
+   ============================================================ */
+let R = {ev:null, stars:0, text:'', edit:false};
+function openRate(evId, fromPanel){
+  const e = evById(evId);
+  if(!e){ go('home'); return; }
+  currentEventId = evId;
+  /* desde el panel gris se entra igual, para poder revisar la pantalla */
+  if(!canRate(e) && !fromPanel){ infoSheet(t('e.rate'), isOver(e)?t('e.rateOnlyGoing'):t('e.rateOnlyPast')); return; }
+  const mr = myRate(evId);
+  R = mr ? {ev:evId, stars:mr.stars, text:mr.text, edit:true}
+         : {ev:evId, stars:0, text:'', edit:false};
+  renderRate(); go('rate');
+}
+function renderRate(){
+  const e = evById(R.ev);
+  if(!e){ $('#rateView').innerHTML = ''; return; }
+  const lbl = R.stars ? t('rt.s'+R.stars) : t('rt.tapStar');
+  let h = appbar(t('rt.title'), {back:true, sub:e.title});
+  h += '<div class="pad"><div class="card" style="text-align:center;padding:20px 16px">'
+    + '<div style="font-size:14.5px;font-weight:650">'+t('rt.q')+'</div>'
+    + '<div class="bigstars">';
+  for(let i=1;i<=5;i++) h += '<button class="'+(i<=R.stars?'on':'')+'" onclick="R.stars='+i+';renderRate()" aria-label="'+i+'">'+bigStar(32)+'</button>';
+  h += '</div><div style="font-size:12.5px;color:'+(R.stars?'var(--vi-bright)':'var(--muted)')+';font-weight:620">'+lbl+'</div></div>';
+
+  h += '<div class="field"><label>'+t('rt.comment')+' <span style="color:var(--muted);font-weight:500">· '+t('m.optional')+'</span></label>'
+    + '<div class="box"><textarea id="rtText" rows="5" maxlength="600" oninput="R.text=this.value;document.querySelector(\'#rtCount\').innerHTML=this.value.length+\'/600\'" placeholder="'+t('rt.commentPh')+'">'+esc(R.text)+'</textarea></div>'
+    + '<div class="counter" id="rtCount">'+R.text.length+'/600</div></div>';
+
+  h += '<div class="field"><label>'+t('rt.photos')+' <span style="color:var(--vi-bright);font-weight:700">+</span></label>'
+    + '<button class="addph" onclick="infoSheet(t(\'rt.photos\'),t(\'ef.store\'))"><span class="in">'+ICON.cam+'<span>'+t('rt.add')+'</span></span></button></div>';
+
+  h += '<button class="btn" style="margin-top:22px" '+(R.stars?'onclick="saveRate()"':'disabled')+'>'+(R.edit?t('rt.update'):t('rt.publish'))+'</button>'
+    + '<p class="legal">'+t('rt.legal')+'</p></div>';
+  $('#rateView').innerHTML = h;
+}
+function saveRate(){
+  if(!R.stars) return;
+  const mr = myRate(R.ev);
+  if(mr){
+    mr.stars = R.stars; mr.text = R.text; mr.censored = false; mr.after = 1;
+  } else {
+    RATES.push({id: Math.max(0, ...RATES.map(r=>r.id))+1, ev:R.ev, user:ME_ID,
+                stars:R.stars, text:R.text, after:1, censored:false});
+  }
+  const was = R.edit;
+  renderAll(); back();
+  toast(was ? t('rt.updated') : t('rt.done'));
+}
+
+/* ============================================================
+   CREAR Y EDITAR QUEDADA (RF10 y RF22)
+   El RF10 pide GPS manual o automático. La fecha y la hora de la
+   quedada son un añadido mío: el requisito solo habla de la fecha
+   de creación, que es otra cosa.
+   ============================================================ */
+let EF = null;
+function pad2(n){ return String(n).padStart(2,'0'); }
+function toDateVal(d){ return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate()); }
+function toTimeVal(d){ return pad2(d.getHours())+':'+pad2(d.getMinutes()); }
+
+function openEventForm(id, fromPanel){
+  const e = id ? evById(id) : null;
+  if(e && !canEditEv(e) && !fromPanel){ infoSheet(t('e.edit'), t('e.onlyOwner')); return; }
+  if(e){
+    const d = evDate(e);
+    EF = {id:e.id, title:e.title, desc:e.desc, cat:e.cat, place:e.place,
+          date:toDateVal(d), time:toTimeVal(d), mode:'manual',
+          lat:String(e.lat), lng:String(e.lng), cap:e.cap?String(e.cap):'', acc:null, err:{}};
+  } else {
+    const d = new Date(); d.setDate(d.getDate()+7); d.setHours(10,0,0,0);
+    EF = {id:null, title:'', desc:'', cat:CATS.length?CATS[0].id:null, place:'',
+          date:toDateVal(d), time:toTimeVal(d), mode:'auto',
+          lat:'', lng:'', cap:'', acc:null, err:{}};
+  }
+  renderEventForm(); go('eventform');
+}
+function efSet(k, v){ EF[k] = v; delete EF.err[k]; }
+function efMode(m){ EF.mode = m; EF.err = {}; renderEventForm(); }
+/* RF10: posición automática. En la app final sería FusedLocationProvider;
+   aquí se simula una lectura con un pequeño error, como la de verdad. */
+function efReadGps(){
+  toastK('ef.reading');
+  setTimeout(function(){
+    EF.lat = (ME_POS.lat + (Math.random()-.5)*0.0012).toFixed(6);
+    EF.lng = (ME_POS.lng + (Math.random()-.5)*0.0012).toFixed(6);
+    EF.acc = 4 + Math.round(Math.random()*9);
+    renderEventForm();
+  }, 500);
+}
+function renderEventForm(){
+  if(!EF){ $('#eventFormView').innerHTML = ''; return; }
+  const editing = !!EF.id;
+  let h = appbar(editing ? t('ef.edit') : t('ef.new'), {back:true});
+
+  h += '<div class="pad">';
+  /* cartel */
+  h += '<div class="field"><label>'+t('ef.poster')+'</label>'
+    + '<button class="addph" style="height:132px" onclick="infoSheet(t(\'ef.poster\'),t(\'ef.store\'))">'
+    + '<span class="in">'+ICON.cam+'<span>'+t('ef.poster')+'</span></span></button>'
+    + '<div class="hint">'+t('ef.posterS')+'</div></div>';
+
+  h += '<div class="note-in" style="margin:14px 0 0">'+ICON.info+'<div>'+t('ef.store')+'</div></div>';
+
+  /* título y descripción */
+  h += '<div class="field'+(EF.err.title?' bad':'')+'"><label>'+t('ef.title')+'</label>'
+    + '<div class="box"><input id="efTitle" value="'+esc(EF.title)+'" oninput="efSet(\'title\',this.value)" placeholder="'+t('ef.titlePh')+'"></div>'
+    + (EF.err.title?'<div class="err">'+t('m.required')+'</div>':'')+'</div>';
+
+  h += '<div class="field"><label>'+t('ef.desc')+'</label>'
+    + '<div class="box"><textarea rows="4" maxlength="500" oninput="efSet(\'desc\',this.value)" placeholder="'+t('ef.descPh')+'">'+esc(EF.desc)+'</textarea></div></div>';
+
+  /* categoría */
+  h += '<div class="field"><label>'+t('ef.cat')+'</label><div class="chips">';
+  CATS.forEach(function(c){
+    h += '<button class="chip '+(EF.cat===c.id?'on':'')+'" onclick="efSet(\'cat\','+c.id+');renderEventForm()">'+esc(c.name)+'</button>';
+  });
+  h += '</div></div>';
+
+  /* fecha y hora de la quedada: el añadido que hace falta */
+  h += '<div class="field'+(EF.err.date?' bad':'')+'"><label>'+t('ef.when')+' <span style="color:var(--vi-bright);font-weight:700">+</span></label>'
+    + '<div style="display:flex;gap:9px">'
+    +   '<div class="box" style="flex:1.3">'+ICON.cal+'<input type="date" value="'+esc(EF.date)+'" oninput="efSet(\'date\',this.value)" aria-label="'+t('ef.date')+'"></div>'
+    +   '<div class="box" style="flex:1"><input type="time" value="'+esc(EF.time)+'" oninput="efSet(\'time\',this.value)" aria-label="'+t('ef.time')+'"></div>'
+    + '</div>'
+    + (EF.err.date?'<div class="err">'+t('ef.badDate')+'</div>':'<div class="hint">'+t('ef.whenS')+'</div>')+'</div>';
+
+  /* lugar */
+  h += '<div class="field'+(EF.err.place?' bad':'')+'"><label>'+t('ef.place')+'</label>'
+    + '<div class="box">'+ICON.pin+'<input value="'+esc(EF.place)+'" oninput="efSet(\'place\',this.value)" placeholder="'+t('ef.placePh')+'"></div>'
+    + (EF.err.place?'<div class="err">'+t('m.required')+'</div>':'')+'</div>';
+
+  /* RF10: GPS manual o automático */
+  h += '<div class="field"><label>'+t('ef.gps')+'</label><div class="opts">'
+    + '<button class="optrow '+(EF.mode==='auto'?'on':'')+'" onclick="efMode(\'auto\')">'
+    +   '<div class="mid"><div class="t">'+t('ef.gpsAuto')+'</div><div class="s">'+t('ef.gpsAutoS')+'</div></div><div class="ra"></div></button>'
+    + '<button class="optrow '+(EF.mode==='manual'?'on':'')+'" onclick="efMode(\'manual\')">'
+    +   '<div class="mid"><div class="t">'+t('ef.gpsManual')+'</div><div class="s">'+t('ef.gpsManualS')+'</div></div><div class="ra"></div></button>'
+    + '</div></div>';
+
+  if(EF.mode === 'auto'){
+    h += '<button class="btn sec sm" style="margin-top:12px" onclick="efReadGps()">'+ICON.gps+t('ef.read')+'</button>';
+    if(EF.lat){
+      h += '<div class="kv" style="margin-top:11px">'
+        + '<div class="i"><div class="l">'+t('ef.lat')+'</div><div class="v" style="font-family:var(--mono);font-size:12px">'+esc(EF.lat)+'</div></div>'
+        + '<div class="i"><div class="l">'+t('ef.lng')+'</div><div class="v" style="font-family:var(--mono);font-size:12px">'+esc(EF.lng)+'</div></div></div>'
+        + '<div class="hint" style="margin-top:7px;color:var(--vi-bright)">'+t('ef.acc',{n:EF.acc})+'</div>';
+    }
+  } else {
+    h += '<div style="display:flex;gap:9px;margin-top:4px">'
+      + '<div class="field'+(EF.err.lat?' bad':'')+'" style="flex:1;margin-top:11px"><label>'+t('ef.lat')+'</label>'
+      +   '<div class="box"><input value="'+esc(EF.lat)+'" oninput="efSet(\'lat\',this.value)" placeholder="41.4036" inputmode="decimal"></div></div>'
+      + '<div class="field'+(EF.err.lng?' bad':'')+'" style="flex:1;margin-top:11px"><label>'+t('ef.lng')+'</label>'
+      +   '<div class="box"><input value="'+esc(EF.lng)+'" oninput="efSet(\'lng\',this.value)" placeholder="2.1565" inputmode="decimal"></div></div>'
+      + '</div>';
+    if(EF.err.lat) h += '<div class="err" style="font-size:11.5px;color:#F5A3A5">'+t('ef.badLat')+'</div>';
+    if(EF.err.lng) h += '<div class="err" style="font-size:11.5px;color:#F5A3A5">'+t('ef.badLng')+'</div>';
+  }
+
+  /* aforo */
+  h += '<div class="field"><label>'+t('ef.cap')+' <span style="color:var(--vi-bright);font-weight:700">+</span></label>'
+    + '<div class="box">'+ICON.users+'<input value="'+esc(EF.cap)+'" oninput="efSet(\'cap\',this.value)" placeholder="'+t('ef.capPh')+'" inputmode="numeric"></div>'
+    + '<div class="hint">'+t('ef.capS')+'</div></div>';
+
+  if(editing) h += '<div class="note-in" style="margin:18px 0 0">'+ICON.info+'<div>'+t('ef.locked')+'</div></div>';
+
+  h += '<button class="btn" style="margin-top:20px" onclick="saveEvent()">'+(editing?t('ef.save'):t('ef.create'))+'</button>'
+    + '<div style="height:18px"></div></div>';
+
+  $('#eventFormView').innerHTML = h;
+}
+function saveEvent(){
+  EF.err = {};
+  if(!EF.title.trim()) EF.err.title = 1;
+  if(!EF.place.trim()) EF.err.place = 1;
+  if(!EF.date || !EF.time) EF.err.date = 1;
+  const la = parseFloat(EF.lat), ln = parseFloat(EF.lng);
+  if(!isFinite(la) || la < -90  || la > 90)  EF.err.lat = 1;
+  if(!isFinite(ln) || ln < -180 || ln > 180) EF.err.lng = 1;
+  if(Object.keys(EF.err).length){ renderEventForm(); return; }
+
+  const parts = EF.date.split('-'), hm = EF.time.split(':');
+  const abs = new Date(+parts[0], +parts[1]-1, +parts[2], +hm[0], +hm[1], 0);
+  const cap = parseInt(EF.cap, 10);
+
+  if(EF.id){
+    const e = evById(EF.id);
+    e.title = EF.title.trim(); e.desc = EF.desc.trim(); e.cat = EF.cat;
+    e.place = EF.place.trim(); e.lat = la; e.lng = ln;
+    e.cap = isFinite(cap) && cap > 0 ? cap : null;
+    e.abs = abs;
+    renderAll(); openEvent(e.id); toastK('ef.savedOk');
+  } else {
+    const id = Math.max(0, ...EVENTS.map(x=>x.id)) + 1;
+    EVENTS.push({id:id, cat:EF.cat, ph:'g4', b:'f', k:0, h:12, pub:0, author:ME_ID,
+                 cap: isFinite(cap) && cap > 0 ? cap : null,
+                 lat:la, lng:ln, title:EF.title.trim(), place:EF.place.trim(),
+                 desc:EF.desc.trim(), abs:abs, pubAbs:new Date()});
+    /* quien la organiza queda apuntado desde el primer momento */
+    GOING.push({ev:id, user:ME_ID, plus:0});
+    renderAll(); openEvent(id); toastK('ef.createdOk');
+  }
+}
+
+/* ============================================================
+   CATEGORÍAS (RF04 a RF09, RF12)
+   ============================================================ */
+let CQ = '';
+function renderCats(){
+  const list = CATS.filter(c => matches(CQ, c.name))
+                   .slice().sort((a,b) => a.name.localeCompare(b.name, 'ca'));   /* RF05 */
+  let h = appbar(t('cat.title'), {back:true, right: isAdmin()
+      ? '<button class="iconbtn" onclick="openCatForm(null)" aria-label="'+t('cat.new')+'">'+ICON.plus+'</button>' : ''});
+
+  h += '<div class="pad"><div class="searchbar">'+ICON.search
+    + '<input value="'+esc(CQ)+'" oninput="CQ=this.value;renderCats()" placeholder="'+t('cat.ph')+'" aria-label="'+t('cat.ph')+'">'
+    + (CQ ? '<button class="iconbtn ghost" style="width:22px;height:22px;flex:0 0 22px" onclick="CQ=\'\';renderCats()" aria-label="'+t('a11y.clear')+'">'+ICON.x+'</button>' : '')
+    + '</div></div>';
+
+  h += '<div class="note-in" style="margin-top:12px">'+ICON.info+'<div>'+t('cat.wild')+'</div></div>';
+  if(!isAdmin()) h += '<div class="note-in" style="margin-top:10px">'+ICON.shield+'<div>'+t('cat.adminOnly')+'</div></div>';
+
+  h += '<div class="pad"><div class="sect" style="margin:18px 0 6px">'
+    + '<h3 style="font-size:13px;font-weight:600;color:var(--text-2)">'+(list.length===1?t('cat.n1'):t('cat.n',{n:list.length}))+'</h3></div>';
+
+  if(list.length){
+    list.forEach(function(c){
+      const n = evsOfCat(c.id).length;
+      h += '<div style="display:flex;align-items:center;gap:11px;border-bottom:1px solid var(--line-soft)">'
+        + '<button class="erow" style="border-bottom:0;flex:1" onclick="openCat('+c.id+')">'
+        +   '<div class="ph '+c.ph+'" data-lbl="foto"></div>'
+        +   '<div class="mid"><div class="t">'+esc(c.name)+'</div>'
+        +   '<div class="s">'+(n===0?t('cat.items0'):n===1?t('cat.items1'):t('cat.items',{n:n}))+'</div></div>'
+        +   '<span class="chev">'+ICON.chev+'</span></button>'
+        + (isAdmin() ? '<button class="iconbtn ghost" onclick="openCatActions('+c.id+')" aria-label="'+t('a11y.more')+'">'+ICON.dots+'</button>' : '')
+        + '</div>';
+    });
+  } else {
+    h += emptyBox(ICON.search, t('cat.emptyT'), t('cat.emptyB',{q:esc(CQ)}));
+  }
+  h += '</div>';
+  $('#catsView').innerHTML = h;
+}
+function openCatActions(id){
+  const c = catById(id), n = evsOfCat(id).length;
+  openSheet('<h4>'+esc(c.name)+'</h4><p class="sh-sub">'+(n===0?t('cat.items0'):n===1?t('cat.items1'):t('cat.items',{n:n}))+'</p>'
+    + '<div style="margin-top:14px">'
+    + '<button class="actrow" onclick="closeSheet();openCatForm('+id+')">'+ICON.edit+'<div class="mid">'+t('cat.edit')+'</div></button>'
+    + '<button class="actrow danger" onclick="askDelCat('+id+')">'+ICON.trash+'<div class="mid">'+t('cat.del')+'<span class="s">'+t('cat.delB')+'</span></div></button>'
+    + '</div>');
+}
+/* RF09: solo se puede eliminar una categoría que no tenga quedadas */
+function askDelCat(id){
+  const c = catById(id), n = evsOfCat(id).length;
+  if(n > 0){
+    closeSheet();
+    infoSheet(t('cat.delBlockedT'), t('cat.delBlocked',{t:esc(c.name), n:n}));
+    return;
+  }
+  askConfirm({
+    title: t('cat.delQ',{t:esc(c.name)}), body: t('cat.delB'),
+    ok: t('m.delete'), danger:true,
+    onOk: function(){ CATS = CATS.filter(x => x.id!==id); renderAll(); toastK('cat.deleted'); }
+  });
+}
+
+/* RF07 y RF12: ficha de la categoría con sus quedadas */
+function openCat(id){ currentCatId = id; renderCat(); go('cat'); }
+function renderCat(){
+  const c = catById(currentCatId);
+  if(!c){ go('cats'); return; }
+  const list = evsOfCat(c.id).slice().sort(by.near);
+  const soon = list.filter(e => evStatus(e)!=='past').sort((a,b)=>evDate(a)-evDate(b));
+  const past = list.filter(e => evStatus(e)==='past').sort((a,b)=>evDate(b)-evDate(a));
+  const rated = past.filter(e => ratesOf(e.id).length);
+  const avg = rated.length ? rated.reduce((a,e)=>a+avgOf(e.id),0)/rated.length : 0;
+
+  let h = '<div class="hero" style="height:200px"><div class="ph '+c.ph+'" data-lbl="foto"></div><div class="shade"></div>'
+    + '<div class="top"><button class="iconbtn" onclick="back()" aria-label="'+t('a11y.back')+'">'+ICON.back+'</button><div class="sp"></div>'
+    + (isAdmin() ? '<button class="iconbtn" onclick="openCatActions('+c.id+')" aria-label="'+t('a11y.more')+'">'+ICON.dots+'</button>' : '')
+    + '</div><div class="info"><div class="bdgs"><span class="badge dk">'+(list.length===1?t('cat.items1'):t('cat.items',{n:list.length}))+'</span>'
+    + (rated.length ? '<span class="badge gd">'+bigStar(10)+' '+fmt(avg)+'</span>' : '')
+    + '</div><h1 style="font-size:21px">'+esc(c.name)+'</h1></div></div>';
+
+  h += '<div class="pad" style="margin-top:16px"><p style="font-size:13.5px;color:var(--text-2);line-height:1.68">'+esc(c.desc)+'</p>';
+
+  h += '<div class="sect"><h3>'+t('cat.theseItems')+'</h3>'
+    + '<a onclick="F.cat='+c.id+';F.when=\'soon\';go(\'explore\')">'+t('home.seeAll')+'</a></div>';
+
+  if(list.length){
+    if(soon.length){
+      h += '<div class="gl" style="font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:4px 0 6px">'+t('ex.soon')+'</div>'
+        + soon.map(eventRow).join('');
+    }
+    if(past.length){
+      h += '<div class="gl" style="font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:18px 0 6px">'+t('ex.past')+'</div>'
+        + past.map(eventRow).join('');
+    }
+  } else {
+    h += emptyBox(ICON.car, t('cat.items0'), t('me.noHostedB'));
+  }
+  h += '</div>';
+  $('#catView').innerHTML = h;
+}
+
+/* RF04 y RF08: crear y modificar categoría. Solo administrador. */
+let CF = null;
+function openCatForm(id, fromPanel){
+  if(!isAdmin() && !fromPanel){ infoSheet(t('cat.title'), t('cat.adminOnly')); return; }
+  const c = id ? catById(id) : null;
+  CF = c ? {id:c.id, name:c.name, desc:c.desc, err:{}} : {id:null, name:'', desc:'', err:{}};
+  renderCatForm(); go('catform');
+}
+function renderCatForm(){
+  if(!CF){ $('#catFormView').innerHTML = ''; return; }
+  const editing = !!CF.id;
+  let h = appbar(editing ? t('cat.edit') : t('cat.new'), {back:true});
+  h += '<div class="pad">'
+    + '<div class="field"><label>'+t('cat.img')+'</label>'
+    +   '<button class="addph" style="height:118px" onclick="infoSheet(t(\'cat.img\'),t(\'ef.store\'))"><span class="in">'+ICON.cam+'<span>'+t('cat.img')+'</span></span></button></div>'
+    + '<div class="field'+(CF.err.name?' bad':'')+'"><label>'+t('cat.name')+'</label>'
+    +   '<div class="box"><input value="'+esc(CF.name)+'" oninput="CF.name=this.value;delete CF.err.name" placeholder="'+t('cat.namePh')+'"></div>'
+    +   (CF.err.name?'<div class="err">'+t('m.required')+'</div>':'')+'</div>'
+    + '<div class="field"><label>'+t('cat.desc')+'</label>'
+    +   '<div class="box"><textarea rows="5" maxlength="500" oninput="CF.desc=this.value" placeholder="'+t('cat.descPh')+'">'+esc(CF.desc)+'</textarea></div></div>'
+    + '<div class="note-in" style="margin:16px 0 0">'+ICON.shield+'<div>'+t('cat.adminOnly')+'</div></div>'
+    + '<button class="btn" style="margin-top:20px" onclick="saveCat()">'+(editing?t('cat.save'):t('cat.create'))+'</button>'
+    + '<div style="height:18px"></div></div>';
+  $('#catFormView').innerHTML = h;
+}
+function saveCat(){
+  if(!CF.name.trim()){ CF.err.name = 1; renderCatForm(); return; }
+  if(CF.id){
+    const c = catById(CF.id);
+    c.name = CF.name.trim(); c.desc = CF.desc.trim();
+    renderAll(); back(); toastK('cat.savedOk');
+  } else {
+    const id = Math.max(0, ...CATS.map(c=>c.id)) + 1;
+    CATS.push({id:id, name:CF.name.trim(), desc:CF.desc.trim(), ph:'g'+(1+(id%8))});
+    renderAll(); back(); toastK('cat.createdOk');
+  }
+}
+
+/* ============================================================
+   RANKINGS (RF27, RF28 y RF29)
+   Los puntos son las quedadas a las que un usuario ha asistido en
+   el periodo. Las que todavía no han llegado no puntúan. Una sola
+   entrada por autor, ordenada por puntos y, si empatan, por nombre.
+   ============================================================ */
+let RK = 'day';
+function inPeriod(d, p){
+  const n = new Date();
+  if(p === 'day')   return sameDay(d, n);
+  if(p === 'month') return d.getMonth()===n.getMonth() && d.getFullYear()===n.getFullYear();
+  return d.getFullYear() === n.getFullYear();
+}
+function ranking(period){
+  const acc = {};
+  GOING.forEach(function(g){
+    const e = evById(g.ev);
+    if(!e) return;
+    const d = evDate(e);
+    if(daysTo(d) > 0) return;             /* una quedada futura no puntúa */
+    if(!inPeriod(d, period)) return;
+    if(!acc[g.user]) acc[g.user] = {user:g.user, pts:0, last:d};
+    acc[g.user].pts++;
+    if(d > acc[g.user].last) acc[g.user].last = d;
+  });
+  return Object.keys(acc).map(k => acc[k]).sort(function(a,b){
+    return b.pts - a.pts || userById(a.user).name.localeCompare(userById(b.user).name, 'ca');
+  }).slice(0, 10);
+}
+function renderRanks(){
+  const list = ranking(RK);
+  const mineIdx = list.findIndex(r => r.user === ME_ID);
+  let h = appbar(t('rk.title'), {back:true, sub:t('rk.sub.'+RK)});
+
+  h += '<div class="pad"><div class="segs">'
+    + ['day','month','year'].map(function(p){
+        return '<button class="'+(RK===p?'on':'')+'" onclick="RK=\''+p+'\';renderRanks()">'+t('rk.'+p)+'</button>';
+      }).join('')
+    + '</div>';
+
+  if(!list.length){
+    h += emptyBox(ICON.trophy, t('rk.emptyT'), t('rk.emptyB')) + '</div>';
+    $('#ranksView').innerHTML = h; return;
+  }
+
+  /* podio */
+  const p1 = list[0], p2 = list[1], p3 = list[2];
+  h += '<div class="podium" style="margin-top:18px">';
+  [[p2,'second','2'],[p1,'first','1'],[p3,'third','3']].forEach(function(x){
+    if(!x[0]) { h += '<div class="pod"></div>'; return; }
+    const u = userById(x[0].user);
+    h += '<div class="pod '+x[1]+'"><div class="ph g'+(1+(u.id%8))+'" data-lbl=""><span class="med">'+x[2]+'</span></div>'
+      + '<div class="n">'+esc(u.name)+'</div><div class="v">'+x[0].pts+'</div></div>';
+  });
+  h += '</div>';
+
+  h += '<div style="margin-top:20px">';
+  list.forEach(function(r, i){
+    const u = userById(r.user);
+    h += '<div class="rrow '+(i===0?'top1':'')+' '+(r.user===ME_ID?'me':'')+'">'
+      + '<div class="rk">'+(i+1)+'</div>'+avatar(u)
+      + '<div class="mid"><div class="n">'+esc(u.name)+(u.id===ME_ID?' · '+t('m.you'):'')+'</div>'
+      + '<div class="w">'+t('rk.last')+' '+esc(fshort(r.last))+'</div></div>'
+      + '<div class="pts">'+r.pts+'</div></div>';
+  });
+  h += '</div>';
+
+  h += '<div class="note-in" style="margin:18px 0 0">'+ICON.info+'<div>'
+    + (mineIdx >= 0 ? '<b>'+t('rk.yourPos',{n:mineIdx+1})+'.</b> ' : '<b>'+t('rk.noPos')+'.</b> ')
+    + t('rk.note') + '</div></div></div>';
+
+  $('#ranksView').innerHTML = h;
+}
+
+/* ============================================================
+   MI PERFIL
+   ============================================================ */
+let MT = 'next';
+function renderMe(){
+  const u = me();
+  const goingIds = GOING.filter(g => g.user===ME_ID).map(g => g.ev);
+  const next   = EVENTS.filter(e => goingIds.indexOf(e.id)>=0 && evStatus(e)!=='past').sort((a,b)=>evDate(a)-evDate(b));
+  const went   = EVENTS.filter(e => goingIds.indexOf(e.id)>=0 && evStatus(e)==='past').sort((a,b)=>evDate(b)-evDate(a));
+  const hosted = EVENTS.filter(e => e.author===ME_ID).sort((a,b)=>evDate(b)-evDate(a));
+  const myR    = RATES.filter(r => r.user===ME_ID);
+  const avg    = myR.length ? myR.reduce((a,r)=>a+r.stars,0)/myR.length : 0;
+  const lvl    = Math.floor(went.length/5) + 1, need = lvl*5 - went.length;
+
+  let h = appbar(t('me.title'), {right:'<button class="iconbtn" onclick="go(\'config\')" aria-label="'+t('cfg.title')+'">'+ICON.cog+'</button>'});
+
+  h += '<div class="pad"><div class="card" style="display:flex;gap:14px;align-items:center">'
+    + avatar(u, 'lg')
+    + '<div style="flex:1;min-width:0"><div style="font-size:18px;font-weight:700;letter-spacing:-.02em">'+esc(u.name)+'</div>'
+    + '<div style="font-size:11.5px;color:var(--muted);margin-top:4px">'+t('me.since',{d:u.since})+'</div>'
+    + (u.car ? '<div style="font-size:11.5px;color:var(--vi-bright);margin-top:5px;font-weight:600">'+esc(u.car)+'</div>' : '')
+    + '</div></div>';
+
+  h += '<button class="btn out sm" style="margin-top:12px" onclick="openProfileForm()">'+ICON.edit+t('me.edit')+'</button>';
+
+  h += '<div class="stats" style="margin-top:14px">'
+    + '<div class="statb"><div class="n">'+went.length+'</div><div class="l">'+t('me.went')+'</div></div>'
+    + '<div class="statb"><div class="n">'+hosted.length+'</div><div class="l">'+t('me.hosted')+'</div></div>'
+    + '<div class="statb"><div class="n">'+(myR.length?fmt(avg):'—')+'</div><div class="l">'+t('me.avg')+'</div></div>'
+    + '</div>';
+
+  h += '<div class="card" style="margin-top:14px;background:linear-gradient(135deg,var(--vi-deep),var(--surface) 75%)">'
+    + '<div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px">'
+    + '<div style="font-size:14px;font-weight:660">'+t('me.level',{n:lvl})+' · '+t('me.levelName')+'</div>'
+    + '<div style="font-size:11px;color:var(--text-2)">'+t('me.levelT',{n:need, l:lvl+1})+'</div></div>'
+    + '<div class="prog" style="margin-top:11px"><div class="fl" style="width:'+Math.round((5-need)/5*100)+'%"></div></div></div>';
+
+  h += '<div class="segs" style="margin-top:20px">'
+    + '<button class="'+(MT==='next'?'on':'')+'" onclick="MT=\'next\';renderMe()">'+t('me.myNext')+' '+next.length+'</button>'
+    + '<button class="'+(MT==='past'?'on':'')+'" onclick="MT=\'past\';renderMe()">'+t('me.myPast')+' '+went.length+'</button>'
+    + '<button class="'+(MT==='host'?'on':'')+'" onclick="MT=\'host\';renderMe()">'+t('me.myHosted')+' '+hosted.length+'</button>'
+    + '</div><div style="margin-top:8px">';
+
+  const sel = MT==='next' ? next : MT==='past' ? went : hosted;
+  if(sel.length) h += sel.map(eventRow).join('');
+  else if(MT==='next') h += emptyBox(ICON.cal, t('me.noNextT'), t('me.noNextB'));
+  else if(MT==='past') h += emptyBox(ICON.car, t('me.noPastT'), t('me.noPastB'));
+  else                 h += emptyBox(ICON.bolt, t('me.noHostedT'), t('me.noHostedB'));
+  h += '</div>';
+
+  h += '<div class="hr"></div>'
+    + '<button class="actrow" onclick="go(\'config\')">'+ICON.cog+'<div class="mid">'+t('me.settings')+'</div>'+ICON.chev+'</button>'
+    + '<button class="actrow" onclick="go(\'cats\')">'+ICON.globe+'<div class="mid">'+t('cat.title')+'</div>'+ICON.chev+'</button>'
+    + '<button class="actrow danger" onclick="stack=[];go(\'login\')">'+ICON.out+'<div class="mid">'+t('me.logout')+'</div></button>'
+    + '<div style="height:12px"></div></div>';
+
+  $('#meView').innerHTML = h;
+}
+
+/* ============================================================
+   EDITAR PERFIL (RF30)
+   ============================================================ */
+let PF = null;
+function openProfileForm(fromPanel){
+  const u = me();
+  PF = {name:u.name, email:u.email, car:u.car, bio:u.bio, err:{}};
+  renderProfileForm(); go('profileform');
+}
+function renderProfileForm(){
+  if(!PF) PF = {name:me().name, email:me().email, car:me().car, bio:me().bio, err:{}};
+  let h = appbar(t('pf.title'), {back:true});
+  h += '<div class="pad">'
+    + '<div style="display:flex;align-items:center;gap:14px;margin-top:4px">'
+    +   '<div class="av lg">'+esc(initials(PF.name))+'</div>'
+    +   '<div><div style="font-size:12px;font-weight:600;color:var(--text-2)">'+t('pf.avatar')+'</div>'
+    +   '<button class="btn out sm" style="margin-top:8px;width:auto;padding:8px 14px" onclick="infoSheet(t(\'pf.avatar\'),t(\'ef.store\'))">'+t('pf.change')+'</button></div></div>'
+
+    + '<div class="field'+(PF.err.name?' bad':'')+'"><label>'+t('pf.name')+'</label>'
+    +   '<div class="box"><input value="'+esc(PF.name)+'" oninput="PF.name=this.value;delete PF.err.name"></div>'
+    +   (PF.err.name?'<div class="err">'+t('pf.needName')+'</div>':'<div class="hint">'+t('pf.nameHint')+'</div>')+'</div>'
+
+    + '<div class="field'+(PF.err.email?' bad':'')+'"><label>'+t('pf.email')+'</label>'
+    +   '<div class="box">'+ICON.mail+'<input value="'+esc(PF.email)+'" oninput="PF.email=this.value;delete PF.err.email" inputmode="email"></div>'
+    +   (PF.err.email?'<div class="err">'+t('pf.badEmail')+'</div>':'<div class="hint">'+t('pf.emailHint')+'</div>')+'</div>'
+
+    + '<div class="field"><label>'+t('pf.car')+'</label>'
+    +   '<div class="box">'+ICON.car+'<input value="'+esc(PF.car)+'" oninput="PF.car=this.value" placeholder="'+t('pf.carPh')+'"></div>'
+    +   '<div class="hint">'+t('pf.carHint')+'</div></div>'
+
+    + '<div class="field"><label>'+t('pf.bio')+' <span style="color:var(--muted);font-weight:500">· '+t('m.optional')+'</span></label>'
+    +   '<div class="box"><textarea rows="4" maxlength="240" oninput="PF.bio=this.value" placeholder="'+t('pf.bioPh')+'">'+esc(PF.bio)+'</textarea></div></div>'
+
+    + '<div class="hr"></div>'
+    + '<button class="actrow" onclick="go(\'recover\')">'+ICON.lock+'<div class="mid">'+t('pf.pass')+'<span class="s">'+t('pf.passS')+'</span></div>'+ICON.chev+'</button>'
+    + '<button class="btn" style="margin-top:18px" onclick="saveProfile()">'+t('pf.save')+'</button>'
+    + '<div style="height:18px"></div></div>';
+  $('#profileFormView').innerHTML = h;
+}
+function saveProfile(){
+  PF.err = {};
+  if(!PF.name.trim()) PF.err.name = 1;
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(PF.email.trim())) PF.err.email = 1;
+  if(Object.keys(PF.err).length){ renderProfileForm(); return; }
+  const u = me();
+  u.name = PF.name.trim(); u.email = PF.email.trim(); u.car = PF.car.trim(); u.bio = PF.bio.trim();
+  renderAll(); back(); toastK('pf.savedOk');
+}
+
+/* ============================================================
+   ACCESO (RF01, RF02 y RF03). No autentica: es una maqueta.
+   ============================================================ */
+let SU = {name:'', email:'', pass:'', pass2:'', terms:false, show:false, err:{}};
+let LG = {email:'', pass:'', show:false};
+let RC = {email:'', sent:false};
+
+function pwField(id, val, show, onin, ph){
+  return '<div class="box">'+ICON.lock
+    + '<input id="'+id+'" type="'+(show?'text':'password')+'" value="'+esc(val)+'" oninput="'+onin+'" placeholder="'+ph+'">'
+    + '<button class="iconbtn ghost" style="width:24px;height:24px;flex:0 0 24px" onclick="togglePw(\''+id+'\')" aria-label="'+t('au.show')+'">'+ICON.eye+'</button></div>';
+}
+function togglePw(id){
+  if(id === 'lgPass'){ LG.show = !LG.show; renderLogin(); }
+  else { SU.show = !SU.show; renderSignup(); }
+}
+function renderLogin(){
+  let h = '<div class="pad" style="padding-top:58px">'
+    + '<div class="logo">Ralent<span>í</span></div><p class="tagline">'+t('au.tag')+'</p>'
+    + '<div style="margin-top:30px">'
+    + '<div class="field"><label>'+t('au.email')+'</label><div class="box">'+ICON.mail
+    +   '<input value="'+esc(LG.email)+'" oninput="LG.email=this.value" placeholder="'+t('au.emailPh')+'" inputmode="email"></div></div>'
+    + '<div class="field"><label>'+t('au.pass')+'</label>'+pwField('lgPass', LG.pass, LG.show, 'LG.pass=this.value', t('au.passPh'))+'</div>'
+    + '<div class="right"><span class="lnk" onclick="go(\'recover\')">'+t('au.forgot')+'</span></div>'
+    + '<button class="btn" style="margin-top:20px" onclick="stack=[];go(\'home\');toastK(\'au.loginToast\')">'+t('au.login')+'</button>'
+    + '<div class="sep">'+t('au.or')+'</div>'
+    + '<button class="btn sec" onclick="go(\'signup\')">'+t('au.create')+'</button>'
+    + '<p class="legal">'+t('au.mock')+'</p></div></div>';
+  $('#loginView').innerHTML = h;
+}
+function renderSignup(){
+  const bad = SU.pass2 && SU.pass !== SU.pass2;
+  let h = appbar(t('su.title'), {back:true});
+  h += '<div class="pad">'
+    + '<div class="field"><label>'+t('su.name')+'</label><div class="box">'
+    +   '<input value="'+esc(SU.name)+'" oninput="SU.name=this.value" placeholder="'+t('su.name')+'"></div>'
+    +   '<div class="hint">'+t('su.nameHint')+'</div></div>'
+    + '<div class="field"><label>'+t('au.email')+'</label><div class="box">'+ICON.mail
+    +   '<input value="'+esc(SU.email)+'" oninput="SU.email=this.value" placeholder="'+t('au.emailPh')+'" inputmode="email"></div></div>'
+    + '<div class="field"><label>'+t('au.pass')+'</label>'+pwField('suPass', SU.pass, SU.show, 'SU.pass=this.value', t('au.passPh'))
+    +   '<div class="hint">'+t('su.passHint')+'</div></div>'
+    + '<div class="field'+(bad?' bad':'')+'"><label>'+t('su.pass2')+'</label>'+pwField('suPass2', SU.pass2, SU.show, 'SU.pass2=this.value', t('su.pass2'))
+    +   (bad?'<div class="err">'+t('su.mismatch')+'</div>':'')+'</div>'
+    + '<button class="chk '+(SU.terms?'on':'')+'" style="background:none;border:0;font:inherit;text-align:left;width:100%" onclick="SU.terms=!SU.terms;renderSignup()">'
+    +   '<span class="bx">'+ICON.chk+'</span><span>'+t('su.terms')+'</span></button>'
+    + '<button class="btn" style="margin-top:20px" '
+    +   ((SU.name && SU.email && SU.pass.length>=8 && !bad && SU.terms)
+        ? 'onclick="stack=[];go(\'home\');toastK(\'su.toast\')"' : 'disabled')+'>'+t('su.go')+'</button>'
+    + '<p class="legal">'+t('au.mock')+'</p><div style="height:18px"></div></div>';
+  $('#signupView').innerHTML = h;
+}
+function renderRecover(){
+  let h = appbar(t('rc.title'), {back:true});
+  if(RC.sent){
+    h += '<div class="pad">' + emptyBox(ICON.mail, t('rc.sentT'), t('rc.sentB',{e:esc(RC.email)}))
+      + '<button class="btn sec" onclick="RC.sent=false;go(\'login\')">'+t('rc.back')+'</button></div>';
+  } else {
+    h += '<div class="pad"><div class="card"><div style="font-size:15px;font-weight:660">'+t('rc.h')+'</div>'
+      + '<p style="font-size:12.5px;color:var(--text-2);margin-top:8px;line-height:1.6">'+t('rc.b')+'</p></div>'
+      + '<div class="field"><label>'+t('au.email')+'</label><div class="box">'+ICON.mail
+      +   '<input value="'+esc(RC.email)+'" oninput="RC.email=this.value" placeholder="'+t('au.emailPh')+'" inputmode="email"></div></div>'
+      + '<button class="btn" style="margin-top:18px" '
+      +   (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(RC.email) ? 'onclick="RC.sent=true;renderRecover()"' : 'disabled')
+      +   '>'+t('rc.send')+'</button>'
+      + '<p class="legal">'+t('au.mock')+'</p></div>';
+  }
+  $('#recoverView').innerHTML = h;
+}
+
+/* ============================================================
+   CONFIGURACIÓN: idioma y rol
+   ============================================================ */
+const LANGS = [{id:'ca', n:'Català'}, {id:'es', n:'Castellano'}, {id:'en', n:'English'}];
+function setLang(l){ LANG = l; renderAll(); }
+function setRole(r){
+  ROLE = r;
+  $('#rolebar').classList.toggle('on', isAdmin() && AUTH.indexOf(current) < 0);
+  $('#rolebarTxt').innerHTML = t('cfg.rolebar');
+  $$('.screen').forEach(s => s.classList.toggle('adm', isAdmin() && AUTH.indexOf(current) < 0));
+  renderAll();
+}
+function renderConfig(){
+  let h = appbar(t('cfg.title'), {back:true});
+  h += '<div class="pad">'
+    + '<div class="sect" style="margin-top:6px"><h3>'+t('cfg.lang')+'</h3></div><div class="opts">';
+  LANGS.forEach(function(l){
+    h += '<button class="optrow '+(LANG===l.id?'on':'')+'" onclick="setLang(\''+l.id+'\')">'
+      + '<div class="mid"><div class="t">'+l.n+'</div></div><div class="ra"></div></button>';
+  });
+  h += '</div><div class="note-in" style="margin:11px 0 0">'+ICON.info+'<div>'+t('cfg.langNote')+'</div></div>';
+
+  h += '<div class="sect"><h3>'+t('cfg.role')+'</h3></div><div class="opts">'
+    + '<button class="optrow '+(ROLE==='user'?'on':'')+'" onclick="setRole(\'user\')">'
+    +   '<div class="mid"><div class="t">'+t('cfg.roleUser')+'</div><div class="s">'+t('cfg.roleUserS')+'</div></div><div class="ra"></div></button>'
+    + '<button class="optrow '+(ROLE==='admin'?'on':'')+'" onclick="setRole(\'admin\')">'
+    +   '<div class="mid"><div class="t">'+t('cfg.roleAdmin')+'</div><div class="s">'+t('cfg.roleAdminS')+'</div></div><div class="ra"></div></button>'
+    + '</div><div class="note-in" style="margin:11px 0 0">'+ICON.shield+'<div>'+t('cfg.roleNote')+'</div></div>';
+
+  h += '<div class="hr"></div>'
+    + '<button class="actrow" onclick="go(\'cats\')">'+ICON.globe
+    +   '<div class="mid">'+t('cfg.cats')+'<span class="s">'+t('cfg.catsS')+'</span></div>'+ICON.chev+'</button>'
+    + '<div style="height:12px"></div></div>';
+  $('#configView').innerHTML = h;
+}
+
+/* ============================================================
+   PANEL DE REVISIÓN Y ARRANQUE
+   ============================================================ */
+function renderPanelNav(){
+  let h = '';
+  SCREENS.forEach(function(s, i){
+    if(s.group) h += '<div class="sep-lbl">'+s.group+'</div>';
+    h += '<button data-id="'+s.id+'" onclick="navTo(\''+s.id+'\')">'
+      + '<span class="n">'+(i+1)+'</span><span>'+s.name+'</span></button>';
+  });
+  $('#screenNav').innerHTML = h;
+
+  let r = '';
+  RFS.forEach(function(x){
+    const off = !x.s;
+    r += '<button class="'+(off?'off':'')+'" '+(off?'':'onclick="navTo(\''+x.s+'\')"')+'>'
+      + '<span class="k">'+x.k+'</span><span>'+x.t
+      + (x.adm?'<span class="adm">ADM</span>':'')
+      + (x.no?'<span class="non">NO CUBIERTO</span>':'')
+      + (x.add?'<span class="add">+ AÑADIDO</span>':'')
+      + '</span></button>';
+  });
+  $('#rfList').innerHTML = r;
+}
+function renderBottomNav(){
+  $('#bnav').innerHTML = TABS.map(function(b){
+    return '<button data-tab="'+b.id+'" onclick="navTo(\''+b.id+'\')">'
+      + '<span class="ind"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+b.icon+'</svg></span>'
+      + '<span>'+t(b.key)+'</span></button>';
+  }).join('');
+}
+
+function renderAll(){
+  renderBottomNav();
+  renderHome(); renderExplore(); renderMap();
+  renderEvent(); renderRate(); renderEventForm();
+  renderCats(); renderCat(); renderCatForm();
+  renderRanks(); renderMe(); renderProfileForm();
+  renderLogin(); renderSignup(); renderRecover(); renderConfig();
+  $('#rolebarTxt').innerHTML = t('cfg.rolebar');
+  $('#rolebar').classList.toggle('on', isAdmin() && AUTH.indexOf(current) < 0);
+  $$('.screen').forEach(s => s.classList.toggle('adm', isAdmin() && AUTH.indexOf(current) < 0));
+  const sc = SCREENS.find(s => s.id===current) || {};
+  $$('#bnav button').forEach(b => b.setAttribute('aria-current', b.dataset.tab===sc.tab ? 'true' : 'false'));
+}
+
+renderPanelNav();
+currentEventId = 8;      /* la nocturna del Fòrum: ya ha pasado, tiene fotos y valoraciones */
+currentCatId = 1;
+renderAll();
+go('home', false);
+</script>
+</body>
+</html>

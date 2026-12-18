@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tirada · Tablero de sprints</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,500..800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1B1340; --bg:#F6F3FF; --card:#FFFFFF; --s2:#F1EDFF; --s3:#E6E1F5; --line:#CFC7EA;
+  --text:#1B1340; --text-2:#463D6E; --muted:#6A6390;
+  --red:#FF4D6D; --teal:#12C2A5; --orange:#FF8A3D; --blue:#3D7BFF; --grape:#A57BFF; --yellow:#FFC93C;
+  --sh:3px 3px 0 var(--ink); --sh-lg:5px 5px 0 var(--ink);
+  --sans:'Atkinson Hyperlegible',Verdana,system-ui,sans-serif;
+  --disp:'Bricolage Grotesque','Atkinson Hyperlegible',system-ui,sans-serif;
+}
+body.dark{
+  --bg:#000; --card:#1C1D21; --s2:#26272C; --s3:#313238; --line:#3A3B42;
+  --text:#EDECF2; --text-2:#BDBCC8; --muted:#9897A6;
+  --sh:3px 3px 0 #3A3B42; --sh-lg:5px 5px 0 #3A3B42;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; font-family:var(--sans); color:var(--text); line-height:1.45;
+  background:
+    radial-gradient(circle, rgba(27,19,64,.09) 1.3px, transparent 1.6px) 0 0/22px 22px,
+    radial-gradient(700px 500px at 0% 0%, #FFE3EA 0%, transparent 60%),
+    radial-gradient(700px 600px at 100% 100%, #DDF7F1 0%, transparent 60%),
+    var(--bg);
+  background-attachment:fixed;
+}
+body.dark{background:radial-gradient(circle, rgba(255,255,255,.06) 1.3px, transparent 1.6px) 0 0/22px 22px, #000}
+button{font:inherit; color:inherit; cursor:pointer}
+:focus-visible{outline:3px solid #6A2FE0; outline-offset:2px}
+.wrap{max-width:1360px; margin:0 auto; padding:28px 22px 60px}
+
+/* cabecera */
+header{display:flex; flex-wrap:wrap; gap:22px 32px; align-items:flex-end; justify-content:space-between; margin-bottom:22px}
+.brand{display:flex; align-items:center; gap:14px}
+.die{
+  width:46px; height:46px; flex:0 0 46px; border:2.5px solid var(--ink); border-radius:12px; transform:rotate(12deg);
+  background:var(--red) radial-gradient(circle,var(--ink) 3.4px,transparent 4px) 0 0/15px 15px; background-position:0 0;
+  box-shadow:3px 3px 0 var(--ink);
+}
+h1{font-family:var(--disp); font-size:clamp(30px,4vw,44px); font-weight:800; letter-spacing:-.035em; margin:0; line-height:1}
+.sub{color:var(--text-2); margin:6px 0 0; max-width:62ch}
+.stats{display:flex; gap:10px; flex-wrap:wrap}
+.stat{background:var(--card); border:2px solid var(--ink); border-radius:16px; box-shadow:var(--sh); padding:10px 14px; min-width:96px}
+.stat:nth-child(1){background:#FFE1E7} .stat:nth-child(2){background:#D8F6EF} .stat:nth-child(3){background:#FFF0C2}
+body.dark .stat:nth-child(1){background:#3A2530} body.dark .stat:nth-child(2){background:#1F3A35} body.dark .stat:nth-child(3){background:#3A3320}
+.stat b{display:block; font-family:var(--disp); font-size:26px; font-weight:800; line-height:1}
+.stat span{font-size:12.5px; font-weight:700; color:var(--text-2)}
+
+/* barra de filtros */
+.bar{display:flex; flex-wrap:wrap; gap:10px 18px; align-items:center; margin:0 0 24px; padding:12px 14px; background:var(--card); border:2px solid var(--ink); border-radius:18px; box-shadow:var(--sh)}
+.bar .lbl{font-family:var(--disp); font-weight:780; font-size:14px}
+.chips{display:flex; gap:8px; flex-wrap:wrap}
+.chip{border:2px solid var(--ink); background:var(--card); border-radius:999px; padding:6px 12px; font-weight:700; font-size:13.5px; display:inline-flex; gap:7px; align-items:center}
+.chip:hover{background:var(--s2)}
+.chip[aria-pressed="true"]{background:var(--ink); color:#fff}
+body.dark .chip[aria-pressed="true"]{background:var(--text); color:#000}
+.chip .dot{width:12px; height:12px; border-radius:4px; border:1.5px solid var(--ink)}
+.spacer{flex:1}
+.search{border:2px solid var(--ink); border-radius:999px; padding:7px 14px; font:inherit; background:var(--card); color:var(--text); min-width:200px}
+.tog{border:2px solid var(--ink); background:var(--yellow); color:#1B1340; border-radius:12px; padding:6px 12px; font-weight:700; box-shadow:var(--sh)}
+.tog:active{transform:translate(2px,2px); box-shadow:1px 1px 0 var(--ink)}
+
+/* tablero */
+.board{display:grid; grid-template-columns:repeat(3,minmax(300px,1fr)); gap:22px; align-items:start}
+@media (max-width:1000px){.board{grid-auto-flow:column; grid-template-columns:none; grid-auto-columns:minmax(300px,86vw); overflow-x:auto; scroll-snap-type:x mandatory; padding-bottom:12px}
+  .col{scroll-snap-align:start}}
+.col{background:var(--s2); border:2.5px solid var(--ink); border-radius:22px; box-shadow:var(--sh-lg); overflow:hidden}
+.colhead{padding:16px 16px 14px; border-bottom:2.5px solid var(--ink); color:#1B1340}
+.col:nth-child(1) .colhead{background:var(--red)}
+.col:nth-child(2) .colhead{background:var(--teal)}
+.col:nth-child(3) .colhead{background:var(--yellow)}
+.colhead .n{display:flex; align-items:center; gap:10px}
+.colhead .num{font-family:var(--disp); font-size:15px; font-weight:800; background:#fff; border:2px solid #1B1340; border-radius:10px; padding:1px 9px}
+.colhead h2{font-family:var(--disp); font-size:21px; font-weight:800; letter-spacing:-.02em; margin:0}
+.colhead .goal{margin:8px 0 10px; font-size:13.5px; font-weight:700}
+.prog{height:12px; background:rgba(255,255,255,.55); border:2px solid #1B1340; border-radius:99px; overflow:hidden}
+.prog i{display:block; height:100%; width:0; background:#1B1340; transition:width .3s}
+.progt{font-size:12px; font-weight:700; margin-top:5px}
+.colbody{padding:14px 14px 16px}
+.grp{margin-bottom:14px}
+.grp:last-child{margin-bottom:0}
+.grph{display:flex; justify-content:space-between; align-items:center; margin:2px 2px 8px; font-family:var(--disp); font-weight:780; font-size:14.5px}
+.grph .p{display:inline-flex; align-items:center; gap:8px}
+.grph .p i{width:22px; height:22px; border-radius:7px; border:2px solid var(--ink); display:inline-grid; place-items:center; font-style:normal; font-size:12px; color:#1B1340}
+.grph .pts{font-family:var(--sans); font-size:12px; font-weight:700; color:var(--text-2)}
+
+/* tarjetas */
+.card{position:relative; background:var(--card); border:2px solid var(--ink); border-radius:16px; box-shadow:var(--sh); margin-bottom:10px; overflow:hidden}
+.card::before{content:''; position:absolute; left:0; top:0; bottom:0; width:7px; background:var(--area); border-right:2px solid var(--ink)}
+.card.done{opacity:.62}
+.card.done .ttl{text-decoration:line-through; text-decoration-thickness:2px}
+.ctop{display:flex; gap:10px; align-items:flex-start; padding:11px 12px 10px 19px; width:100%; cursor:pointer}
+.tgl{flex:0 0 auto; width:28px; height:28px; display:grid; place-items:center; border:0; background:none; border-radius:8px; margin:-1px -4px 0 -4px; color:var(--text)}
+.tgl:hover{background:var(--s2)}
+.tgl .chev{margin-top:0}
+.check li{display:flex; gap:9px; align-items:flex-start; font-size:13.5px; color:var(--text-2)}
+.check li span{padding-top:1px}
+.check input:checked ~ span{text-decoration:line-through; color:var(--muted)}
+::selection{background:#FFC93C; color:#1B1340}
+.code{font-family:var(--disp); font-weight:800; font-size:13px; background:var(--area); color:#1B1340; border:2px solid var(--ink); border-radius:8px; padding:0 6px; flex:0 0 auto; margin-top:1px}
+.ttl{font-weight:700; font-size:14.5px; flex:1; line-height:1.3}
+.ptsb{flex:0 0 auto; width:28px; height:28px; border-radius:50%; border:2px solid var(--ink); display:grid; place-items:center; font-family:var(--disp); font-weight:800; font-size:13px; background:var(--card)}
+.tags{display:flex; flex-wrap:wrap; gap:5px; padding:0 12px 10px 19px}
+.tag{font-size:11.5px; font-weight:700; border-radius:7px; padding:1px 7px; color:#1B1340; box-shadow:inset 0 0 0 1.5px var(--ink)}
+.tag.rf{background:#FFC2CD} .tag.rn{background:#FFD1B3} .tag.plus{background:#FFE89A}
+.meta{display:flex; align-items:center; gap:8px; padding:0 12px 10px 19px; font-size:12px; color:var(--text-2); font-weight:700}
+.meta .bar2{flex:1; height:7px; border-radius:99px; background:var(--s3); border:1.5px solid var(--ink); overflow:hidden}
+.meta .bar2 i{display:block; height:100%; background:var(--teal)}
+.chev{transition:transform .2s; flex:0 0 auto; margin-top:5px}
+.card.open .chev{transform:rotate(180deg)}
+.check{display:none; list-style:none; margin:0; padding:2px 12px 12px 19px; border-top:2px dashed var(--line)}
+.card.open .check{display:block}
+.check li{margin-top:6px}
+
+.check input{appearance:none; width:20px; height:20px; flex:0 0 20px; border:2px solid var(--ink); border-radius:6px; background:var(--card); margin:0; display:grid; place-items:center; cursor:pointer}
+.check input:checked{background:var(--teal)}
+.check input:checked::after{content:''; width:9px; height:5px; border:2.5px solid #1B1340; border-top:0; border-right:0; transform:rotate(-45deg) translate(1px,-1px)}
+.check input:checked + span{text-decoration:line-through; color:var(--muted)}
+.review{margin-top:14px; padding:12px 13px; border:2px dashed var(--ink); border-radius:14px; background:var(--card); font-size:13.5px; color:var(--text-2)}
+.review b{color:var(--text); font-family:var(--disp)}
+.hidden{display:none !important}
+
+/* secciones inferiores */
+.lower{display:grid; grid-template-columns:1fr 1.25fr; gap:22px; margin-top:34px}
+@media (max-width:900px){.lower{grid-template-columns:1fr}}
+.panel{background:var(--card); border:2.5px solid var(--ink); border-radius:22px; box-shadow:var(--sh-lg); padding:18px 20px}
+.panel h3{font-family:var(--disp); font-size:20px; font-weight:800; letter-spacing:-.02em; margin:0 0 12px}
+.team{display:grid; gap:10px}
+.mem{display:flex; gap:12px; align-items:flex-start; padding:10px 12px; border:2px solid var(--ink); border-radius:14px; background:var(--s2)}
+.mem .av{width:40px; height:40px; flex:0 0 40px; border-radius:12px; border:2px solid var(--ink); display:grid; place-items:center; font-family:var(--disp); font-weight:800; font-size:18px; color:#1B1340; box-shadow:2px 2px 0 var(--ink)}
+.mem b{font-family:var(--disp)}
+.mem p{margin:2px 0 0; font-size:13px; color:var(--text-2)}
+.deps{margin:14px 0 0; padding:0; list-style:none}
+.deps li{padding:8px 0 8px 26px; position:relative; font-size:13.5px; color:var(--text-2); border-top:2px dashed var(--line)}
+.deps li::before{content:''; position:absolute; left:2px; top:13px; width:12px; height:12px; border-radius:50%; background:var(--orange); border:2px solid var(--ink)}
+.deps b{color:var(--text)}
+.cov{display:grid; grid-template-columns:repeat(auto-fill,minmax(62px,1fr)); gap:7px}
+.req{border:2px solid var(--ink); border-radius:10px; padding:5px 4px; text-align:center; font-weight:700; font-size:12.5px; background:var(--card); color:var(--text)}
+.req.rf{background:#FFC2CD; color:#1B1340} .req.rn{background:#FFD1B3; color:#1B1340}
+.req small{display:block; font-size:10.5px; font-weight:700; opacity:.85}
+.req:hover{transform:translate(-1px,-1px); box-shadow:2px 2px 0 var(--ink)}
+.covh{font-family:var(--disp); font-weight:780; margin:14px 0 8px; font-size:14.5px}
+.covh:first-of-type{margin-top:0}
+body.dark .check input{border-color:var(--text-2)}
+body.dark .card,body.dark .col,body.dark .panel,body.dark .bar,body.dark .stat,body.dark .mem,body.dark .chip,body.dark .search,body.dark .review{border-color:#3A3B42}
+.hl{animation:hl 1.4s}
+@keyframes hl{0%,60%{box-shadow:0 0 0 5px var(--yellow),var(--sh)}100%{box-shadow:var(--sh)}}
+.dod{margin:12px 0 0; padding:0 0 0 18px; font-size:13.5px; color:var(--text-2)}
+.dod li{margin:3px 0}
+footer{margin-top:28px; font-size:12.5px; color:var(--muted); text-align:center}
+@media (prefers-reduced-motion:reduce){*{transition:none !important; animation:none !important; scroll-behavior:auto !important}}
+@media print{.bar{display:none} .check{display:block !important} body{background:#fff}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="brand"><span class="die" aria-hidden="true"></span><h1>Tirada · sprints</h1></div>
+      <p class="sub">Tres semanas, tres personas, <span id="nCards"></span> tarjetas. Pulsa una tarjeta para ver sus pasos y marcarlos; el progreso se guarda en este navegador.</p>
+    </div>
+    <div class="stats" id="stats"></div>
+  </header>
+
+  <div class="bar" role="toolbar" aria-label="Filtros">
+    <span class="lbl">Ver tareas de</span>
+    <div class="chips" id="who"></div>
+    <span class="spacer"></span>
+    <input class="search" id="q" type="search" placeholder="Buscar: RF14, mapa, login…" aria-label="Buscar tarjeta">
+    <button class="tog" id="openAll">Abrir todas</button>
+    <button class="tog" id="dark" aria-pressed="false">Modo oscuro</button>
+  </div>
+
+  <main class="board" id="board"></main>
+
+  <section class="lower">
+    <div class="panel">
+      <h3>El equipo</h3>
+      <div class="team" id="team"></div>
+      <h3 style="margin-top:20px">Dependencias a vigilar</h3>
+      <ul class="deps">
+        <li><b>Sprint 1:</b> B y C usan los repositorios falsos de <b>A3</b> desde el lunes; no esperan a Firebase.</li>
+        <li><b>C3</b> (componentes) desbloquea pantallas de B: FilaMesa y CampoTexto listos el martes.</li>
+        <li><b>A8</b> (reservas) listo el miércoles del sprint 2, para probar <b>C6</b> con datos reales.</li>
+        <li><b>A10</b> (puntuaciones) antes que <b>B10</b> y <b>B11</b>; mientras, B usa una lista falsa.</li>
+      </ul>
+      <h3 style="margin-top:20px">Una tarjeta está hecha cuando</h3>
+      <ul class="dod">
+        <li>compila y funciona en 360 y 412 dp,</li>
+        <li>sus textos están en <code>strings.xml</code> en es, ca y en,</li>
+        <li>tiene KDoc en clases y métodos públicos,</li>
+        <li>muestra los errores al usuario,</li>
+        <li>y otra persona la ha probado y aprobado la pull request.</li>
+      </ul>
+    </div>
+    <div class="panel">
+      <h3>Cobertura de requisitos</h3>
+      <p style="margin:-4px 0 12px;font-size:13.5px;color:var(--text-2)">Pulsa un requisito para ir a su tarjeta.</p>
+      <div id="cov"></div>
+    </div>
+  </section>
+  <footer>Tablero de trabajo para copiar a Trello · listas: Backlog, Sprint 1, Sprint 2, Sprint 3, En curso, En revisión, Hecho</footer>
+</div>
+
+<script>
+const PEOPLE = {
+  A:{name:'A · Datos', col:'var(--blue)', hex:'#3D7BFF', desc:'Firebase, repositorios, cuentas, roles, reglas, reservas, puntuaciones, errores y KDoc.'},
+  B:{name:'B · Mesas', col:'var(--teal)', hex:'#12C2A5', desc:'Publicar, explorar, filtros, ficha con mapa, editar y borrar, juego y rankings.'},
+  C:{name:'C · App', col:'var(--grape)', hex:'#A57BFF', desc:'Tema, navegación, componentes, categorías, valoraciones, reservar, partidas, perfil, idiomas y accesibilidad.'},
+  T:{name:'Los tres', col:'var(--orange)', hex:'#FF8A3D', desc:''}
+};
+const SPRINTS = [
+  {n:1, title:'Base y cuentas', goal:'La app arranca, se puede entrar, crear categorías y publicar una mesa con foto y GPS.',
+   review:'Una persona nueva se registra, entra, ve las categorías y publica una mesa con foto y ubicación.'},
+  {n:2, title:'Explorar, ficha, valorar y reservar', goal:'Buscar mesas con filtros, ver su ficha con mapa, valorarlas y reservar un turno.',
+   review:'Filtrar «mesas de rol a menos de 2 km con 4★ o más», abrir una, valorarla y reservar el sábado por la tarde. Otro usuario no puede reservar ese turno.'},
+  {n:3, title:'Juego, rankings, partidas y calidad', goal:'Juego y rankings, partidas abiertas, perfil, y la app cumple todos los RN.',
+   review:'Demo completa de principio a fin, en dos idiomas y con letra grande.'}
+];
+const CARDS = [
+  // Sprint 1
+  {s:1,p:'A',c:'A1',t:'Proyecto Firebase',r:['RN14','RN15'],pts:2,k:['Crear proyecto','Activar Auth con correo','Firestore','Storage','google-services.json','Reglas iniciales']},
+  {s:1,p:'A',c:'A2',t:'Modelo y repositorios',r:['RN09','RN08'],pts:3,k:['data class Mesa, Categoria, Reserva, Valoracion, Partida, Usuario, Puntuacion','Interfaces de repositorio','Result<T>']},
+  {s:1,p:'A',c:'A3',t:'Estructura de paquetes y Hilt',r:['RN10'],pts:2,k:['Paquetes data, domain, ui, di, util','Módulos Hilt','Repositorios falsos para B y C']},
+  {s:1,p:'A',c:'A4',t:'Login, registro y recuperar contraseña',r:['RF01','RF02','RF03'],pts:5,k:['AuthRepository','3 pantallas con ViewModel','Validar correo y contraseña','Errores claros','Crear usuarios/{uid} al registrarse']},
+  {s:1,p:'A',c:'A5',t:'Datos de prueba',r:[],pts:1,k:['6 categorías (una vacía)','12 mesas','10 usuarios']},
+  {s:1,p:'B',c:'B1',t:'Formulario Crear mesa',r:['RF10','RN12'],pts:5,k:['Título, descripción corta, categoría','Plazas, precio y turnos','Validar cada campo','Recortar espacios','Autor y fecha automáticos']},
+  {s:1,p:'B',c:'B2',t:'Imagen a Firebase Storage',r:['RF10','RN14'],pts:3,k:['Elegir foto de galería o cámara','Comprimir','Subir a Storage','Guardar la URL en Firestore']},
+  {s:1,p:'B',c:'B3',t:'Ubicación GPS',r:['RF10'],pts:3,k:['Pedir permiso','Lectura automática','Entrada manual con lat/long validadas','Mensaje si se deniega']},
+  {s:1,p:'B',c:'B4',t:'Explorar: lista básica',r:['RF11'],pts:2,k:['Tarjeta con imagen, título y botón «Ver»','Esqueleto de carga']},
+  {s:1,p:'C',c:'C1',t:'Proyecto Compose y tema',r:['RN16','RN02'],pts:3,k:['Material 3','Colores claro y oscuro','Tipografía','Formas e iconos']},
+  {s:1,p:'C',c:'C2',t:'Navegación',r:['RN17'],pts:2,k:['NavHost','Bottom Navigation: Inicio, Explorar, Reservas, Jugar, Perfil']},
+  {s:1,p:'C',c:'C3',t:'Componentes reutilizables',r:['RN11'],pts:3,k:['FilaMesa','Estrellas','CampoTexto con error','BotonTurno','EstadoVacío','Snackbar de error']},
+  {s:1,p:'C',c:'C4',t:'Categorías',r:['RF04','RF05','RF07','RF08'],pts:5,k:['Lista','Ficha con sus mesas','Crear y editar: nombre, imagen, descripción','Solo administrador']},
+  // Sprint 2
+  {s:2,p:'A',c:'A6',t:'Filtro de categorías y borrado',r:['RF06','RF09'],pts:3,k:['Comodines * y ?','Orden por nombre','Eliminar solo si está vacía','Explicar por qué si no se puede']},
+  {s:2,p:'A',c:'A7',t:'Roles y reglas de seguridad',r:['RN15'],pts:3,k:['Campo rol en el usuario','Reglas de Firestore por rol y autor','Reglas de Storage']},
+  {s:2,p:'A',c:'A8',t:'Reservas en Firestore',r:['+'],pts:5,k:['ReservaRepository','Ocupación por día y turno','Transacción contra la doble reserva','Anular reserva']},
+  {s:2,p:'A',c:'A9',t:'Moderación',r:['RF24','RF25'],pts:2,k:['Eliminar valoración','Censurar comentario sin perder las estrellas','Solo administrador']},
+  {s:2,p:'B',c:'B5',t:'Filtro por categoría y nombre',r:['RF12','RF13'],pts:2,k:['Chips de categoría','Búsqueda por nombre']},
+  {s:2,p:'B',c:'B6',t:'Filtro por distancia y estrellas',r:['RF14','RF15'],pts:3,k:['Haversine en util','Distancia mínima y máxima','Avisar si mín > máx','Estrellas mínimas']},
+  {s:2,p:'B',c:'B7',t:'Ordenar resultados',r:['RF16','RF17','RF18'],pts:2,k:['Mejor y peor valorada','Más cerca (por defecto)','Más nueva']},
+  {s:2,p:'B',c:'B8',t:'Ficha de la mesa',r:['RF19'],pts:3,k:['Imagen, título, descripción','Autor y fecha','Mapa con marcador','Distancia']},
+  {s:2,p:'B',c:'B9',t:'Editar y eliminar mesa',r:['RF22','RF23'],pts:3,k:['Solo autor o administrador','Autor, fecha y valoraciones no editables','Confirmar antes de borrar']},
+  {s:2,p:'C',c:'C5',t:'Valoraciones',r:['RF20','RF21'],pts:5,k:['Estrellas de 1 a 5','Comentario opcional','Media global','Lista de la más reciente a la más antigua','Etiqueta «Ha jugado aquí»']},
+  {s:2,p:'C',c:'C6',t:'Reservar en 3 pasos',r:['+','RN07','RN04'],pts:5,k:['Día','Turno','Jugadores','Resumen con total','Turnos ocupados desactivados y explicados']},
+  {s:2,p:'C',c:'C7',t:'Pantalla de Inicio',r:['+'],pts:3,k:['Tu próxima partida','Mesas libres hoy','Partidas que buscan jugadores']},
+  // Sprint 3
+  {s:3,p:'A',c:'A10',t:'Puntuaciones y top 10',r:['RF26','RF27','RF28','RF29'],pts:5,k:['Guardar autor, puntos, fecha y hora','Consultas de día, mes y año','Un resultado por autor','Orden por puntos y nombre']},
+  {s:3,p:'A',c:'A11',t:'Errores y sin conexión',r:['RN08','RN06'],pts:3,k:['try/catch en repositorios','Mensajes concretos: red, GPS, credenciales','Corrutinas fuera del hilo principal']},
+  {s:3,p:'A',c:'A12',t:'Documentación',r:['RN13'],pts:3,k:['KDoc en clases y métodos','HTML con Dokka','README con la estructura']},
+  {s:3,p:'A',c:'A13',t:'Revisión de seguridad y validación',r:['RN12'],pts:2,k:['Repasar reglas','Validar longitudes y rangos en las reglas']},
+  {s:3,p:'B',c:'B10',t:'Juego «¿Qué mesa es?»',r:['RF26'],pts:5,k:['20 s por pregunta','4 opciones','Audio de acierto y fallo','Puntuación final','Top 10 del día']},
+  {s:3,p:'B',c:'B11',t:'Pantalla de rankings',r:['RF27','RF28','RF29'],pts:3,k:['Pestañas día, mes y año','Podio','Tu posición marcada']},
+  {s:3,p:'B',c:'B12',t:'Mis reservas',r:['+'],pts:3,k:['Próximas y pasadas','Anular con confirmación','Valorar si ya has jugado']},
+  {s:3,p:'B',c:'B13',t:'Filtro por jugadores y orden por precio',r:['+'],pts:2,k:['«¿Cuántos sois?»','Ordenar por precio']},
+  {s:3,p:'C',c:'C8',t:'Partidas abiertas',r:['+'],pts:5,k:['Abrir plazas al reservar: juego y nivel','Apuntarse','Salir','Plazas que quedan']},
+  {s:3,p:'C',c:'C9',t:'Perfil',r:['RF30'],pts:2,k:['Ver perfil','Editar nombre, foto y juego favorito','Estadísticas']},
+  {s:3,p:'C',c:'C10',t:'Idiomas',r:['RN01'],pts:2,k:['values/','values-ca/','values-en/','Selector en Configuración']},
+  {s:3,p:'C',c:'C11',t:'Accesibilidad',r:['RN05'],pts:3,k:['Tamaño de letra','Alto contraste','Letra para dislexia','Modo oscuro','Zonas táctiles de 48 dp','contentDescription','Nada que dependa solo del color']},
+  {s:3,p:'C',c:'C12',t:'Pruebas en tamaños',r:['RN03'],pts:1,k:['Todas las pantallas a 360, 393 y 412 dp']},
+  {s:3,p:'T',c:'T1',t:'Bug bash',r:[],pts:0,k:['1 h cada uno probando pantallas de otra persona','Una tarjeta por fallo en Backlog']},
+  {s:3,p:'T',c:'T2',t:'Comprobar requisitos',r:[],pts:0,k:['Recorrer RF01-RF30','Recorrer RN01-RN17','Marcar cada uno en el planteamiento']},
+  {s:3,p:'T',c:'T3',t:'Entrega',r:[],pts:0,k:['APK firmado','Documentación Dokka','Demo de 5 minutos']}
+];
+
+const KEY = 'tirada-sprints-v1';
+let ST = JSON.parse(localStorage.getItem(KEY) || '{}');   // {"A1:0":true}
+let WHO = 'all', Q = '', OPEN = new Set();
+const save = () => localStorage.setItem(KEY, JSON.stringify(ST));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const doneOf = c => c.k.filter((_, i) => ST[c.c+':'+i]).length;
+const visible = c => (WHO === 'all' || c.p === WHO) &&
+  (!Q || (c.c+' '+c.t+' '+c.r.join(' ')+' '+c.k.join(' ')).toLowerCase().includes(Q));
+const tagCls = r => r === '+' ? 'plus' : r.slice(0,2).toLowerCase();
+const tagTxt = r => r === '+' ? '+ añadido' : r;
+const chev = '<svg class="chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+
+function cardHtml(c){
+  const d = doneOf(c), n = c.k.length, full = d === n;
+  return '<article class="card'+(full?' done':'')+(OPEN.has(c.c)?' open':'')+'" id="card-'+c.c+'" style="--area:'+PEOPLE[c.p].col+'">'
+    + '<div class="ctop" onclick="clickTop(event,\''+c.c+'\')">'
+    + '<span class="code">'+c.c+'</span><span class="ttl">'+esc(c.t)+'</span>'
+    + (c.pts ? '<span class="ptsb" title="'+c.pts+' puntos">'+c.pts+'</span>' : '') + '<button class="tgl" aria-expanded="'+OPEN.has(c.c)+'" aria-label="'+(OPEN.has(c.c)?'Ocultar':'Ver')+' los pasos de '+c.c+'" onclick="event.stopPropagation();toggle(\''+c.c+'\')">' + chev + '</button></div>'
+    + (c.r.length ? '<div class="tags">'+c.r.map(r => '<span class="tag '+tagCls(r)+'">'+tagTxt(r)+'</span>').join('')+'</div>' : '')
+    + '<div class="meta"><span>'+d+'/'+n+'</span><span class="bar2"><i style="width:'+(d/n*100)+'%"></i></span></div>'
+    + '<ul class="check">'+c.k.map((k, i) => '<li><input type="checkbox" id="k-'+c.c+'-'+i+'" aria-labelledby="t-'+c.c+'-'+i+'" '+(ST[c.c+':'+i]?'checked':'')+' onchange="tick(\''+c.c+'\','+i+',this.checked)"><span id="t-'+c.c+'-'+i+'">'+esc(k)+'</span></li>').join('')+'</ul>'
+    + '</article>';
+}
+
+function render(){
+  const board = document.getElementById('board');
+  board.innerHTML = SPRINTS.map(sp => {
+    const all = CARDS.filter(c => c.s === sp.n);
+    const steps = all.reduce((a, c) => a + c.k.length, 0), done = all.reduce((a, c) => a + doneOf(c), 0);
+    const pct = Math.round(done / steps * 100);
+    const groups = ['A','B','C','T'].map(p => {
+      const cs = all.filter(c => c.p === p && visible(c));
+      if(!cs.length) return '';
+      const pts = all.filter(c => c.p === p).reduce((a, c) => a + c.pts, 0);
+      return '<div class="grp"><div class="grph"><span class="p"><i style="background:'+PEOPLE[p].col+'">'+(p==='T'?'★':p)+'</i>'+PEOPLE[p].name+'</span>'
+        + (pts ? '<span class="pts">'+pts+' pts</span>' : '') + '</div>' + cs.map(cardHtml).join('') + '</div>';
+    }).join('');
+    return '<section class="col" aria-labelledby="sp'+sp.n+'"><div class="colhead">'
+      + '<div class="n"><span class="num">Semana '+sp.n+'</span><h2 id="sp'+sp.n+'">'+esc(sp.title)+'</h2></div>'
+      + '<p class="goal">'+esc(sp.goal)+'</p>'
+      + '<div class="prog" role="progressbar" aria-valuenow="'+pct+'" aria-valuemin="0" aria-valuemax="100" aria-label="Progreso del sprint '+sp.n+'"><i style="width:'+pct+'%"></i></div>'
+      + '<div class="progt">'+done+' de '+steps+' pasos · '+pct+' %</div></div>'
+      + '<div class="colbody">' + (groups || '<p style="margin:4px;color:var(--text-2)">Ninguna tarjeta coincide.</p>')
+      + '<div class="review"><b>Revisión del viernes.</b> '+esc(sp.review)+'</div></div></section>';
+  }).join('');
+  renderStats();
+}
+
+function renderStats(){
+  const cards = CARDS.filter(c => WHO === 'all' || c.p === WHO);
+  const fin = cards.filter(c => doneOf(c) === c.k.length).length;
+  const pts = cards.reduce((a, c) => a + c.pts, 0);
+  document.getElementById('stats').innerHTML =
+    '<div class="stat"><b>'+cards.length+'</b><span>tarjetas</span></div>'
+    + '<div class="stat"><b>'+fin+'</b><span>terminadas</span></div>'
+    + '<div class="stat"><b>'+pts+'</b><span>puntos</span></div>';
+}
+
+function toggle(code){ OPEN.has(code) ? OPEN.delete(code) : OPEN.add(code); render(); document.querySelector('#card-'+code+' .tgl').focus(); }
+/* pulsar la cabecera abre la tarjeta, salvo si se está seleccionando texto */
+function clickTop(e, code){ if(String(window.getSelection()).length) return; toggle(code); }
+function tick(code, i, v){ if(v) ST[code+':'+i] = true; else delete ST[code+':'+i]; save(); render();
+  const el = document.querySelector('#card-'+code+' .check li:nth-child('+(i+1)+') input'); if(el) el.focus(); }
+
+function buildWho(){
+  const opts = [['all','Todos',null]].concat(['A','B','C'].map(p => [p, PEOPLE[p].name, PEOPLE[p].col]));
+  document.getElementById('who').innerHTML = opts.map(([k, l, col]) =>
+    '<button class="chip" aria-pressed="'+(WHO===k)+'" onclick="WHO=\''+k+'\';buildWho();render()">'+(col?'<span class="dot" style="background:'+col+'"></span>':'')+l+'</button>').join('');
+}
+
+function buildTeam(){
+  document.getElementById('team').innerHTML = ['A','B','C'].map(p => {
+    const pts = [1,2,3].map(s => CARDS.filter(c => c.p === p && c.s === s).reduce((a, c) => a + c.pts, 0));
+    return '<div class="mem"><span class="av" style="background:'+PEOPLE[p].col+'">'+p+'</span><div><b>'+PEOPLE[p].name+'</b>'
+      + '<p>'+PEOPLE[p].desc+'</p><p><b>'+pts.join(' + ')+'</b> puntos por sprint</p></div></div>';
+  }).join('');
+}
+
+function buildCov(){
+  const map = {};
+  CARDS.forEach(c => c.r.forEach(r => { if(r !== '+') (map[r] = map[r] || []).push(c.c); }));
+  const list = (pre, n) => Array.from({length:n}, (_, i) => pre + String(i+1).padStart(2,'0'));
+  const extra = {RN04:['C6']};
+  const cell = r => { const cs = (map[r] || extra[r] || []);
+    return '<button class="req '+r.slice(0,2).toLowerCase()+'" onclick="goTo(\''+(cs[0]||'')+'\')" title="'+r+': '+cs.join(', ')+'">'+r+'<small>'+(cs.join(' ')||'—')+'</small></button>'; };
+  document.getElementById('cov').innerHTML =
+    '<div class="covh">Funcionales · 30</div><div class="cov">'+list('RF',30).map(cell).join('')+'</div>'
+    + '<div class="covh">No funcionales · 17</div><div class="cov">'+list('RN',17).map(cell).join('')+'</div>';
+}
+
+function goTo(code){
+  if(!code) return;
+  WHO = 'all'; Q = ''; document.getElementById('q').value = ''; OPEN.add(code); buildWho(); render();
+  const el = document.getElementById('card-'+code);
+  el.scrollIntoView({block:'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+  el.classList.add('hl'); el.querySelector('.tgl').focus({preventScroll:true});
+}
+
+document.getElementById('q').addEventListener('input', e => { Q = e.target.value.trim().toLowerCase(); render(); });
+document.getElementById('openAll').addEventListener('click', e => {
+  const all = OPEN.size < CARDS.length; OPEN = new Set(all ? CARDS.map(c => c.c) : []);
+  e.target.textContent = all ? 'Cerrar todas' : 'Abrir todas'; render();
+});
+const darkBtn = document.getElementById('dark');
+function setDark(v){ document.body.classList.toggle('dark', v); darkBtn.setAttribute('aria-pressed', v); darkBtn.textContent = v ? 'Modo claro' : 'Modo oscuro'; localStorage.setItem(KEY+'-dark', v ? '1' : ''); }
+darkBtn.addEventListener('click', () => setDark(!document.body.classList.contains('dark')));
+setDark(!!localStorage.getItem(KEY+'-dark'));
+
+document.getElementById('nCards').textContent = CARDS.length;
+buildWho(); buildTeam(); buildCov(); render();
+</script>
+</body>
+</html>

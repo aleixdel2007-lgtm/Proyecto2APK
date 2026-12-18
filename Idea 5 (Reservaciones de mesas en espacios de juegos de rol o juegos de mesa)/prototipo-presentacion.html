@@ -870,11 +870,6 @@ body{
 .errbar b{color:#fff}
 .errbar button{margin-left:auto; flex:0 0 auto; background:none; border:1px solid rgba(229,72,77,.5); color:#fff; border-radius:99px; padding:5px 11px; font:inherit; font-size:11.5px; font-weight:650; cursor:pointer}
 .toast.bad svg{color:#F5A3A5}
-.offline{
-  display:none; align-items:center; gap:7px; padding:5px 18px; font-size:10.5px; font-weight:700; letter-spacing:.06em;
-  text-transform:uppercase; background:rgba(255,194,71,.12); color:#FFD689; flex:0 0 auto; z-index:29;
-}
-.offline.on{display:flex}
 
 /* ====== RN05: accesibilidad ====== */
 :focus-visible{outline:2.5px solid var(--pr-bright); outline-offset:2px}
@@ -886,12 +881,6 @@ body{
   --pr:#7C4DFF; --pr-bright:#D6C8FF;
 }
 .screen.hc .ph::after{color:#fff}
-.screen.dys{--sans:Verdana,'Atkinson Hyperlegible','OpenDyslexic',Tahoma,sans-serif}
-.screen.dys .view{letter-spacing:.025em; word-spacing:.08em}
-.screen.dys .view p,.screen.dys .logc .tx{line-height:1.8}
-.screen.big-t .iconbtn{width:44px; height:44px; flex-basis:44px}
-.screen.big-t .chip{padding:11px 16px}
-.screen.big-t .tinybtn{padding:10px 14px}
 .screen.rm *{animation:none !important; transition:none !important}
 
 /* ====== RN03: tamaños de móvil ====== */
@@ -948,7 +937,7 @@ body{
 .hero h1{font-size:27px; font-weight:800; letter-spacing:-.03em; color:var(--ink)}
 
 /* fuera mayúsculas forzadas */
-.kv .i .l,.rolebar,.offline,.sheet .grp>.gl,.panel .label,.day .w,.turn .st,.qscore .l,.nav-list .sep-lbl,.pill,.ph::after,.bkrow .hr2 .d{
+.kv .i .l,.rolebar,.sheet .grp>.gl,.panel .label,.day .w,.turn .st,.qscore .l,.nav-list .sep-lbl,.pill,.ph::after,.bkrow .hr2 .d{
   text-transform:none; letter-spacing:0;
 }
 .panel .label{font-family:var(--disp); font-size:14px; color:var(--ink); font-weight:780}
@@ -974,7 +963,6 @@ body{
 .statusbar{color:var(--ink)}
 .rolebar{background:var(--red); color:var(--ink); border-bottom:2px solid var(--ink)}
 .rolebar .dot{background:var(--ink)}
-.offline{background:var(--yellow); color:var(--ink); border-bottom:2px solid var(--ink)}
 .appbar{background:linear-gradient(180deg,var(--bg) 72%,rgba(246,243,255,0))}
 .iconbtn{background:#fff; border:2px solid var(--ink); color:var(--ink)}
 .iconbtn:hover{background:var(--yellow); color:var(--ink)}
@@ -1466,6 +1454,23 @@ body{
 </style>
 
 <style>
+/* ===== Empresas y locales ===== */
+.trk{display:flex; align-items:flex-start; margin:12px 0 6px}
+.trk .st{flex:1; text-align:center; font-size:10.5px; font-weight:700; color:var(--muted); position:relative; line-height:1.25; padding:0 2px}
+.trk .st .dt{width:26px; height:26px; border-radius:50%; margin:0 auto 6px; display:grid; place-items:center; border:2px solid var(--ink); background:var(--surface-2); font-size:11px; font-weight:800; color:var(--ink); position:relative; z-index:1}
+.trk .st::before{content:''; position:absolute; top:12px; left:-50%; width:100%; height:3px; background:var(--ink); opacity:.22; z-index:0}
+.trk .st:first-child::before{display:none}
+.trk .st.done .dt{background:var(--teal)}
+.trk .st.cur .dt{background:var(--yellow); box-shadow:2px 2px 0 var(--ink)}
+.trk .st.bad .dt{background:var(--red); color:#fff}
+.trk .st.done,.trk .st.cur,.trk .st.bad{color:var(--ink)}
+.trk .st.done::before,.trk .st.cur::before,.trk .st.bad::before{opacity:1}
+.pin.vnew{z-index:5}
+.pin.vnew .lbl{background:var(--yellow); color:var(--ink)}
+.pin.vnew .lbl::after{border-top-color:var(--ink)}
+</style>
+
+<style>
 /* ============================================================
    MODO PRESENTACIÓN — para compartir pantalla en clase
    Móvil grande y centrado; menú compacto pegado a la izquierda.
@@ -1642,7 +1647,6 @@ body{display:block; padding:0}
       </div>
 
       <div class="rolebar" id="rolebar"><span class="dot"></span><span id="rolebarTxt"></span></div>
-      <div class="offline" id="offbar" role="status"></div>
       <div class="pushn" id="pushn" role="status" aria-live="polite"></div>
       <div class="sysdlg-bg" id="sysdlg" role="dialog" aria-modal="true" aria-labelledby="sysQ"><div class="sysdlg"><div class="ic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></div><p id="sysQ"></p><button id="sysA" onclick="sysAnswer(true)"></button><button class="sec" id="sysD" onclick="sysAnswer(false)"></button><div class="cap" id="sysCap"></div></div></div>
 
@@ -1667,6 +1671,10 @@ body{display:block; padding:0}
       <section class="page auth" id="p-recover"><div class="view" id="recoverView"></div></section>
       <section class="page" id="p-config"><div class="view" id="configView"></div></section>
       <section class="page" id="p-notifs"><div class="view" id="notifsView"></div></section>
+      <section class="page" id="p-bizform"><div class="view" id="bizformView"></div></section>
+      <section class="page" id="p-bizadm"><div class="view" id="bizadmView"></div></section>
+      <section class="page" id="p-venueform"><div class="view" id="venueFormView"></div></section>
+      <section class="page" id="p-venue"><div class="view" id="venueView"></div></section>
 
       <div class="sheetbg" id="sheetbg" onclick="closeSheet()"></div>
       <div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
@@ -1878,14 +1886,11 @@ es:{
   'cfg.a11y':"Accesibilidad", 'cfg.fs':"Tamaño de la letra", 'cfg.fsS':"Todo crece en proporción, también los botones.",
   'cfg.fsN':"Normal", 'cfg.fsL':"Grande", 'cfg.fsXL':"Muy grande",
   'cfg.hc':"Alto contraste", 'cfg.hcS':"Máximo contraste de texto y bordes.",
-  'cfg.dys':"Letra para dislexia", 'cfg.dysS':"Tipografía más legible, con más espacio entre letras y líneas.",
-  'cfg.big':"Botones más grandes", 'cfg.bigS':"Zonas táctiles de 48 dp como mínimo.",
   'cfg.rm':"Reducir animaciones", 'cfg.rmS':"Quita transiciones y parpadeos.",
   'cfg.a11yS':"Además: todo tiene etiqueta para TalkBack y nada depende solo del color.",
   'cfg.role':"Rol (solo de la maqueta)", 'cfg.roleS':"En la app final el rol viene de la cuenta.", 'cfg.adminS':"Gestiona categorías y modera valoraciones",
   'cfg.rolebar':"Estás viendo la app como administrador",
-  'cfg.demo':"Simulación (solo de la maqueta)", 'cfg.offline':"Sin conexión", 'cfg.offlineS':"Para ver cómo se gestionan los errores al guardar.",
-  'cfg.offbar':"Sin conexión · no se guardará nada", 'cfg.catsS':"Ver y buscar categorías"
+  'cfg.catsS':"Ver y buscar categorías"
 },
 ca:{
   'dec':",", 'dow':"dg,dl,dt,dc,dj,dv,ds", 'mon':"gen,febr,març,abr,maig,juny,jul,ag,set,oct,nov,des",
@@ -2069,14 +2074,11 @@ ca:{
   'cfg.a11y':"Accessibilitat", 'cfg.fs':"Mida de la lletra", 'cfg.fsS':"Tot creix en proporció, també els botons.",
   'cfg.fsN':"Normal", 'cfg.fsL':"Gran", 'cfg.fsXL':"Molt gran",
   'cfg.hc':"Contrast alt", 'cfg.hcS':"Màxim contrast de text i vores.",
-  'cfg.dys':"Lletra per a dislèxia", 'cfg.dysS':"Tipografia més llegible, amb més espai entre lletres i línies.",
-  'cfg.big':"Botons més grans", 'cfg.bigS':"Zones tàctils de 48 dp com a mínim.",
   'cfg.rm':"Reduir animacions", 'cfg.rmS':"Treu transicions i parpelleigs.",
   'cfg.a11yS':"A més: tot té etiqueta per a TalkBack i res no depèn només del color.",
   'cfg.role':"Rol (només de la maqueta)", 'cfg.roleS':"A l'app final el rol ve del compte.", 'cfg.adminS':"Gestiona categories i modera valoracions",
   'cfg.rolebar':"Estàs veient l'app com a administrador",
-  'cfg.demo':"Simulació (només de la maqueta)", 'cfg.offline':"Sense connexió", 'cfg.offlineS':"Per veure com es gestionen els errors en desar.",
-  'cfg.offbar':"Sense connexió · no es desarà res", 'cfg.catsS':"Veure i cercar categories"
+  'cfg.catsS':"Veure i cercar categories"
 },
 en:{
   'dec':".", 'dow':"Sun,Mon,Tue,Wed,Thu,Fri,Sat", 'mon':"Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec",
@@ -2260,14 +2262,11 @@ en:{
   'cfg.a11y':"Accessibility", 'cfg.fs':"Text size", 'cfg.fsS':"Everything scales, buttons included.",
   'cfg.fsN':"Normal", 'cfg.fsL':"Large", 'cfg.fsXL':"Extra large",
   'cfg.hc':"High contrast", 'cfg.hcS':"Maximum contrast for text and borders.",
-  'cfg.dys':"Dyslexia-friendly font", 'cfg.dysS':"A more legible typeface with extra letter and line spacing.",
-  'cfg.big':"Bigger buttons", 'cfg.bigS':"Touch targets of at least 48 dp.",
   'cfg.rm':"Reduce motion", 'cfg.rmS':"Removes transitions and blinking.",
   'cfg.a11yS':"Also: everything is labelled for TalkBack and nothing relies on colour alone.",
   'cfg.role':"Role (mock-up only)", 'cfg.roleS':"In the real app the role comes from the account.", 'cfg.adminS':"Manages categories and moderates reviews",
   'cfg.rolebar':"You are viewing the app as administrator",
-  'cfg.demo':"Simulation (mock-up only)", 'cfg.offline':"Offline", 'cfg.offlineS':"To see how saving errors are handled.",
-  'cfg.offbar':"Offline · nothing will be saved", 'cfg.catsS':"View and search categories"
+  'cfg.catsS':"View and search categories"
 }
 };
 
@@ -2276,8 +2275,8 @@ en:{
    ============================================================ */
 let LANG = 'es';
 let ROLE = 'user';
-let OFFLINE = false;                 /* RN08: simulación de red caída */
-let A11Y = {fs:'', hc:false, dys:false, big:false, rm:false, dark:false};
+let OFFLINE = false;                 /* red siempre disponible (ya no hay simulación de «sin conexión») */
+let A11Y = {fs:'', hc:false, rm:false, dark:false};
 /* + textos del quiz de preguntas y de las notificaciones */
 Object.assign(I18N.es, {
   'home.playT':"¿Cuánto sabes de juegos?", 'home.playS':"20 segundos de preguntas sobre juegos de mesa, rol y cartas.",
@@ -2780,10 +2779,10 @@ const RNS = [
   {k:'RN02', s:'home',    t:"Un solo sistema: violeta + negro, una familia tipográfica, iconos de trazo"},
   {k:'RN03', s:null,      t:"Responsive: prueba los tres tamaños de móvil sobre el dispositivo", fn:"setSize('s-sm')"},
   {k:'RN04', s:'rate',    t:"Nada se puede hacer a medias: botones que explican por qué no, sin incoherencias"},
-  {k:'RN05', s:'config',  t:"Letra grande, alto contraste, letra para dislexia, botones grandes, sin animaciones"},
+  {k:'RN05', s:'config',  t:"Letra grande, alto contraste y sin animaciones"},
   {k:'RN06', s:'explore', t:"Nunca se congela: esqueletos de carga y botones con estado «Guardando…»", fn:"showSkeleton()"},
   {k:'RN07', s:'reserve', t:"Reservar en tres toques: día, turno, confirmar"},
-  {k:'RN08', s:'config',  t:"Errores descriptivos: activa «Sin conexión» y prueba a guardar"},
+  {k:'RN08', s:'bizform', t:"Errores descriptivos: cada campo de la solicitud de empresa dice qué falla y cómo arreglarlo"},
   {k:'RN09', s:null,      t:"Código: modelos de datos, interfaces de repositorio y ViewModels", code:1},
   {k:'RN10', s:null,      t:"Código: paquetes data / domain / ui / di / util", code:1},
   {k:'RN11', s:null,      t:"Código: componentes Compose reutilizados (fila de mesa, estrellas, turno)", code:1},
@@ -2804,7 +2803,7 @@ function go(id, push=true){
   $$('#screenNav button').forEach(b => b.setAttribute('aria-current', b.dataset.id===id ? 'true' : 'false'));
   const isAuth = AUTH.indexOf(id) >= 0;
   $('#bnav').style.display = isAuth ? 'none' : 'flex';
-  $('#fab').style.display  = (isAuth || NO_FAB.indexOf(id) >= 0) ? 'none' : 'grid';
+  $('#fab').style.display  = (isAuth || NO_FAB.indexOf(id) >= 0 || !canPublish()) ? 'none' : 'grid';
   $('#rolebar').classList.toggle('on', isAdmin() && !isAuth);
   topOffset();
   if(id !== 'quiz') stopQuiz(true);
@@ -2817,19 +2816,21 @@ function renderAny(id){
   const R = {home:renderHome, explore:renderExplore, map:renderMap, item:renderItem, reserve:renderReserve,
     bookings:renderBookings, party:renderParty, rate:renderRate, itemform:renderItemForm, cats:renderCats,
     cat:renderCat, catform:renderCatForm, quiz:renderQuiz, ranks:renderRanks, me:renderMe,
-    profileform:renderProfileForm, login:renderLogin, signup:renderSignup, recover:renderRecover, config:renderConfig, notifs:renderNotifs};
+    profileform:renderProfileForm, login:renderLogin, signup:renderSignup, recover:renderRecover, config:renderConfig, notifs:renderNotifs,
+    bizform:renderBizForm, bizadm:renderBizAdm, venueform:renderVenueForm, venue:renderVenue};
   if(R[id]) R[id]();
 }
 /* desde el panel gris de revisión */
 function navTo(id){
   stack = [];
+  if(bizNavTo(id)) return;
   if((id === 'catform') && !isAdmin()){ setRole('admin'); toast(t('cfg.rolebar')); }
   if(id === 'item')       { currentItemId = 1; }
   if(id === 'cat')        { currentCatId = 1; }
   if(id === 'reserve')    { openReserve(2, true); return; }
   if(id === 'rate')       { openRate(2, true); return; }
   if(id === 'party')      { currentPartyId = 7; }
-  if(id === 'itemform')   { openItemForm(null, true); return; }
+  if(id === 'itemform')   { ensureDemoBiz(); openItemForm(null, true); return; }
   if(id === 'catform')    { openCatForm(null, true); return; }
   if(id === 'profileform'){ openProfileForm(true); return; }
   renderAny(id); go(id, false);
@@ -3147,6 +3148,7 @@ function renderMap(){
       + '<span class="lbl">'+it.min+'–'+it.max+' · '+fprice(it.price)+'</span>'
       + '<svg width="30" height="38" viewBox="0 0 30 38" aria-hidden="true"><path d="M15 37s13-12.4 13-22A13 13 0 0 0 2 15c0 9.6 13 22 13 22z" fill="'+catColor(it.cat)+'" stroke="#1B1340" stroke-width="2.5"/><circle cx="15" cy="15" r="4.5" fill="#fff" stroke="#1B1340" stroke-width="2"/></svg></button>';
   });
+  h += venuePins(W, H);
   h += '</div>';
   h += '<div style="position:absolute;top:14px;left:18px;z-index:6"><button class="iconbtn" onclick="back()" aria-label="'+t('a11y.back')+'">'+ICON.back+'</button></div>';
   h += '<button class="chip on" style="position:absolute;top:16px;left:50%;transform:translateX(-50%);z-index:6" onclick="cycleRadius()" aria-label="'+t('a11y.layers')+'">'+(RAD ? t('map.radius',{n:RAD}) : t('map.all'))+'</button>';
@@ -3179,6 +3181,7 @@ function renderItem(){
     + '<div class="i"><div class="l">'+t('i.turns')+'</div><div class="v">'+it.turns.map(k => t('turn.'+k)).join(', ')+'</div></div>'
     + '<div class="i"><div class="l">'+t('m.author')+'</div><div class="v">'+esc(au.name)+'</div></div>'
     + '<div class="i"><div class="l">'+t('m.created')+'</div><div class="v">'+fdate(pubDate(it))+'</div></div></div>';
+  h += venueLink(it);
   h += '<div class="sect"><h3>'+t('i.desc')+'</h3></div><p style="font-size:13.5px;color:var(--text-2);line-height:1.65">'+esc(it.desc)+'</p>';
   h += '<div class="sect"><h3>'+t('i.amen')+'</h3></div>' + amenList(it, true);
   /* turnos de hoy */
@@ -3516,7 +3519,7 @@ function renderItemForm(){
                 : '<button class="addph" style="height:132px" onclick="IF.photo=\'g\'+(1+Math.floor(Math.random()*8));delete IF.err.photo;renderItemForm()"><span class="in">'+ICON.cam+t('if.photoAdd')+'</span></button>')
     + (IF.err.photo ? '<div class="err" role="alert">'+IF.err.photo+'</div>' : '<div class="hint">'+t('if.photoS')+'</div>') + '</div>';
   h += fld('name', t('if.name'), IF.name, {req:1, ph:t('if.namePh'), max:60});
-  h += fld('local', t('if.local'), IF.local, {req:1, ph:t('if.localPh'), max:60});
+  h += venueFld();
   h += fld('desc', t('if.desc'), IF.desc, {req:1, area:1, max:160, ph:t('if.descPh')});
   h += '<div class="field '+(IF.err.cat?'bad':'')+'"><label>'+t('if.cat')+' <span style="color:var(--pr-bright)">*</span></label><div class="chips" style="padding:0;flex-wrap:wrap">'
     + CATS.map(c => '<button class="chip '+(IF.cat===c.id?'on':'')+'" onclick="IF.cat='+c.id+';delete IF.err.cat;renderItemForm()">'+esc(c.name)+'</button>').join('') + '</div>'
@@ -3533,9 +3536,11 @@ function renderItemForm(){
     + AMEN.map(a => '<button class="chip '+(IF.amen.indexOf(a)>=0?'on':'')+'" onclick="toggleIn(IF.amen,\''+a+'\');renderItemForm()">'+t('am.'+a)+'</button>').join('') + '</div></div>';
   /* RF10: GPS automático o manual */
   h += '<div class="field"><label>'+t('if.gps')+' <span style="color:var(--pr-bright)">*</span></label><div class="opts">'
-    + '<button class="optrow '+(IF.gps==='auto'?'on':'')+'" onclick="IF.gps=\'auto\';IF.err={};renderItemForm()"><div class="mid"><div class="t">'+t('if.gpsAuto')+'</div><div class="s">'+t('if.gpsAutoS')+'</div></div><span class="ra"></span></button>'
+    + ifVenueGpsOpt() + '<button class="optrow '+(IF.gps==='auto'?'on':'')+'" onclick="IF.gps=\'auto\';IF.err={};renderItemForm()"><div class="mid"><div class="t">'+t('if.gpsAuto')+'</div><div class="s">'+t('if.gpsAutoS')+'</div></div><span class="ra"></span></button>'
     + '<button class="optrow '+(IF.gps==='manual'?'on':'')+'" onclick="IF.gps=\'manual\';renderItemForm()"><div class="mid"><div class="t">'+t('if.gpsManual')+'</div><div class="s">'+t('if.gpsManualS')+'</div></div><span class="ra"></span></button></div>';
-  if(IF.gps==='auto'){
+  if(IF.gps==='venue'){
+    h += ifVenueGpsCard();
+  } else if(IF.gps==='auto'){
     h += IF.read ? '<div class="card" style="margin-top:10px;display:flex;gap:10px;align-items:center"><span style="color:var(--pr-bright)">'+ICON.gps+'</span><div style="flex:1"><div style="font-weight:640;font-variant-numeric:tabular-nums">'+IF.lat+', '+IF.lng+'</div><div style="font-size:11.5px;color:var(--muted)">'+t('if.acc',{n:7})+'</div></div><button class="tinybtn" onclick="readGps()">'+t('if.reread')+'</button></div>'
                  : '<button class="btn out sm" style="margin-top:10px" onclick="readGps(this)">'+ICON.gps+t('if.read')+'</button>';
     if(IF.err.gps) h += '<div class="err" role="alert" style="font-size:11.5px;color:#F5A3A5;margin-top:6px">'+IF.err.gps+'</div>';
@@ -3596,7 +3601,7 @@ function saveItem(btn){
   withNet(btn, function(){
     const data = {name:IF.name.trim(), local:IF.local.trim(), desc:IF.desc.trim(), cat:IF.cat, min:numOf(IF.min), max:numOf(IF.max),
       price:Math.round(numOf(IF.price)*100)/100, model:IF.model, turns:TURN_KEYS.filter(k => IF.turns.indexOf(k)>=0), amen:IF.amen.slice(),
-      lat:Number(numOf(IF.lat).toFixed(5)), lng:Number(numOf(IF.lng).toFixed(5)), g:IF.photo};
+      lat:Number(numOf(IF.lat).toFixed(5)), lng:Number(numOf(IF.lng).toFixed(5)), g:IF.photo, venue:IF.venue||null};
     if(IF.id){ Object.assign(itById(IF.id), data); currentItemId = IF.id; toastK('if.savedOk'); }
     else { const id = Math.max(0,...ITEMS.map(i=>i.id))+1; ITEMS.push(Object.assign({id:id, author:ME_ID, pub:0, pubAbs:Date.now()}, data)); currentItemId = id; toastK('if.createdOk'); }
     stack = stack.filter(s => s!=='itemform'); renderItem(); go('item', false);
@@ -3850,14 +3855,17 @@ function renderMe(){
   const best = Math.max(0, ...SCORES.filter(s => s.user===ME_ID).map(s => s.pts));
   let h = appbar(t('me.title'), {right:'<button class="iconbtn" onclick="renderConfig();go(\'config\')" aria-label="'+t('cfg.title')+'">'+ICON.cog+'</button>'}) + '<div class="pad">';
   h += '<div class="card" style="display:flex;gap:14px;align-items:center">'+avatar(u,'lg')+'<div style="flex:1;min-width:0"><div style="font-size:17px;font-weight:700">'+esc(u.name)+'</div>'
-    + '<div style="font-size:12px;color:var(--muted);margin-top:3px">'+esc(u.email)+'</div><div style="font-size:12px;color:var(--pr-bright);margin-top:4px;font-weight:600">'+esc(u.fav||'')+'</div></div></div>';
+    + '<div style="font-size:12px;color:var(--muted);margin-top:3px">'+esc(u.email)+'</div><div>'+acctBadge(u)+'</div><div style="font-size:12px;color:var(--pr-bright);margin-top:4px;font-weight:600">'+esc(u.fav||'')+'</div></div></div>';
   if(u.bio) h += '<p style="font-size:13px;color:var(--text-2);margin-top:12px;line-height:1.6">'+esc(u.bio)+'</p>';
   h += '<button class="btn out" style="margin-top:12px" onclick="openProfileForm()">'+ICON.edit+t('me.edit')+'</button>';
   h += '<div class="stats" style="margin-top:14px"><div class="statb"><div class="n">'+mineIts.length+'</div><div class="l">'+t('home.sMine')+'</div></div>'
     + '<div class="statb"><div class="n">'+nRates+'</div><div class="l">'+t('me.rates')+'</div></div>'
     + '<div class="statb"><div class="n">'+best+'</div><div class="l">'+t('home.sQuiz')+'</div></div></div>';
-  h += '<div class="sect"><h3>'+t('me.mine')+'</h3></div>';
-  h += mineIts.length ? mineIts.map(itemRow).join('') : emptyBox(ICON.plus, t('me.noMineT'), t('me.noMineB'), {fn:'openItemForm(null)', lbl:t('if.new')});
+  h += bizMeBlock();
+  if(isBizU(u)){
+    h += '<div class="sect"><h3>'+t('me.mine')+'</h3></div>';
+    h += mineIts.length ? mineIts.map(itemRow).join('') : emptyBox(ICON.plus, t('me.noMineT'), t('me.noMineB'), {fn:'openItemForm(null)', lbl:t('if.new')});
+  }
   h += '<div class="hr"></div>'
     + '<button class="linkrow" onclick="renderConfig();go(\'config\')">'+ICON.cog+'<div class="mid"><div class="t">'+t('cfg.title')+'</div><div class="s">'+t('me.cfgS')+'</div></div>'+ICON.chev+'</button>'
     + '<button class="linkrow" style="margin-top:9px" onclick="renderCats();go(\'cats\')">'+ICON.flag+'<div class="mid"><div class="t">'+t('c.title')+'</div></div>'+ICON.chev+'</button>'
@@ -3946,6 +3954,7 @@ function renderSignup(){
   h += pwField('suPass2', AU.pass2, 'AU.pass2=this.value;suChk()', t('au.pass2'), mism ? t('au.pass2Err') : '');
   h += '<div class="chk '+(AU.terms?'on':'')+'" role="checkbox" tabindex="0" aria-checked="'+AU.terms+'" onclick="AU.terms=!AU.terms;renderSignup()" onkeydown="if(event.key===\' \'||event.key===\'Enter\'){event.preventDefault();AU.terms=!AU.terms;renderSignup()}"><span class="bx">'+ICON.chk+'</span><span>'+t('au.terms')+'</span></div>';
   h += '<button class="btn" id="suBtn" style="margin-top:18px" '+(suReady()?'':'disabled')+' onclick="doSignup(this)">'+t('au.signup')+'</button>';
+  h += '<div style="margin:12px -18px 0">'+noteIn(t('biz.signupNote'))+'</div>';
   h += '<p class="legal">'+t('au.signupWhy')+'</p></div>';
   $('#signupView').innerHTML = h;
 }
@@ -3994,8 +4003,6 @@ function renderConfig(){
   h += '<div class="card" style="padding:12px 14px"><div style="display:flex;gap:12px;align-items:center"><span style="color:var(--pr-bright)">'+ICON.text+'</span><div style="flex:1"><div style="font-size:13.5px;font-weight:620">'+t('cfg.fs')+'</div><div style="font-size:11.5px;color:var(--muted);margin-top:3px">'+t('cfg.fsS')+'</div></div></div>'
     + '<div class="segs" style="margin-top:10px">' + [['',t('cfg.fsN')],['fs-l',t('cfg.fsL')],['fs-xl',t('cfg.fsXL')]].map(o => '<button class="'+(A11Y.fs===o[0]?'on':'')+'" onclick="setA11y(\'fs\',\''+o[0]+'\')">'+o[1]+'</button>').join('') + '</div></div>';
   h += sw(A11Y.hc, "setA11y('hc')", ICON.contrast, t('cfg.hc'), t('cfg.hcS'));
-  h += sw(A11Y.dys, "setA11y('dys')", ICON.text, t('cfg.dys'), t('cfg.dysS'));
-  h += sw(A11Y.big, "setA11y('big')", ICON.hand, t('cfg.big'), t('cfg.bigS'));
   h += sw(A11Y.rm, "setA11y('rm')", ICON.motion, t('cfg.rm'), t('cfg.rmS'));
   h += '<p style="font-size:11.5px;color:var(--muted);margin-top:8px;line-height:1.5">'+t('cfg.a11yS')+'</p>';
   /* + notificaciones */
@@ -4012,9 +4019,10 @@ function renderConfig(){
   h += '<button class="linkrow" style="margin-top:10px" onclick="demoPush()">'+ICON.bell+'<div class="mid"><div class="t">'+t('nt.test')+'</div><div class="s">'+t('nt.testS')+'</div></div>'+ICON.chev+'</button>';
   /* solo de la maqueta */
   h += '<div class="sect"><h3>'+t('cfg.role')+'</h3></div><div class="opts" role="radiogroup">'
-    + opt(ROLE==='user', "setRole('user');renderConfig()", t('m.user')) + opt(ROLE==='admin', "setRole('admin');renderConfig()", t('m.admin'), t('cfg.adminS')) + '</div>'
+    + opt(acctKind()==='cliente', "setAcct('cliente')", t('cfg.roleCli'), t('cfg.roleCliS')) + opt(acctKind()==='empresa', "setAcct('empresa')", t('cfg.roleBiz'), t('cfg.roleBizS'))
+    + opt(acctKind()==='admin', "setAcct('admin')", t('m.admin'), t('cfg.adminS')) + '</div>'
     + '<p style="font-size:11.5px;color:var(--muted);margin-top:8px;line-height:1.5">'+t('cfg.roleS')+'</p>';
-  h += '<div class="sect"><h3>'+t('cfg.demo')+'</h3></div>' + sw(OFFLINE, 'setOffline(!OFFLINE)', ICON.wifi, t('cfg.offline'), t('cfg.offlineS'));
+  if(isAdmin()) h += bizAdmLink();
   h += '<div class="sect"><h3>'+t('c.title')+'</h3></div><button class="linkrow" onclick="renderCats();go(\'cats\')">'+ICON.flag+'<div class="mid"><div class="t">'+t('c.title')+'</div><div class="s">'+t('cfg.catsS')+'</div></div>'+ICON.chev+'</button>';
   h += '</div>';
   $('#configView').innerHTML = h;
@@ -4024,17 +4032,16 @@ function setLang(l){
   buildChrome(); renderAll(); toastK('cfg.langOk');
 }
 function setRole(r){ ROLE = r; $('#rolebar').classList.toggle('on', isAdmin() && AUTH.indexOf(current)<0); topOffset(); renderAll(); }
-/* las franjas de rol y de «sin conexión» empujan el contenido hacia abajo */
+/* la franja de rol de administrador empuja el contenido hacia abajo */
 function topOffset(){
   const adm = isAdmin() && AUTH.indexOf(current)<0;
-  $('#screen').style.setProperty('--top', (30 + (adm?23:0) + (OFFLINE?23:0)) + 'px');
+  $('#screen').style.setProperty('--top', (30 + (adm?23:0)) + 'px');
 }
-function setOffline(v){ OFFLINE = v; $('#offbar').classList.toggle('on', v); topOffset(); $('#offbar').innerHTML = ICON.wifi + t('cfg.offbar'); renderConfig(); }
 function setA11y(k, v){
   if(k==='fs') A11Y.fs = v; else A11Y[k] = !A11Y[k];
   const s = $('#screen');
   s.classList.remove('fs-l','fs-xl'); if(A11Y.fs) s.classList.add(A11Y.fs);
-  s.classList.toggle('hc', A11Y.hc); s.classList.toggle('dark', A11Y.dark); s.classList.toggle('dys', A11Y.dys); s.classList.toggle('big-t', A11Y.big); s.classList.toggle('rm', A11Y.rm);
+  s.classList.toggle('hc', A11Y.hc); s.classList.toggle('dark', A11Y.dark); s.classList.toggle('rm', A11Y.rm);
   renderConfig();
 }
 /* RN03 */
@@ -4252,11 +4259,676 @@ function showPush(n){
 }
 function hidePush(){ clearTimeout(pushTimer); $('#pushn').classList.remove('on'); }
 
+/* ============================================================
+   + EMPRESAS Y LOCALES
+   Dos tipos de cuenta: cliente (reserva, se apunta, valora, juega) y
+   empresa (tiene un local y publica mesas). Se pide una cuenta de empresa
+   con una solicitud que revisa un administrador. En la app final:
+   Firestore (solicitudes/{uid}, locales/{id}) y Storage para el documento;
+   la aprobación la hace una Cloud Function que pone el claim «empresa».
+   ============================================================ */
+const BT = {
+ 'biz.cli':["Cliente","Client","Customer"],
+ 'biz.emp':["Empresa verificada","Empresa verificada","Verified business"],
+ 'biz.signupNote':["Toda cuenta nueva es de cliente: puedes reservar, apuntarte a partidas y valorar. Si tienes un local de juegos, podrás pedir una cuenta de empresa desde tu perfil.","Tots els comptes nous són de client: pots reservar, apuntar-te a partides i valorar. Si tens un local de jocs, podràs demanar un compte d'empresa des del teu perfil.","Every new account is a customer account: you can book, join games and review. If you run a game venue, you can ask for a business account from your profile."],
+ 'biz.askT':["¿Tienes un local de juegos?","Tens un local de jocs?","Do you run a game venue?"],
+ 'biz.askB':["Pide una cuenta de empresa para dar de alta tu local y publicar mesas. Un administrador revisa la solicitud.","Demana un compte d'empresa per donar d'alta el teu local i publicar taules. Un administrador revisa la sol·licitud.","Ask for a business account to register your venue and post tables. An admin reviews the request."],
+ 'biz.askBtn':["Solicitar cuenta de empresa","Sol·licitar compte d'empresa","Request a business account"],
+ 'biz.reviewT':["En revisión","En revisió","Under review"],
+ 'biz.s1':["Enviada","Enviada","Sent"],
+ 'biz.s2':["Revisión del administrador","Revisió de l'administrador","Admin review"],
+ 'biz.s3':["Aprobada","Aprovada","Approved"],
+ 'biz.s3x':["Rechazada","Rebutjada","Rejected"],
+ 'biz.sentOn':["Enviada {d}","Enviada {d}","Sent {d}"],
+ 'biz.view':["Ver la solicitud","Veure la sol·licitud","View the request"],
+ 'biz.rejT':["Solicitud rechazada","Sol·licitud rebutjada","Request rejected"],
+ 'biz.rejB':["Motivo: {r}. Corrige los datos y vuelve a enviarla.","Motiu: {r}. Corregeix les dades i torna-la a enviar.","Reason: {r}. Fix the details and send it again."],
+ 'biz.fixSend':["Corregir y reenviar","Corregir i reenviar","Fix and resend"],
+ 'biz.okT':["Cuenta de empresa activa","Compte d'empresa actiu","Business account active"],
+ 'biz.okB':["Ya puedes crear tu local y publicar mesas.","Ja pots crear el teu local i publicar taules.","You can now create your venue and post tables."],
+ 'biz.mkVenueT':["Crea tu local","Crea el teu local","Create your venue"],
+ 'biz.mkVenueB':["Sin local no puedes publicar mesas. Tardas un minuto.","Sense local no pots publicar taules. Trigues un minut.","Without a venue you cannot post tables. It takes a minute."],
+ 'biz.mkVenueBtn':["Crear mi local","Crear el meu local","Create my venue"],
+ 'biz.myVenue':["Mi local","El meu local","My venue"],
+ 'biz.formT':["Solicitud de empresa","Sol·licitud d'empresa","Business request"],
+ 'biz.formIntro':["Rellena los datos de la persona responsable y de la empresa. Un administrador los revisa antes de activar la cuenta.","Omple les dades de la persona responsable i de l'empresa. Un administrador les revisa abans d'activar el compte.","Fill in the details of the person in charge and the company. An admin reviews them before the account is activated."],
+ 'biz.secPerson':["Persona responsable","Persona responsable","Person in charge"],
+ 'biz.secCo':["Empresa","Empresa","Company"],
+ 'biz.secDoc':["Documentación","Documentació","Documents"],
+ 'biz.nombre':["Nombre","Nom","First name"],
+ 'biz.apellidos':["Apellidos","Cognoms","Surname"],
+ 'biz.dni':["DNI / NIE","DNI / NIE","DNI / NIE (ID number)"],
+ 'biz.tel':["Teléfono","Telèfon","Phone"],
+ 'biz.razon':["Razón social","Raó social","Company name (legal)"],
+ 'biz.cif':["CIF","CIF","CIF (tax ID)"],
+ 'biz.comercial':["Nombre comercial","Nom comercial","Trade name"],
+ 'biz.comercialS':["Es el nombre que verán los clientes.","És el nom que veuran els clients.","This is the name customers will see."],
+ 'biz.dom':["Domicilio fiscal","Domicili fiscal","Registered address"],
+ 'biz.domPh':["Calle, número, código postal y ciudad","Carrer, número, codi postal i ciutat","Street, number, postcode and city"],
+ 'biz.email':["Correo de contacto","Correu de contacte","Contact email"],
+ 'biz.eNombre':["Escribe tu nombre (mínimo 2 letras).","Escriu el teu nom (mínim 2 lletres).","Write your first name (2 letters minimum)."],
+ 'biz.eApe':["Escribe tus apellidos (mínimo 2 letras).","Escriu els teus cognoms (mínim 2 lletres).","Write your surname (2 letters minimum)."],
+ 'biz.eDniFmt':["El DNI/NIE no tiene el formato correcto: 8 cifras y una letra (o X, Y, Z, 7 cifras y una letra).","El DNI/NIE no té el format correcte: 8 xifres i una lletra (o X, Y, Z, 7 xifres i una lletra).","The DNI/NIE format is wrong: 8 digits and a letter (or X, Y, Z, 7 digits and a letter)."],
+ 'biz.eDniLet':["La letra no coincide con las cifras. Revisa los números y la letra.","La lletra no coincideix amb les xifres. Revisa els números i la lletra.","The letter does not match the digits. Check the numbers and the letter."],
+ 'biz.eTel':["El teléfono debe tener 9 cifras y empezar por 6, 7, 8 o 9.","El telèfon ha de tenir 9 xifres i començar per 6, 7, 8 o 9.","The phone must have 9 digits and start with 6, 7, 8 or 9."],
+ 'biz.eRazon':["Escribe la razón social (mínimo 3 caracteres).","Escriu la raó social (mínim 3 caràcters).","Write the legal company name (3 characters minimum)."],
+ 'biz.eCifFmt':["El CIF debe tener una letra, 7 cifras y un dígito o letra de control (por ejemplo, B12345678).","El CIF ha de tenir una lletra, 7 xifres i un dígit o lletra de control (per exemple, B12345678).","The CIF needs a letter, 7 digits and a control digit or letter (for example, B12345678)."],
+ 'biz.eCifCtl':["El dígito de control del CIF no es correcto. Revisa las cifras.","El dígit de control del CIF no és correcte. Revisa les xifres.","The CIF control digit is not correct. Check the digits."],
+ 'biz.eCifDup':["Este CIF ya está en otra solicitud. Si es tu empresa, escribe a soporte.","Aquest CIF ja és en una altra sol·licitud. Si és la teva empresa, escriu a suport.","This CIF is already in another request. If it is your company, contact support."],
+ 'biz.eCom':["Escribe el nombre comercial (mínimo 2 caracteres).","Escriu el nom comercial (mínim 2 caràcters).","Write the trade name (2 characters minimum)."],
+ 'biz.eDom':["Escribe el domicilio fiscal completo: calle, número y ciudad.","Escriu el domicili fiscal complet: carrer, número i ciutat.","Write the full registered address: street, number and city."],
+ 'biz.eEmail':["Escribe un correo válido, como nombre@empresa.com.","Escriu un correu vàlid, com nom@empresa.com.","Write a valid email, like name@company.com."],
+ 'biz.eDoc':["Adjunta el modelo 036 o las escrituras de la empresa.","Adjunta el model 036 o les escriptures de l'empresa.","Attach the 036 form or the company deeds."],
+ 'biz.eDecl':["Tienes que aceptar la declaración para enviar la solicitud.","Has d'acceptar la declaració per enviar la sol·licitud.","You must accept the declaration to send the request."],
+ 'biz.docT':["Modelo 036 o escrituras","Model 036 o escriptures","036 form or deeds"],
+ 'biz.docS':["PDF o foto, máximo 10 MB","PDF o foto, màxim 10 MB","PDF or photo, 10 MB maximum"],
+ 'biz.docAdd':["Adjuntar documento","Adjuntar document","Attach document"],
+ 'biz.decl':["Declaro que los datos son ciertos y que represento legalmente a la empresa indicada.","Declaro que les dades són certes i que represento legalment l'empresa indicada.","I declare that the details are true and that I legally represent the company."],
+ 'biz.send':["Enviar la solicitud","Enviar la sol·licitud","Send the request"],
+ 'biz.sentOk':["Solicitud enviada. Un administrador la revisará.","Sol·licitud enviada. Un administrador la revisarà.","Request sent. An admin will review it."],
+ 'biz.fix':["Revisa {n} campos de la solicitud.","Revisa {n} camps de la sol·licitud.","Check {n} fields in the request."],
+ 'biz.sumT':["Datos enviados","Dades enviades","Details sent"],
+ 'biz.sumNote':["Por privacidad, el DNI/NIE y el CIF se muestran ocultos.","Per privacitat, el DNI/NIE i el CIF es mostren ocults.","For privacy, the DNI/NIE and CIF are shown hidden."],
+ 'biz.withdraw':["Retirar la solicitud","Retirar la sol·licitud","Withdraw the request"],
+ 'biz.wQ':["¿Retirar la solicitud?","Retirar la sol·licitud?","Withdraw the request?"],
+ 'biz.wB':["Se borrarán los datos enviados. Podrás volver a solicitarla cuando quieras.","S'esborraran les dades enviades. Podràs tornar-la a sol·licitar quan vulguis.","The details you sent will be deleted. You can apply again whenever you like."],
+ 'biz.wOk':["Retirar","Retirar","Withdraw"],
+ 'biz.withdrawn':["Solicitud retirada.","Sol·licitud retirada.","Request withdrawn."],
+ 'biz.mock':["Revisarla como administrador (maqueta)","Revisar-la com a administrador (maqueta)","Review it as admin (mock-up)"],
+ 'biz.mockS':["Solo en la maqueta: pasa a administrador para aprobarla o rechazarla.","Només a la maqueta: passa a administrador per aprovar-la o rebutjar-la.","Mock-up only: switch to admin to approve or reject it."],
+ 'biz.admT':["Solicitudes de empresa","Sol·licituds d'empresa","Business requests"],
+ 'biz.admPend':["Pendientes","Pendents","Pending"],
+ 'biz.admDone':["Revisadas","Revisades","Reviewed"],
+ 'biz.admEmpty':["No hay solicitudes pendientes","No hi ha sol·licituds pendents","No pending requests"],
+ 'biz.admEmptyB':["Cuando alguien pida una cuenta de empresa aparecerá aquí.","Quan algú demani un compte d'empresa apareixerà aquí.","When someone asks for a business account it will show up here."],
+ 'biz.admEmptyD':["Todavía no has revisado ninguna solicitud.","Encara no has revisat cap sol·licitud.","You have not reviewed any request yet."],
+ 'biz.onlyAdm':["Esta pantalla es solo para administradores.","Aquesta pantalla és només per a administradors.","This screen is for admins only."],
+ 'biz.valid':["válido","vàlid","valid"],
+ 'biz.invalid':["no válido","no vàlid","not valid"],
+ 'biz.openDoc':["Ver documento","Veure document","View document"],
+ 'biz.docOpening':["Abriendo {f}…","Obrint {f}…","Opening {f}…"],
+ 'biz.approve':["Aprobar","Aprovar","Approve"],
+ 'biz.reject':["Rechazar","Rebutjar","Reject"],
+ 'biz.apQ':["¿Aprobar la solicitud?","Aprovar la sol·licitud?","Approve the request?"],
+ 'biz.apB':["{c} pasará a ser una cuenta de empresa y podrá crear su local.","{c} passarà a ser un compte d'empresa i podrà crear el seu local.","{c} will become a business account and can create its venue."],
+ 'biz.apOkT':["Solicitud aprobada: {c} ya es empresa.","Sol·licitud aprovada: {c} ja és empresa.","Request approved: {c} is now a business."],
+ 'biz.rjQ':["Motivo del rechazo","Motiu del rebuig","Reason for rejection"],
+ 'biz.rjS':["La persona lo verá en su perfil y podrá corregirlo.","La persona ho veurà al seu perfil i podrà corregir-ho.","The person will see it in their profile and can fix it."],
+ 'biz.r.doc':["El documento no se lee bien o no corresponde","El document no es llegeix bé o no correspon","The document is unreadable or does not match"],
+ 'biz.r.id':["El DNI/NIE no coincide con el documento","El DNI/NIE no coincideix amb el document","The DNI/NIE does not match the document"],
+ 'biz.r.cif':["El CIF no coincide con la razón social","El CIF no coincideix amb la raó social","The CIF does not match the company name"],
+ 'biz.r.other':["No podemos comprobar que el local exista","No podem comprovar que el local existeixi","We cannot check that the venue exists"],
+ 'biz.rjOk':["Solicitud rechazada. {u} verá el motivo.","Sol·licitud rebutjada. {u} veurà el motiu.","Request rejected. {u} will see the reason."],
+ 'biz.stApproved':["Aprobada","Aprovada","Approved"],
+ 'biz.stRejected':["Rechazada","Rebutjada","Rejected"],
+ 'biz.reason':["Motivo: {r}","Motiu: {r}","Reason: {r}"],
+ 'biz.backT':["Solicitud aprobada","Sol·licitud aprovada","Request approved"],
+ 'biz.backB':["Ahora estás como administrador. Vuelve a la cuenta de {n} para ver el aviso y crear el local.","Ara ets a l'app com a administrador. Torna al compte de {n} per veure l'avís i crear el local.","You are now viewing as admin. Go back to {n}'s account to see the notice and create the venue."],
+ 'biz.backBtn':["Volver a la cuenta de {n}","Tornar al compte de {n}","Back to {n}'s account"],
+ 'biz.stay':["Seguir como administrador","Continuar com a administrador","Stay as admin"],
+ 'biz.admLinkS':["{n} pendientes","{n} pendents","{n} pending"],
+ 'biz.you':["Tu solicitud (maqueta)","La teva sol·licitud (maqueta)","Your request (mock-up)"],
+ 'nt.bizok.T':["Tu cuenta de empresa está aprobada","El teu compte d'empresa està aprovat","Your business account is approved"],
+ 'nt.bizok.B':["{g} ya puede crear su local y publicar mesas.","{g} ja pot crear el seu local i publicar taules.","{g} can now create its venue and post tables."],
+ 'nt.bizno.T':["Solicitud de empresa rechazada","Sol·licitud d'empresa rebutjada","Business request rejected"],
+ 'nt.bizno.B':["Motivo: {g}. Corrígela y vuelve a enviarla.","Motiu: {g}. Corregeix-la i torna-la a enviar.","Reason: {g}. Fix it and send it again."],
+ 'vn.k.lud':["Ludoteca","Ludoteca","Game library"],
+ 'vn.k.shop':["Tienda","Botiga","Shop"],
+ 'vn.k.assoc':["Asociación","Associació","Club"],
+ 'vn.k.bar':["Bar de juegos","Bar de jocs","Game bar"],
+ 'vn.kind':["Tipo de local","Tipus de local","Venue type"],
+ 'vn.new':["Nuevo","Nou","New"],
+ 'vn.pinNew':["Nuevo · {n}","Nou · {n}","New · {n}"],
+ 'vn.formNew':["Crear mi local","Crear el meu local","Create my venue"],
+ 'vn.formEdit':["Editar el local","Editar el local","Edit the venue"],
+ 'vn.photo':["Foto del local","Foto del local","Venue photo"],
+ 'vn.name':["Nombre del local","Nom del local","Venue name"],
+ 'vn.nameS':["Viene de tu nombre comercial; puedes cambiarlo.","Ve del teu nom comercial; el pots canviar.","It comes from your trade name; you can change it."],
+ 'vn.desc':["Descripción","Descripció","Description"],
+ 'vn.descPh':["Qué ofrece el local, ambiente, juegos…","Què ofereix el local, ambient, jocs…","What the venue offers, atmosphere, games…"],
+ 'vn.addr':["Dirección","Adreça","Address"],
+ 'vn.addrPh':["Calle, número y ciudad","Carrer, número i ciutat","Street, number and city"],
+ 'vn.phone':["Teléfono del local","Telèfon del local","Venue phone"],
+ 'vn.hours':["Horario","Horari","Opening hours"],
+ 'vn.hoursPh':["L–V 17:00–23:00 · S–D 11:00–24:00","Dl–Dv 17:00–23:00 · Ds–Dg 11:00–24:00","Mon–Fri 17:00–23:00 · Sat–Sun 11:00–24:00"],
+ 'vn.eName':["El nombre del local necesita al menos 3 caracteres.","El nom del local necessita almenys 3 caràcters.","The venue name needs at least 3 characters."],
+ 'vn.eNameDup':["Ya existe un local con ese nombre.","Ja existeix un local amb aquest nom.","A venue with that name already exists."],
+ 'vn.eKind':["Elige el tipo de local.","Tria el tipus de local.","Choose the venue type."],
+ 'vn.eDesc':["Describe el local en al menos 10 caracteres.","Descriu el local en almenys 10 caràcters.","Describe the venue in at least 10 characters."],
+ 'vn.eAddr':["Escribe la dirección completa: calle, número y ciudad.","Escriu l'adreça completa: carrer, número i ciutat.","Write the full address: street, number and city."],
+ 'vn.eHours':["Escribe el horario (mínimo 3 caracteres).","Escriu l'horari (mínim 3 caràcters).","Write the opening hours (3 characters minimum)."],
+ 'vn.ePhoto':["Añade una foto del local.","Afegeix una foto del local.","Add a photo of the venue."],
+ 'vn.create':["Crear el local","Crear el local","Create the venue"],
+ 'vn.save':["Guardar los cambios","Desar els canvis","Save changes"],
+ 'vn.createdOk':["Local creado. Ya aparece en el mapa.","Local creat. Ja apareix al mapa.","Venue created. It now shows on the map."],
+ 'vn.savedOk':["Local guardado.","Local desat.","Venue saved."],
+ 'vn.one':["Tu empresa ya tiene un local. Solo se permite uno por empresa.","La teva empresa ja té un local. Només se'n permet un per empresa.","Your company already has a venue. Only one is allowed per company."],
+ 'vn.tables':["Mesas del local","Taules del local","Venue tables"],
+ 'vn.noTablesT':["Aún no tiene mesas","Encara no té taules","No tables yet"],
+ 'vn.noTablesB':["Este local es nuevo y todavía no ha publicado mesas.","Aquest local és nou i encara no ha publicat taules.","This venue is new and has not posted tables yet."],
+ 'vn.noTablesOwn':["Publica la primera mesa para que se pueda reservar.","Publica la primera taula perquè es pugui reservar.","Post the first table so people can book it."],
+ 'vn.lPhone':["Teléfono","Telèfon","Phone"],
+ 'vn.lHours':["Horario","Horari","Hours"],
+ 'vn.lOwner':["Responsable","Responsable","Owner"],
+ 'vn.seeMap':["Ver en el mapa","Veure al mapa","See on the map"],
+ 'vn.seeMapS':["A {d} de ti","A {d} de tu","{d} away"],
+ 'vn.edit':["Editar el local","Editar el local","Edit the venue"],
+ 'vn.publish':["Publicar una mesa","Publicar una taula","Post a table"],
+ 'vn.verified':["Verificado","Verificat","Verified"],
+ 'vn.nTables':["{n} mesas","{n} taules","{n} tables"],
+ 'vn.nTable1':["1 mesa","1 taula","1 table"],
+ 'vn.goneT':["Este local ya no existe","Aquest local ja no existeix","This venue no longer exists"],
+ 'vn.venue':["Local","Local","Venue"],
+ 'vn.venueLinkS':["Ver la ficha del local","Veure la fitxa del local","See the venue page"],
+ 'if.venueFixed':["Local (fijo)","Local (fix)","Venue (fixed)"],
+ 'if.venueFixedS':["Las mesas se publican siempre en tu local.","Les taules es publiquen sempre al teu local.","Tables are always posted at your venue."],
+ 'if.gpsVenue':["La ubicación del local","La ubicació del local","The venue's location"],
+ 'if.gpsVenueS':["La mesa usa las coordenadas de tu local.","La taula fa servir les coordenades del teu local.","The table uses your venue's coordinates."],
+ 'biz.pubT':["Solo empresas con local","Només empreses amb local","Businesses with a venue only"],
+ 'biz.pubB':["Para publicar mesas necesitas una cuenta de empresa y un local creado.","Per publicar taules necessites un compte d'empresa i un local creat.","To post tables you need a business account and a venue."],
+ 'cfg.roleCli':["Cliente","Client","Customer"],
+ 'cfg.roleCliS':["Reserva, se apunta a partidas y valora","Reserva, s'apunta a partides i valora","Books, joins games and reviews"],
+ 'cfg.roleBiz':["Empresa","Empresa","Business"],
+ 'cfg.roleBizS':["Tiene un local y publica mesas (con un local de demostración)","Té un local i publica taules (amb un local de demostració)","Has a venue and posts tables (with a demo venue)"],
+ 'cfg.roleS':["En la app final el tipo de cuenta viene de la solicitud aprobada.","A l'app final el tipus de compte ve de la sol·licitud aprovada.","In the real app the account type comes from the approved request."]
+};
+Object.keys(BT).forEach(k => { I18N.es[k] = BT[k][0]; I18N.ca[k] = BT[k][1]; I18N.en[k] = BT[k][2]; });
+
+/* ---------- datos: locales, solicitudes, tipo de cuenta ---------- */
+const VKINDS = ['lud','shop','assoc','bar'];
+let VENUES = [], APPS = [], currentVenueId = 1, BF = null, VF = null, BA_TAB = 'pending', BIZ_LAST = null;
+const venById = id => VENUES.find(v => v.id===id) || null;
+const itemsOfVenue = id => ITEMS.filter(i => i.venue===id);
+const myVenue = () => VENUES.find(v => v.owner===ME_ID) || null;
+const MYAPP = () => APPS.find(a => a.user===ME_ID) || null;
+const isBizU = u => !!u && u.type==='empresa';
+const canPublish = () => isBizU(me()) && !!myVenue();
+const acctKind = () => ROLE==='admin' ? 'admin' : (isBizU(me()) ? 'empresa' : 'cliente');
+(function(){
+  USERS.forEach(u => u.type = 'cliente');
+  USERS.push({id:13, name:'Carla Nogué', email:'carla@example.com', fav:'Catan', bio:'', since:25, type:'cliente'},
+             {id:14, name:'Hugo Ferrer', email:'hugo@example.com', fav:'Carcassonne', bio:'', since:18, type:'cliente'},
+             {id:15, name:'Berta Camps', email:'berta@example.com', fav:'Dixit', bio:'', since:12, type:'empresa'});
+  const D = [
+   [1,'La Guarida del Drac',2,'bar',"Carrer de Verdi 41, 08012 Barcelona","932 100 411","L–J 17:00–23:30 · V–S 17:00–01:00","Bar de juegos con mesas de rol y barra de bebidas. Los viernes hay partidas abiertas.",120],
+   [2,'Ludoteca Dau Gràcia',5,'lud',"Carrer de Torrent de l'Olla 77, 08012 Barcelona","932 100 422","Ma–D 10:00–21:00","Ludoteca con más de 400 juegos de mesa para probar sin comprar.",200],
+   [3,'Associació Rol i Pa',4,'assoc',"Carrer de Sants 150, 08028 Barcelona","932 100 433","Cada día 16:00–23:00 (socios y visitantes)","Asociación de rol con salas privadas y campañas semanales.",310],
+   [4,'Tenda Goblin Poblenou',3,'shop',"Rambla del Poblenou 88, 08005 Barcelona","932 100 444","L–S 10:30–14:00 y 16:30–21:00","Tienda de wargames y cartas con zona de juego y torneos.",90],
+   [5,'Cafè Meeple Sants',8,'bar',"Carrer de Galileu 21, 08028 Barcelona","932 100 455","L–D 09:00–23:00","Cafetería con juegos de mesa. Se puede pedir comida mientras juegas.",150],
+   [6,'Ludoteca Clot',11,'lud',"Carrer del Clot 120, 08018 Barcelona","932 100 466","Ma–S 16:00–22:00","Ludoteca de barrio con mesas grandes para grupos.",20],
+   [7,'Casal de Joves Horta',10,'assoc',"Passeig de Maragall 330, 08041 Barcelona","932 100 477","L–V 17:00–21:00","Casal municipal con salas de juego gratuitas para jóvenes.",240],
+   [8,'Fortalesa Wargames',9,'shop',"Carrer de Sant Andreu 55, 08030 Barcelona","932 100 488","Ma–S 17:00–21:30","Club y tienda de miniaturas con mesas de escaramuza.",75],
+   [9,'El Racó dels Daus',12,'shop',"Carrer de Provença 112, 08029 Barcelona","932 100 499","L–S 11:00–14:00 y 17:00–21:00","Tienda de cartas coleccionables. Los martes, noche de Commander.",30]
+  ];
+  D.forEach(r => {
+    const first = ITEMS.find(i => i.local===r[1]);
+    VENUES.push({id:r[0], name:r[1], owner:r[2], kind:r[3], addr:r[4], phone:r[5], hours:r[6], desc:r[7], pub:r[8],
+                 lat:first?first.lat:41.40, lng:first?first.lng:2.16, g:first?first.g:'g4'});
+  });
+  VENUES.push({id:10, name:'Taverna Nova Gràcia', owner:15, kind:'bar', addr:"Carrer Gran de Gràcia 118, 08012 Barcelona", phone:"932 100 510",
+    hours:"Ma–D 18:00–00:30", desc:"Taverna recién abierta con ambiente de fantasía. Pronto publicará sus primeras mesas.", pub:3, lat:41.399, lng:2.167, g:'g6'});
+  ITEMS.forEach(it => { const v = VENUES.find(x => x.name===it.local); if(v){ it.venue = v.id; it.author = v.owner; } });
+  VENUES.forEach(v => { const u = USERS.find(x => x.id===v.owner); if(u){ u.type = 'empresa'; u.bizName = v.name; } });
+  const day = 86400000, now = Date.now();
+  APPS = [
+   {id:1, user:7, status:'pending', sent:now-2*day, data:{nombre:'Marc', apellidos:'Vidal Roca', dni:'47123456K', tel:'612345678', razon:'Dracs i Daus S.L.', cif:'B65123481', comercial:'Dracs i Daus', dom:'Carrer de Provença 214, 08036 Barcelona', email:'info@dracsidaus.example', doc:'modelo-036.pdf'}},
+   {id:2, user:13, status:'pending', sent:now-1*day, data:{nombre:'Carla', apellidos:'Nogué Pla', dni:'38991204V', tel:'622334455', razon:'Associació Taula Oberta', cif:'G66987124', comercial:'Taula Oberta', dom:'Carrer de Mallorca 330, 08037 Barcelona', email:'hola@taulaoberta.example', doc:'escrituras.pdf'}},
+   {id:3, user:14, status:'rejected', reason:'doc', sent:now-6*day, rev:now-4*day, data:{nombre:'Hugo', apellidos:'Ferrer Soler', dni:'12345678Z', tel:'633445566', razon:'Meeple Express S.L.', cif:'B08765430', comercial:'Meeple Express', dom:'Carrer de Aragó 45, 08015 Barcelona', email:'hugo@meepleexpress.example', doc:'foto-borrosa.jpg'}}
+  ];
+  /* Aleix empieza como cliente, sin mesas y sin aviso de «han valorado tu mesa» */
+  NOTIFS = NOTIFS.filter(n => n.type !== 'rate');
+  for(let i = NT_DEMOS.length-1; i >= 0; i--) if(NT_DEMOS[i].type==='rate') NT_DEMOS.splice(i, 1);
+  Object.assign(NT_CH, {bizok:'mesa', bizno:'mesa'});
+  ['bizform','bizadm','venueform','venue'].forEach(s => NO_FAB.push(s));
+  SCREENS.push({id:'bizform', name:"Solicitud de empresa", tab:'me', group:"Empresas +"},
+               {id:'bizadm', name:"Solicitudes de empresa (admin)", tab:'me'},
+               {id:'venueform', name:"Crear / editar local", tab:'me'},
+               {id:'venue', name:"Ficha del local", tab:'explore'});
+  RFS.push({k:'+', s:'bizform', t:"Dos tipos de cuenta: cliente y empresa, con solicitud validada (DNI/NIE y CIF)", add:1},
+           {k:'+', s:'bizadm', t:"Administrador: aprobar o rechazar solicitudes de empresa", add:1, adm:1},
+           {k:'+', s:'venueform', t:"Empresa: crear su local con ubicación GPS", add:1},
+           {k:'+', s:'venue', t:"Locales nuevos en el mapa y ficha del local", add:1});
+  const r22 = RFS.find(r => r.k==='RF22'), r23 = RFS.find(r => r.k==='RF23');
+  r22.s = null; r22.fn = "panelEditItem()";
+  r23.s = null; r23.fn = "panelShowItem()";
+  RNS.find(r => r.k==='RN08').fn = "bizDemoErrors()";
+})();
+
+/* ---------- validación de documentos españoles ---------- */
+const normId = s => String(s||'').toUpperCase().replace(/[\s\-.]/g,'');
+function checkDni(s){
+  s = normId(s);
+  if(!/^([XYZ]\d{7}|\d{8})[A-Z]$/.test(s)) return 'fmt';
+  const n = Number(s.slice(0,-1).replace('X','0').replace('Y','1').replace('Z','2'));
+  return 'TRWAGMYFPDXBNJZSQVHLCKE'.charAt(n % 23) === s.slice(-1) ? '' : 'let';
+}
+function checkCif(s){
+  s = normId(s);
+  if(!/^[ABCDEFGHJNPQRSUVW]\d{7}[0-9A-J]$/.test(s)) return 'fmt';
+  const d = s.slice(1,8); let sum = 0;
+  for(let i=0;i<7;i++){ let n = Number(d.charAt(i)); if(i%2===0){ n *= 2; sum += Math.floor(n/10) + n%10; } else sum += n; }
+  const k = (10 - sum%10) % 10, dig = String(k), lt = 'JABCDEFGHI'.charAt(k), c = s.slice(-1), f = s.charAt(0);
+  const needLet = 'PQRSNW'.indexOf(f) >= 0, needDig = 'ABEH'.indexOf(f) >= 0;
+  const ok = needLet ? c===lt : needDig ? c===dig : (c===dig || c===lt);
+  return ok ? '' : 'ctl';
+}
+const checkTel = s => /^[6789]\d{8}$/.test(String(s||'').replace(/[\s.\-]/g,''));
+const maskDni = s => { s = normId(s); return s.slice(0,2) + '•••••' + s.slice(-2); };
+const maskCif = s => { s = normId(s); return s.slice(0,3) + '••••' + s.slice(-2); };
+const cifTaken = (cif, exceptId) => APPS.some(a => a.id!==exceptId && a.status!=='rejected' && normId(a.data.cif)===normId(cif));
+
+/* ---------- campo genérico con mensaje bajo él ---------- */
+function sfld(S, id, label, val, o){
+  o = o || {}; const st = S==='BF' ? BF : VF, e = st.err[id];
+  return '<div class="field '+(e?'bad':'')+'" style="'+(o.style||'')+'"><label for="'+S+'_'+id+'">'+label+' <span style="color:var(--pr-bright)">*</span></label>'
+    + '<div class="box">'+(o.area
+      ? '<textarea id="'+S+'_'+id+'" rows="3" maxlength="'+o.max+'" placeholder="'+(o.ph||'')+'" oninput="'+S+'.'+id+'=this.value;delete '+S+'.err.'+id+'">'+esc(val)+'</textarea>'
+      : '<input id="'+S+'_'+id+'" '+(o.mode?'inputmode="'+o.mode+'" ':'')+'maxlength="'+(o.max||60)+'" value="'+esc(val)+'" placeholder="'+(o.ph||'')+'" oninput="'+S+'.'+id+'=this.value;delete '+S+'.err.'+id+'">')
+    + '</div>' + (e ? '<div class="err" role="alert">'+e+'</div>' : (o.hint ? '<div class="hint">'+o.hint+'</div>' : '')) + '</div>';
+}
+const tick = ok => '<span style="display:inline-flex;align-items:center;gap:4px;font-weight:700;color:'+(ok?'var(--teal)':'var(--red)')+'">'+(ok?ICON.chk:ICON.xs)+t(ok?'biz.valid':'biz.invalid')+'</span>';
+
+/* ---------- perfil: tipo de cuenta, estado de la solicitud ---------- */
+function acctBadge(u){
+  return isBizU(u) ? '<span class="badge" style="margin-top:6px;background:var(--teal);color:var(--ink)">'+ICON.shield+' '+t('biz.emp')+'</span>'
+                   : '<span class="badge cy" style="margin-top:6px">'+t('biz.cli')+'</span>';
+}
+function bizTracker(st){
+  const s2 = st==='pending' ? 'cur' : 'done', s3 = st==='approved' ? 'done' : st==='rejected' ? 'bad' : '';
+  return '<div class="trk" role="list"><div class="st done" role="listitem"><div class="dt">'+ICON.chk+'</div>'+t('biz.s1')+'</div>'
+    + '<div class="st '+s2+'" role="listitem"><div class="dt">'+(s2==='done'?ICON.chk:'2')+'</div>'+t('biz.s2')+'</div>'
+    + '<div class="st '+s3+'" role="listitem"><div class="dt">'+(s3==='done'?ICON.chk:s3==='bad'?ICON.xs:'3')+'</div>'+t(st==='rejected'?'biz.s3x':'biz.s3')+'</div></div>';
+}
+function bizMeBlock(){
+  const u = me(); let h = '';
+  const card = (inner, col) => '<div class="card" style="margin-top:14px;border-left:6px solid '+col+'">'+inner+'</div>';
+  if(isBizU(u)){
+    const v = myVenue();
+    h += card('<div style="font-family:var(--disp);font-weight:800;font-size:15px">'+t('biz.okT')+'</div><p style="font-size:12.5px;margin-top:5px;line-height:1.5">'+t('biz.okB')+'</p>'
+      + (v ? '<button class="linkrow" style="margin-top:10px" onclick="openVenue('+v.id+')">'+ICON.pin+'<div class="mid"><div class="t">'+esc(v.name)+'</div><div class="s">'+t('biz.myVenue')+' · '+t('vn.k.'+v.kind)+'</div></div>'+ICON.chev+'</button>'
+             : '<div style="font-weight:700;margin-top:12px">'+t('biz.mkVenueT')+'</div><p style="font-size:12px;margin-top:3px">'+t('biz.mkVenueB')+'</p><button class="btn sm" style="margin-top:10px" onclick="openVenueForm(null)">'+ICON.plus+t('biz.mkVenueBtn')+'</button>'), 'var(--teal)');
+  } else {
+    const a = MYAPP();
+    if(a && a.status==='pending'){
+      h += card('<div style="display:flex;justify-content:space-between;align-items:center"><div style="font-family:var(--disp);font-weight:800;font-size:15px">'+t('biz.reviewT')+'</div><span class="badge" style="background:var(--yellow);color:var(--ink)">'+t('biz.sentOn',{d:rel(new Date(a.sent))})+'</span></div>'
+        + bizTracker('pending') + '<button class="btn out sm" style="margin-top:8px" onclick="openBizForm()">'+t('biz.view')+'</button>', 'var(--yellow)');
+    } else if(a && a.status==='rejected'){
+      h += card('<div style="font-family:var(--disp);font-weight:800;font-size:15px;color:var(--red)">'+t('biz.rejT')+'</div>'
+        + bizTracker('rejected') + '<p style="font-size:12.5px;line-height:1.5">'+t('biz.rejB',{r:'<b>'+t('biz.r.'+a.reason)+'</b>'})+'</p>'
+        + '<button class="btn sm" style="margin-top:10px" onclick="openBizForm()">'+ICON.edit+t('biz.fixSend')+'</button>', 'var(--red)');
+    } else {
+      h += card('<div style="font-family:var(--disp);font-weight:800;font-size:15px">'+t('biz.askT')+'</div><p style="font-size:12.5px;margin-top:5px;line-height:1.5">'+t('biz.askB')+'</p>'
+        + '<button class="btn sm" style="margin-top:10px" onclick="openBizForm()">'+ICON.shield+t('biz.askBtn')+'</button>', 'var(--pr)');
+    }
+  }
+  if(isAdmin()) h += bizAdmLink();
+  return h;
+}
+function bizAdmLink(){
+  const n = APPS.filter(a => a.status==='pending').length;
+  return '<button class="linkrow" style="margin-top:10px" onclick="openBizAdm()">'+ICON.shield+'<div class="mid"><div class="t">'+t('biz.admT')+'</div><div class="s">'+t('biz.admLinkS',{n:n})+'</div></div>'+ICON.chev+'</button>';
+}
+
+/* ---------- pantalla: solicitud de empresa ---------- */
+function newBF(a){
+  const d = a ? a.data : {};
+  return {nombre:d.nombre||'', apellidos:d.apellidos||'', dni:d.dni||'', tel:d.tel||'', razon:d.razon||'', cif:d.cif||'', comercial:d.comercial||'',
+          dom:d.dom||'', email:d.email||me().email, doc:d.doc||'', decl:false, err:{}};
+}
+function openBizForm(fromPanel){
+  const a = MYAPP(); BF = newBF(a && a.status==='rejected' ? a : null);
+  renderBizForm();
+  if(fromPanel){ stack = []; go('bizform', false); } else go('bizform');
+}
+function bizSummary(a){
+  const d = a.data, row = (l,v) => '<div class="i"><div class="l">'+l+'</div><div class="v" style="word-break:break-word">'+v+'</div></div>';
+  return '<div class="sect"><h3>'+t('biz.sumT')+'</h3></div><div class="kv">'
+    + row(t('biz.nombre'), esc(d.nombre+' '+d.apellidos)) + row(t('biz.dni'), maskDni(d.dni)) + row(t('biz.tel'), esc(d.tel))
+    + row(t('biz.cif'), maskCif(d.cif)) + row(t('biz.razon'), esc(d.razon)) + row(t('biz.comercial'), esc(d.comercial))
+    + row(t('biz.dom'), esc(d.dom)) + row(t('biz.email'), esc(d.email)) + row(t('biz.docT'), esc(d.doc)) + '</div>'
+    + '<div style="margin:10px -18px 0">'+noteIn(t('biz.sumNote'))+'</div>';
+}
+function renderBizForm(){
+  const a = MYAPP();
+  let h = appbar(t('biz.formT'), {back:1}) + '<div class="pad">';
+  if(isBizU(me())){
+    h += '<div class="card" style="border-left:6px solid var(--teal)"><div style="font-family:var(--disp);font-weight:800">'+t('biz.okT')+'</div><p style="font-size:12.5px;margin-top:5px">'+t('biz.okB')+'</p></div>';
+  } else if(a && a.status==='pending'){
+    h += '<div class="card" style="border-left:6px solid var(--yellow)"><div style="font-family:var(--disp);font-weight:800;font-size:15px">'+t('biz.reviewT')+'</div>'+bizTracker('pending')
+      + '<div style="font-size:11.5px;color:var(--muted)">'+t('biz.sentOn',{d:rel(new Date(a.sent))})+'</div></div>'
+      + bizSummary(a)
+      + '<button class="btn danger" style="margin-top:16px" onclick="askWithdrawBiz()">'+t('biz.withdraw')+'</button>'
+      + '<div class="hr"></div><button class="btn sec" onclick="bizReviewAsAdmin()">'+ICON.shield+t('biz.mock')+'</button><p class="legal">'+t('biz.mockS')+'</p>';
+  } else {
+    if(!BF) BF = newBF(null);
+    if(a && a.status==='rejected') h += '<div class="card" style="border-left:6px solid var(--red);margin-bottom:6px"><div style="font-family:var(--disp);font-weight:800;color:var(--red)">'+t('biz.rejT')+'</div><p style="font-size:12.5px;margin-top:5px;line-height:1.5">'+t('biz.rejB',{r:'<b>'+t('biz.r.'+a.reason)+'</b>'})+'</p></div>';
+    h += '<p style="font-size:12.5px;line-height:1.55;margin-bottom:4px">'+t('biz.formIntro')+'</p>';
+    h += '<div class="sect"><h3>'+t('biz.secPerson')+'</h3></div>';
+    h += sfld('BF','nombre',t('biz.nombre'),BF.nombre,{max:40,style:'margin-top:0'}) + sfld('BF','apellidos',t('biz.apellidos'),BF.apellidos,{max:60})
+      + sfld('BF','dni',t('biz.dni'),BF.dni,{max:10,ph:'12345678Z'}) + sfld('BF','tel',t('biz.tel'),BF.tel,{max:13,mode:'tel',ph:'600 123 456'});
+    h += '<div class="sect"><h3>'+t('biz.secCo')+'</h3></div>';
+    h += sfld('BF','razon',t('biz.razon'),BF.razon,{max:80,style:'margin-top:0'}) + sfld('BF','cif',t('biz.cif'),BF.cif,{max:10,ph:'B12345678'})
+      + sfld('BF','comercial',t('biz.comercial'),BF.comercial,{max:60,hint:t('biz.comercialS')}) + sfld('BF','dom',t('biz.dom'),BF.dom,{max:120,ph:t('biz.domPh')})
+      + sfld('BF','email',t('biz.email'),BF.email,{max:80,mode:'email'});
+    h += '<div class="sect"><h3>'+t('biz.secDoc')+'</h3></div>';
+    h += '<div class="field '+(BF.err.doc?'bad':'')+'" style="margin-top:0"><label>'+t('biz.docT')+' <span style="color:var(--pr-bright)">*</span></label>'
+      + (BF.doc ? '<div class="card" style="display:flex;align-items:center;gap:10px;padding:10px 14px"><span style="color:var(--teal)">'+ICON.chk+'</span><div style="flex:1;font-weight:700;font-size:13px;word-break:break-all">'+esc(BF.doc)+'</div><button class="tinybtn" onclick="BF.doc=\'\';renderBizForm()">'+t('m.delete')+'</button></div>'
+                : '<button class="addph" style="height:84px" onclick="BF.doc=\'modelo-036.pdf\';delete BF.err.doc;renderBizForm()"><span class="in">'+ICON.plus+t('biz.docAdd')+'</span></button>')
+      + (BF.err.doc ? '<div class="err" role="alert">'+BF.err.doc+'</div>' : '<div class="hint">'+t('biz.docS')+'</div>') + '</div>';
+    h += '<div class="chk '+(BF.decl?'on':'')+'" role="checkbox" tabindex="0" aria-checked="'+BF.decl+'" onclick="BF.decl=!BF.decl;delete BF.err.decl;renderBizForm()" onkeydown="if(event.key===\' \'||event.key===\'Enter\'){event.preventDefault();BF.decl=!BF.decl;delete BF.err.decl;renderBizForm()}"><span class="bx">'+ICON.chk+'</span><span>'+t('biz.decl')+'</span></div>'
+      + (BF.err.decl ? '<div class="err" role="alert" style="margin-top:6px">'+BF.err.decl+'</div>' : '');
+    h += '<button class="btn" style="margin-top:18px" onclick="sendBiz(this)">'+t('biz.send')+'</button>';
+  }
+  $('#bizformView').innerHTML = h + '</div>';
+}
+function validateBiz(){
+  const e = {}, B = BF, own = MYAPP();
+  if(B.nombre.trim().length < 2) e.nombre = t('biz.eNombre');
+  if(B.apellidos.trim().length < 2) e.apellidos = t('biz.eApe');
+  const d = checkDni(B.dni); if(d) e.dni = t(d==='fmt'?'biz.eDniFmt':'biz.eDniLet');
+  if(!checkTel(B.tel)) e.tel = t('biz.eTel');
+  if(B.razon.trim().length < 3) e.razon = t('biz.eRazon');
+  const c = checkCif(B.cif);
+  if(c) e.cif = t(c==='fmt'?'biz.eCifFmt':'biz.eCifCtl');
+  else if(cifTaken(B.cif, own ? own.id : -1)) e.cif = t('biz.eCifDup');
+  if(B.comercial.trim().length < 2) e.comercial = t('biz.eCom');
+  if(B.dom.trim().length < 8) e.dom = t('biz.eDom');
+  if(!EMAIL_RX.test(B.email.trim().toLowerCase())) e.email = t('biz.eEmail');
+  if(!B.doc) e.doc = t('biz.eDoc');
+  if(!B.decl) e.decl = t('biz.eDecl');
+  return e;
+}
+function sendBiz(btn){
+  BF.err = validateBiz();
+  const n = Object.keys(BF.err).length;
+  if(n){
+    renderBizForm(); toast(t('biz.fix',{n:n}), true);
+    const f = $('#bizformView .bad'); if(f) f.scrollIntoView({block:'center', behavior:A11Y.rm?'auto':'smooth'});
+    return;
+  }
+  withNet(btn, function(){
+    const data = {nombre:BF.nombre.trim(), apellidos:BF.apellidos.trim(), dni:normId(BF.dni), tel:BF.tel.replace(/[\s.\-]/g,''), razon:BF.razon.trim(),
+      cif:normId(BF.cif), comercial:BF.comercial.trim(), dom:BF.dom.trim(), email:BF.email.trim(), doc:BF.doc};
+    const a = MYAPP();
+    if(a){ a.data = data; a.status = 'pending'; a.reason = null; a.sent = Date.now(); }
+    else APPS.push({id:Math.max(0,...APPS.map(x=>x.id))+1, user:ME_ID, status:'pending', sent:Date.now(), data:data});
+    stack = stack.filter(s => s!=='bizform'); renderMe(); go('me', false); toastK('biz.sentOk');
+  });
+}
+function askWithdrawBiz(){
+  askConfirm({title:t('biz.wQ'), body:t('biz.wB'), ok:t('biz.wOk'), danger:1, onOk:function(){
+    APPS = APPS.filter(a => a.user!==ME_ID); BF = null; stack = stack.filter(s => s!=='bizform'); renderMe(); go('me', false); toastK('biz.withdrawn');
+  }});
+}
+function bizReviewAsAdmin(){ setRole('admin'); BA_TAB = 'pending'; renderBizAdm(); go('bizadm'); }
+/* RN08: enseña todos los errores a la vez */
+function bizDemoErrors(){
+  APPS = APPS.filter(a => a.user!==ME_ID);
+  BF = newBF(null); BF.err = validateBiz(); renderBizForm();
+}
+
+/* ---------- pantalla: solicitudes de empresa (administrador) ---------- */
+function openBizAdm(){ renderBizAdm(); go('bizadm'); }
+function renderBizAdm(){
+  let h = appbar(t('biz.admT'), {back:1}) + '<div class="pad">';
+  if(!isAdmin()){ $('#bizadmView').innerHTML = h + emptyBox(ICON.shield, t('biz.admT'), t('biz.onlyAdm')) + '</div>'; return; }
+  const pend = APPS.filter(a => a.status==='pending'), done = APPS.filter(a => a.status!=='pending');
+  h += '<div class="segs" role="tablist" style="margin-top:0">' + [['pending',t('biz.admPend')+' · '+pend.length],['done',t('biz.admDone')+' · '+done.length]]
+    .map(o => '<button role="tab" aria-selected="'+(BA_TAB===o[0])+'" class="'+(BA_TAB===o[0]?'on':'')+'" onclick="BA_TAB=\''+o[0]+'\';renderBizAdm()">'+o[1]+'</button>').join('') + '</div>';
+  const list = (BA_TAB==='pending' ? pend : done).slice().sort((a,b) => b.sent - a.sent);
+  h += list.length ? list.map(bizAdmCard).join('') : emptyBox(ICON.shield, t('biz.admEmpty'), t(BA_TAB==='pending'?'biz.admEmptyB':'biz.admEmptyD'));
+  $('#bizadmView').innerHTML = h + '</div>';
+}
+function bizAdmCard(a){
+  const u = userById(a.user), d = a.data;
+  const row = (l,v) => '<div class="i"><div class="l">'+l+'</div><div class="v" style="word-break:break-word">'+v+'</div></div>';
+  let h = '<div class="card" style="margin-top:14px"><div style="display:flex;gap:10px;align-items:center">'+avatar(u)+'<div style="flex:1;min-width:0"><div style="font-weight:800">'+esc(u.name)+(a.user===ME_ID?' · <span style="color:var(--pr-bright)">'+t('biz.you')+'</span>':'')+'</div>'
+    + '<div style="font-size:11.5px;color:var(--muted)">'+t('biz.sentOn',{d:rel(new Date(a.sent))})+'</div></div>'
+    + (a.status==='pending' ? '' : '<span class="badge" style="background:'+(a.status==='approved'?'var(--teal)':'var(--red)')+';color:'+(a.status==='approved'?'var(--ink)':'#fff')+'">'+t(a.status==='approved'?'biz.stApproved':'biz.stRejected')+'</span>')+'</div>'
+    + '<div class="kv" style="margin-top:12px">'
+    + row(t('biz.nombre'), esc(d.nombre+' '+d.apellidos)) + row(t('biz.tel'), esc(d.tel) + '<br>' + tick(checkTel(d.tel)))
+    + row(t('biz.dni'), esc(d.dni) + '<br>' + tick(!checkDni(d.dni))) + row(t('biz.cif'), esc(d.cif) + '<br>' + tick(!checkCif(d.cif)))
+    + row(t('biz.razon'), esc(d.razon)) + row(t('biz.comercial'), esc(d.comercial))
+    + row(t('biz.dom'), esc(d.dom)) + row(t('biz.email'), esc(d.email)) + '</div>'
+    + '<button class="linkrow" style="margin-top:10px" onclick="toast(t(\'biz.docOpening\',{f:\''+esc(d.doc)+'\'}))">'+ICON.info+'<div class="mid"><div class="t">'+t('biz.openDoc')+'</div><div class="s">'+esc(d.doc)+'</div></div>'+ICON.chev+'</button>';
+  if(a.status==='pending') h += '<div class="btnrow" style="margin-top:12px"><button class="btn sec sm" onclick="rejectBiz('+a.id+')">'+t('biz.reject')+'</button><button class="btn sm" onclick="approveBiz('+a.id+')">'+t('biz.approve')+'</button></div>';
+  else if(a.status==='rejected') h += '<p style="font-size:12.5px;margin-top:10px;color:var(--red);font-weight:700">'+t('biz.reason',{r:t('biz.r.'+a.reason)})+'</p>';
+  return h + '</div>';
+}
+function approveBiz(id){
+  const a = APPS.find(x => x.id===id); if(!a) return;
+  askConfirm({title:t('biz.apQ'), body:t('biz.apB',{c:'<b>'+esc(a.data.comercial)+'</b>'}), ok:t('biz.approve'), onOk:function(){ doApproveBiz(id); }});
+}
+function addNotif(o){ const n = Object.assign({id:Math.max(0,...NOTIFS.map(x=>x.id))+1, min:0, read:false}, o); NOTIFS.push(n); return n; }
+function doApproveBiz(id){
+  const a = APPS.find(x => x.id===id); if(!a) return;
+  a.status = 'approved'; a.rev = Date.now();
+  const u = userById(a.user); u.type = 'empresa'; u.bizName = a.data.comercial;
+  if(a.user===ME_ID){
+    BIZ_LAST = addNotif({type:'bizok', biz:a.data.comercial});
+    renderBizAdm(); fabSync();
+    openSheet('<div style="display:flex;justify-content:center;color:var(--teal);margin:4px 0 8px">'+sv('<path d="M12 3l7 3v6c0 4.3-3 7.7-7 9-4-1.3-7-4.7-7-9V6z"/><path d="M9 12l2 2 4-4"/>', 34)+'</div>'
+      + '<h4 style="text-align:center">'+t('biz.backT')+'</h4><p class="sh-sub" style="text-align:center">'+t('biz.backB',{n:esc(me().name)})+'</p>'
+      + '<div class="btnrow" style="margin-top:18px"><button class="btn sec" onclick="closeSheet()">'+t('biz.stay')+'</button><button class="btn" onclick="bizBackToMe()">'+t('biz.backBtn',{n:esc(me().name)})+'</button></div>');
+  } else { renderBizAdm(); toast(t('biz.apOkT',{c:esc(a.data.comercial)})); }
+}
+function bizBackToMe(){
+  closeSheet(); setRole('user'); stack = []; tab('me');
+  const n = BIZ_LAST; if(!n) return;
+  if(NOTIF.perm==='granted') showPush(n); else toast(t('nt.bizok.T'));
+}
+function rejectBiz(id){
+  openSheet('<h4>'+t('biz.rjQ')+'</h4><p class="sh-sub">'+t('biz.rjS')+'</p><div class="opts" style="margin-top:12px">'
+    + ['doc','id','cif','other'].map(k => '<button class="optrow" onclick="doRejectBiz('+id+',\''+k+'\')"><div class="mid"><div class="t">'+t('biz.r.'+k)+'</div></div><span class="ra"></span></button>').join('')
+    + '</div><button class="btn sec" style="margin-top:14px" onclick="closeSheet()">'+t('m.cancel')+'</button>');
+}
+function doRejectBiz(id, k){
+  const a = APPS.find(x => x.id===id); if(!a) return;
+  a.status = 'rejected'; a.reason = k; a.rev = Date.now(); closeSheet();
+  if(a.user===ME_ID) addNotif({type:'bizno', rk:k});
+  renderBizAdm(); toast(t('biz.rjOk',{u:esc(userById(a.user).name)}));
+}
+
+/* ---------- locales ---------- */
+function openVenue(id){ currentVenueId = id; renderVenue(); go('venue'); }
+function canEditVenue(v){ return !!v && (isAdmin() || (v.owner===ME_ID && isBizU(me()))); }
+function venMap(id){
+  const v = venById(id); if(!v) return;
+  if(RAD && distOf(v) > RAD*1000) RAD = 0;
+  renderMap(); go('map');
+}
+function renderVenue(){
+  const v = venById(currentVenueId);
+  if(!v){ $('#venueView').innerHTML = appbar('', {back:1}) + emptyBox(ICON.pin, t('vn.goneT'), '', {fn:"tab('explore')", lbl:t('bk.explore')}); return; }
+  const its = itemsOfVenue(v.id).sort((a,b) => distOf(a)-distOf(b)), ow = userById(v.owner), mine = v.owner===ME_ID && canPublish();
+  let h = '<div class="hero">'+photo(v.g)+'<div class="shade"></div><div class="top"><button class="iconbtn" onclick="back()" aria-label="'+t('a11y.back')+'">'+ICON.back+'</button><span class="sp"></span>'
+    + (canEditVenue(v) ? '<button class="iconbtn" onclick="openVenueForm('+v.id+')" aria-label="'+t('vn.edit')+'">'+ICON.edit+'</button>' : '') + '</div>'
+    + '<div class="info"><div class="bdgs"><span class="badge dk">'+t('vn.k.'+v.kind)+'</span><span class="badge dk">'+ICON.shield+' '+t('vn.verified')+'</span>'
+    + (its.length ? '<span class="badge dk">'+(its.length===1?t('vn.nTable1'):t('vn.nTables',{n:its.length}))+'</span>' : '<span class="badge live">'+t('vn.new')+'</span>')+'</div>'
+    + '<h1>'+esc(v.name)+'</h1><div class="sub">'+esc(v.addr)+' · '+fdist(distOf(v))+'</div></div></div>';
+  h += '<div class="pad"><div class="kv" style="margin-top:6px">'
+    + '<div class="i"><div class="l">'+t('vn.lPhone')+'</div><div class="v">'+esc(v.phone)+'</div></div>'
+    + '<div class="i"><div class="l">'+t('vn.lOwner')+'</div><div class="v">'+esc(ow.name)+'</div></div>'
+    + '<div class="i" style="grid-column:1/-1"><div class="l">'+t('vn.lHours')+'</div><div class="v">'+esc(v.hours)+'</div></div></div>';
+  h += '<p style="font-size:13.5px;color:var(--text-2);line-height:1.65;margin-top:14px">'+esc(v.desc)+'</p>';
+  if(mine) h += '<button class="btn" style="margin-top:12px" onclick="openItemForm(null)">'+ICON.plus+t('vn.publish')+'</button>';
+  h += '<div class="sect"><h3>'+t('vn.tables')+'</h3></div>';
+  h += its.length ? its.map(itemRow).join('') : emptyBox(ICON.diceS, t('vn.noTablesT'), t('vn.noTablesB')+(mine?' '+t('vn.noTablesOwn'):''));
+  h += '<div class="sect"><h3>'+t('i.where')+'</h3></div>' + miniMap({lat:v.lat, lng:v.lng, cat:VKINDS.indexOf(v.kind)+1, id:v.id+30})
+    + '<button class="linkrow" style="margin-top:10px" onclick="venMap('+v.id+')">'+ICON.pin+'<div class="mid"><div class="t">'+t('vn.seeMap')+'</div><div class="s">'+t('vn.seeMapS',{d:fdist(distOf(v))})+'</div></div>'+ICON.chev+'</button>';
+  if(canEditVenue(v)) h += '<button class="btn out" style="margin-top:10px" onclick="openVenueForm('+v.id+')">'+ICON.edit+t('vn.edit')+'</button>';
+  $('#venueView').innerHTML = h + '</div>';
+}
+const venueLink = it => { const v = it && venById(it.venue); return v ? '<button class="linkrow" style="margin-top:12px" onclick="openVenue('+v.id+')">'+ICON.pin+'<div class="mid"><div class="t">'+t('vn.venue')+': '+esc(v.name)+'</div><div class="s">'+t('vn.venueLinkS')+'</div></div>'+ICON.chev+'</button>' : ''; };
+function venuePins(W, H){
+  return VENUES.filter(v => !itemsOfVenue(v.id).length).map(v => {
+    const p = project(v, RAD, W, H);
+    if(p.x < -20 || p.x > W+20 || p.y < -20 || p.y > H+20) return '';
+    return '<button class="pin vnew" style="left:'+p.x+'px;top:'+p.y+'px" onclick="openVenue('+v.id+')" aria-label="'+esc(v.name)+'">'
+      + '<span class="lbl">'+t('vn.pinNew',{n:esc(v.name)})+'</span>'
+      + '<svg width="30" height="38" viewBox="0 0 30 38" aria-hidden="true"><path d="M15 37s13-12.4 13-22A13 13 0 0 0 2 15c0 9.6 13 22 13 22z" style="fill:var(--yellow)" stroke="#1B1340" stroke-width="2.5"/><path d="M15 9l1.9 3.9 4.3.6-3.1 3 .7 4.2L15 18.7l-3.8 2 .7-4.2-3.1-3 4.3-.6z" fill="#1B1340"/></svg></button>';
+  }).join('');
+}
+function ensureDemoBiz(){
+  if(ROLE!=='user') setRole('user');
+  me().type = 'empresa'; me().bizName = me().bizName || 'Local de Aleix';
+  if(!myVenue()) VENUES.push({id:Math.max(0,...VENUES.map(v=>v.id))+1, name:'Local de Aleix', owner:ME_ID, kind:'lud', addr:"Carrer de Verdi 12, 08012 Barcelona", phone:'932 100 600',
+    hours:'L–V 17:00–23:00 · S–D 11:00–24:00', desc:'Local de demostración para la maqueta: ludoteca con mesas de rol y juegos de mesa.', pub:0, pubAbs:Date.now(), lat:41.4040, lng:2.1570, g:'g6', demo:true});
+  fabSync();
+}
+function openVenueForm(id, fromPanel){
+  const v = id ? venById(id) : null;
+  if(id){ if(!canEditVenue(v)) return; }
+  else {
+    if(!isBizU(me())){ pubBlocked(); return; }
+    if(myVenue()){ toastK('vn.one'); openVenue(myVenue().id); return; }
+  }
+  const a = APPS.find(x => x.user===ME_ID && x.status==='approved');
+  VF = v ? {id:v.id, photo:v.g, name:v.name, kind:v.kind, desc:v.desc, addr:v.addr, phone:v.phone, hours:v.hours, gps:'manual', lat:String(v.lat), lng:String(v.lng), read:false, err:{}}
+         : {id:null, photo:null, name:(a ? a.data.comercial : (me().bizName||'')), kind:null, desc:'', addr:'', phone:'', hours:'', gps:'auto', lat:'', lng:'', read:false, err:{}};
+  renderVenueForm();
+  if(fromPanel){ stack = []; go('venueform', false); } else go('venueform');
+}
+function renderVenueForm(){
+  const edit = !!VF.id;
+  let h = appbar(t(edit?'vn.formEdit':'vn.formNew'), {back:1}) + '<div class="pad">';
+  h += '<div class="field '+(VF.err.photo?'bad':'')+'" style="margin-top:0"><label>'+t('vn.photo')+' <span style="color:var(--pr-bright)">*</span></label>'
+    + (VF.photo ? '<div style="position:relative">'+photo(VF.photo,'','height:132px;border-radius:14px')+'<button class="tinybtn" style="position:absolute;right:10px;bottom:10px" onclick="VF.photo=null;renderVenueForm()">'+t('if.photoChange')+'</button></div>'
+                : '<button class="addph" style="height:132px" onclick="VF.photo=\'g\'+(1+Math.floor(Math.random()*8));delete VF.err.photo;renderVenueForm()"><span class="in">'+ICON.cam+t('if.photoAdd')+'</span></button>')
+    + (VF.err.photo ? '<div class="err" role="alert">'+VF.err.photo+'</div>' : '<div class="hint">'+t('if.photoS')+'</div>') + '</div>';
+  h += sfld('VF','name',t('vn.name'),VF.name,{max:60,hint:t('vn.nameS')});
+  h += '<div class="field '+(VF.err.kind?'bad':'')+'"><label>'+t('vn.kind')+' <span style="color:var(--pr-bright)">*</span></label><div class="chips" style="padding:0;flex-wrap:wrap">'
+    + VKINDS.map(k => '<button class="chip '+(VF.kind===k?'on':'')+'" onclick="VF.kind=\''+k+'\';delete VF.err.kind;renderVenueForm()">'+t('vn.k.'+k)+'</button>').join('') + '</div>'
+    + (VF.err.kind ? '<div class="err" role="alert">'+VF.err.kind+'</div>' : '') + '</div>';
+  h += sfld('VF','desc',t('vn.desc'),VF.desc,{area:1,max:200,ph:t('vn.descPh')}) + sfld('VF','addr',t('vn.addr'),VF.addr,{max:120,ph:t('vn.addrPh')})
+    + sfld('VF','phone',t('vn.phone'),VF.phone,{max:13,mode:'tel',ph:'932 000 000'}) + sfld('VF','hours',t('vn.hours'),VF.hours,{max:80,ph:t('vn.hoursPh')});
+  h += '<div class="field"><label>'+t('if.gps')+' <span style="color:var(--pr-bright)">*</span></label><div class="opts">'
+    + '<button class="optrow '+(VF.gps==='auto'?'on':'')+'" onclick="VF.gps=\'auto\';VF.err={};renderVenueForm()"><div class="mid"><div class="t">'+t('if.gpsAuto')+'</div><div class="s">'+t('if.gpsAutoS')+'</div></div><span class="ra"></span></button>'
+    + '<button class="optrow '+(VF.gps==='manual'?'on':'')+'" onclick="VF.gps=\'manual\';renderVenueForm()"><div class="mid"><div class="t">'+t('if.gpsManual')+'</div><div class="s">'+t('if.gpsManualS')+'</div></div><span class="ra"></span></button></div>';
+  if(VF.gps==='auto'){
+    h += VF.read ? '<div class="card" style="margin-top:10px;display:flex;gap:10px;align-items:center"><span style="color:var(--pr-bright)">'+ICON.gps+'</span><div style="flex:1;font-weight:640;font-variant-numeric:tabular-nums">'+VF.lat+', '+VF.lng+'</div></div>'
+                 : '<button class="btn out sm" style="margin-top:10px" onclick="readVenueGps(this)">'+ICON.gps+t('if.read')+'</button>';
+    if(VF.err.gps) h += '<div class="err" role="alert" style="margin-top:6px">'+VF.err.gps+'</div>';
+  } else {
+    h += '<div class="range2" style="margin-top:10px">' + sfld('VF','lat',t('if.lat'),VF.lat,{max:11,mode:'decimal',ph:'41.4036',style:'margin-top:0;flex:1'}) + sfld('VF','lng',t('if.lng'),VF.lng,{max:11,mode:'decimal',ph:'2.1565',style:'margin-top:0;flex:1'}) + '</div>';
+  }
+  h += '</div><button class="btn" style="margin-top:18px" onclick="saveVenue(this)">'+t(edit?'vn.save':'vn.create')+'</button></div>';
+  $('#venueFormView').innerHTML = h;
+}
+function readVenueGps(btn){
+  if(btn){ btn.classList.add('loading'); btn.innerHTML = '<span class="spin"></span>'+t('if.reading'); }
+  setTimeout(function(){
+    if(!VF) return;
+    VF.lat = (41.4036 + (Math.random()-.5)*0.004).toFixed(5); VF.lng = (2.1565 + (Math.random()-.5)*0.004).toFixed(5);
+    VF.read = true; delete VF.err.gps; renderVenueForm();
+  }, 600);
+}
+function validateVenue(){
+  const e = {}, nm = VF.name.trim();
+  if(!VF.photo) e.photo = t('vn.ePhoto');
+  if(nm.length < 3) e.name = t('vn.eName');
+  else if(VENUES.some(v => v.id!==VF.id && norm(v.name)===norm(nm))) e.name = t('vn.eNameDup');
+  if(!VF.kind) e.kind = t('vn.eKind');
+  if(VF.desc.trim().length < 10) e.desc = t('vn.eDesc');
+  if(VF.addr.trim().length < 8) e.addr = t('vn.eAddr');
+  if(!checkTel(VF.phone)) e.phone = t('biz.eTel');
+  if(VF.hours.trim().length < 3) e.hours = t('vn.eHours');
+  if(VF.gps==='auto' && !VF.read) e.gps = t('if.gpsNeed');
+  if(VF.gps==='manual'){
+    const la = numOf(VF.lat), lo = numOf(VF.lng);
+    if(VF.lat.trim()==='' || isNaN(la) || la < -90 || la > 90) e.lat = t('if.badLat');
+    if(VF.lng.trim()==='' || isNaN(lo) || lo < -180 || lo > 180) e.lng = t('if.badLng');
+  }
+  return e;
+}
+function saveVenue(btn){
+  VF.err = validateVenue();
+  const n = Object.keys(VF.err).length;
+  if(n){
+    renderVenueForm(); toast(t('if.fix',{n:n}), true);
+    const f = $('#venueFormView .bad'); if(f) f.scrollIntoView({block:'center', behavior:A11Y.rm?'auto':'smooth'});
+    return;
+  }
+  withNet(btn, function(){
+    const data = {name:VF.name.trim(), kind:VF.kind, desc:VF.desc.trim(), addr:VF.addr.trim(), phone:VF.phone.trim(), hours:VF.hours.trim(),
+      lat:Number(numOf(VF.lat).toFixed(5)), lng:Number(numOf(VF.lng).toFixed(5)), g:VF.photo};
+    let id = VF.id;
+    if(id){ Object.assign(venById(id), data); ITEMS.forEach(i => { if(i.venue===id) i.local = data.name; }); toastK('vn.savedOk'); }
+    else { id = Math.max(0,...VENUES.map(v=>v.id))+1; VENUES.push(Object.assign({id:id, owner:ME_ID, pub:0, pubAbs:Date.now()}, data)); toastK('vn.createdOk'); }
+    stack = stack.filter(s => s!=='venueform'); fabSync(); currentVenueId = id; renderVenue(); go('venue', false);
+  });
+}
+
+/* ---------- publicar mesas: solo empresas con local ---------- */
+function pubBlocked(){
+  const emp = isBizU(me());
+  openSheet('<h4>'+t('biz.pubT')+'</h4><p class="sh-sub">'+t('biz.pubB')+'</p><div class="btnrow" style="margin-top:18px"><button class="btn sec" onclick="closeSheet()">'+t('m.close')+'</button>'
+    + '<button class="btn" onclick="closeSheet();'+(emp?'openVenueForm(null)':'openBizForm()')+'">'+t(emp?'biz.mkVenueBtn':'biz.askBtn')+'</button></div>');
+}
+const _openItemForm = openItemForm;
+openItemForm = function(id, fromPanel){
+  if(!id && !canPublish()){ pubBlocked(); return; }
+  if(id && !canEdit(itById(id))){ _openItemForm(id, fromPanel); return; }
+  _openItemForm(id, fromPanel);
+  if(!IF) return;
+  if(!id){ const v = myVenue(); IF.venue = v.id; IF.local = v.name; IF.gps = 'venue'; IF.lat = String(v.lat); IF.lng = String(v.lng); IF.read = true; }
+  else { const it = itById(id), v = venById(it.venue); IF.venue = v ? v.id : null; if(v){ IF.local = v.name; if(v.lat===it.lat && v.lng===it.lng) IF.gps = 'venue'; } }
+  renderItemForm();
+};
+function venueFld(){
+  const v = venById(IF.venue);
+  if(!v) return fld('local', t('if.local'), IF.local, {req:1, ph:t('if.localPh'), max:60});
+  return '<div class="field"><label>'+t('if.venueFixed')+'</label><div class="card" style="display:flex;gap:10px;align-items:center;padding:10px 14px"><span style="color:var(--pr-bright)">'+ICON.pin+'</span>'
+    + '<div style="flex:1;min-width:0"><div style="font-weight:700">'+esc(v.name)+'</div><div style="font-size:11.5px;color:var(--muted)">'+esc(v.addr)+'</div></div></div><div class="hint">'+t('if.venueFixedS')+'</div></div>';
+}
+function ifGpsVenue(){ const v = venById(IF.venue); if(!v) return; IF.gps = 'venue'; IF.err = {}; IF.lat = String(v.lat); IF.lng = String(v.lng); IF.read = true; renderItemForm(); }
+function ifVenueGpsOpt(){
+  if(!venById(IF.venue)) return '';
+  return '<button class="optrow '+(IF.gps==='venue'?'on':'')+'" onclick="ifGpsVenue()"><div class="mid"><div class="t">'+t('if.gpsVenue')+'</div><div class="s">'+t('if.gpsVenueS')+'</div></div><span class="ra"></span></button>';
+}
+function ifVenueGpsCard(){ return '<div class="card" style="margin-top:10px;display:flex;gap:10px;align-items:center"><span style="color:var(--pr-bright)">'+ICON.pin+'</span><div style="flex:1;font-weight:640;font-variant-numeric:tabular-nums">'+IF.lat+', '+IF.lng+'</div></div>'; }
+
+/* ---------- avisos, panel, cuenta de demostración ---------- */
+const _ntOpen = ntOpen;
+ntOpen = function(id){
+  const n = NOTIFS.find(x => x.id===id);
+  if(n && (n.type==='bizok' || n.type==='bizno')){ n.read = true; tab('me'); return; }
+  _ntOpen(id);
+};
+const _ntText = ntText;
+ntText = function(n){
+  if(n.rk) n = Object.assign({}, n, {g:t('biz.r.'+n.rk)});
+  else if(n.biz) n = Object.assign({}, n, {g:n.biz});
+  return _ntText(n);
+};
+function fabSync(){ const f = $('#fab'); if(f) f.style.display = (AUTH.indexOf(current)>=0 || NO_FAB.indexOf(current)>=0 || !canPublish()) ? 'none' : 'grid'; }
+const _renderAll = renderAll;
+renderAll = function(){ _renderAll(); fabSync(); };
+function setAcct(k){
+  if(k==='admin') setRole('admin');
+  else { if(ROLE!=='user') setRole('user'); if(k==='empresa') ensureDemoBiz(); else me().type = 'cliente'; }
+  renderAll();
+}
+function ownItemId(){
+  const m = ITEMS.find(i => i.author===ME_ID); if(m) return m.id;
+  if(!isAdmin()){ setRole('admin'); toast(t('cfg.rolebar')); }
+  return 1;
+}
+function panelEditItem(){ openItemForm(ownItemId(), true); }
+function panelShowItem(){ currentItemId = ownItemId(); stack = []; renderItem(); go('item', false); }
+/* desde el panel: deja la app en un estado donde cada pantalla tiene sentido */
+function bizNavTo(id){
+  if(id==='bizform'){ if(isAdmin()) setRole('user'); if(isBizU(me())) me().type = 'cliente'; openBizForm(true); return true; }
+  if(id==='bizadm'){ if(!isAdmin()){ setRole('admin'); toast(t('cfg.rolebar')); } BA_TAB = 'pending'; renderBizAdm(); go('bizadm', false); return true; }
+  if(id==='venueform'){ ensureDemoBiz(); const v = myVenue(); openVenueForm(v ? v.id : null, true); return true; }
+  if(id==='venue'){ currentVenueId = 1; renderVenue(); go('venue', false); return true; }
+  return false;
+}
+
 function buildChrome(){
   $('#bnav').innerHTML = TABS.map(tb => '<button data-tab="'+tb.id+'" onclick="tab(\''+tb.id+'\')" aria-label="'+t(tb.key)+'"><span class="ind">'
     + '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+tb.icon+'</svg></span>'+t(tb.key)+'</button>').join('');
   $('#rolebarTxt').textContent = t('cfg.rolebar');
-  $('#offbar').innerHTML = ICON.wifi + t('cfg.offbar');
   const sc = SCREENS.find(s => s.id===current) || {};
   $$('#bnav button').forEach(b => b.setAttribute('aria-current', b.dataset.tab===sc.tab ? 'true' : 'false'));
 }
@@ -4271,11 +4943,14 @@ function buildPanel(){
   $('#rnList').innerHTML = RNS.map((r,i) => '<button class="'+(r.code?'off':'')+'" '+(r.code?'':'onclick="navRF('+i+',RNS)"')+'><span class="k">'+r.k+'</span><span>'+r.t+(r.code?'<span class="add" style="background:var(--surface-3);color:var(--muted)">código</span>':'')+'</span></button>').join('');
 }
 function renderAll(){
-  ['home','explore','item','reserve','bookings','party','rate','itemform','cats','cat','catform','quiz','ranks','me','profileform','login','signup','recover','config','notifs'].forEach(id => {
+  ['home','explore','item','reserve','bookings','party','rate','itemform','cats','cat','catform','quiz','ranks','me','profileform','login','signup','recover','config','notifs','bizform','bizadm','venueform','venue'].forEach(id => {
     try{
       if(id==='item' && !itById(currentItemId)) return;
       if(id==='reserve' && !itById(RV.it)) return;
       if(id==='itemform' && !IF) return;
+      if(id==='bizform' && !BF) return;
+      if(id==='venueform' && !VF) return;
+      if(id==='venue' && !venById(currentVenueId)) return;
       if(id==='catform' && !CF) return;
       if(id==='profileform' && !PF) return;
       if(id==='rate' && !itById(R.it)) return;
